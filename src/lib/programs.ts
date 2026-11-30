@@ -1,0 +1,100 @@
+import type { FitnessGoal } from './types';
+
+// Ready-made plans in the Library. Choosing one updates her profile
+// (days, minutes, goal) and rebuilds the plan with generate_plan, so it still
+// respects her joints, equipment and life stage.
+export interface Program {
+  id: string;
+  name: string;
+  goalLabel: string; // shown bold italic on the card
+  goal: FitnessGoal;
+  days: number;
+  minutes: 10 | 20 | 30 | 45 | 60;
+  weeks: number;
+  blurb: string;
+  forWho: string[];
+}
+
+export const PROGRAMS: Program[] = [
+  {
+    id: 'ten-minute-start',
+    name: 'Ten-Minute Start',
+    goalLabel: 'Ease in',
+    goal: 'move_without_pain',
+    days: 2,
+    minutes: 10,
+    weeks: 4,
+    blurb: 'Two short sessions a week to build the habit without wearing you out.',
+    forWho: ['New to strength training', 'Busy or tired weeks', 'Coming back after a break'],
+  },
+  {
+    id: 'strong-bones',
+    name: 'Strong Bones',
+    goalLabel: 'Bone & muscle',
+    goal: 'get_stronger',
+    days: 3,
+    minutes: 30,
+    weeks: 8,
+    blurb: 'Steady, progressive lifting that supports bone density through menopause.',
+    forWho: ['Peri- and post-menopause', 'Building real strength', 'Full body each session'],
+  },
+  {
+    id: 'muscle-keeper',
+    name: 'Muscle Keeper',
+    goalLabel: 'Protect muscle',
+    goal: 'lose_fat_keep_muscle',
+    days: 3,
+    minutes: 20,
+    weeks: 6,
+    blurb: 'Strength in every session so weight loss comes from fat, not muscle.',
+    forWho: ['On a GLP-1 medication', 'Losing weight', 'Short sessions'],
+  },
+  {
+    id: 'joint-kind',
+    name: 'Joint-Kind Strength',
+    goalLabel: 'Move without pain',
+    goal: 'move_without_pain',
+    days: 3,
+    minutes: 20,
+    weeks: 6,
+    blurb: 'Gentler versions, more mobility and no jumping, still progressive.',
+    forWho: ['Sore knees, hips or back', 'Low-impact only', 'Confidence first'],
+  },
+  {
+    id: 'upper-lower',
+    name: 'Upper / Lower Builder',
+    goalLabel: 'Tone & shape',
+    goal: 'tone_up',
+    days: 4,
+    minutes: 45,
+    weeks: 8,
+    blurb: 'Four days split into upper- and lower-body sessions for more focused work.',
+    forWho: ['Some experience', 'Gym or well-equipped home', 'Visible tone'],
+  },
+  {
+    id: 'shift-worker',
+    name: 'Shift-Proof',
+    goalLabel: 'Fits your rota',
+    goal: 'maintain',
+    days: 2,
+    minutes: 20,
+    weeks: 6,
+    blurb: 'A light schedule that re-plans around nights and on-call weeks.',
+    forWho: ['Nurses and shift workers', 'Unpredictable weeks', 'Keep what you have built'],
+  },
+  {
+    id: 'push-pull-legs',
+    name: 'Push / Pull / Legs',
+    goalLabel: 'Get stronger',
+    goal: 'get_stronger',
+    days: 5,
+    minutes: 45,
+    weeks: 8,
+    blurb: 'A classic five-day split for women who love being in the gym.',
+    forWho: ['Experienced lifters', 'Full gym access', 'Five days a week'],
+  },
+];
+
+export function programById(id: string) {
+  return PROGRAMS.find((p) => p.id === id) ?? null;
+}

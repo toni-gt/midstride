@@ -1,0 +1,359 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ExerciseArt } from '@/components/art';
+import { TabScreen } from '@/components/TabScreen';
+import { AppText, Button, Card, Chip, shadow, Stat } from '@/components/ui';
+import { MUSCLE_LABEL } from '@/lib/library';
+import {
+  formatDay,
+  formatPrescription,
+  formatWeight,
+  loadPlanOverview,
+  loadSessionExercises,
+  phaseFor,
+  PlanOverview,
+  toIso,
+  VERSION_LABEL,
+  weekOf,
+} from '@/lib/plan';
+import { loadProfile, ProfileSummary } from '@/lib/profile';
+import { supabase } from '@/lib/supabase';
+import type { PlannedExerciseRow } from '@/lib/types';
+import { colors, radius, space } from '@/theme';
+
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+export default function WorkoutTab() {
+  const router = useRouter();
+  const [overview, setOverview] = useState<PlanOverview | null | undefined>(undefined);
+  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [weekShift, setWeekShift] = useState(0);
+  const [selected, setSelected] = useState<string>(toIso(new Date()));
+  const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      await supabase.rpc('resequence_missed');
+      const [o, p] = await Promise.all([loadPlanOverview(), loadProfile()]);
+      setError(null);
+      setOverview(o);
+      setProfile(p);
+      setExercises(o?.next ? { [o.next.id]: o.nextExercises } : {});
+      // Open on today if she trains today, otherwise on her next session.
+      const today = toIso(new Date());
+      const todays = o?.workouts.find((w) => w.scheduled_on === today);
+      if (!todays && o?.next) {
+        setSelected(o.next.scheduled_on);
+        const [y, m, d] = o.next.scheduled_on.split('-').map(Number);
+        const diff = weekOf(new Date(y, m - 1, d))[0].getTime() - weekOf(new Date())[0].getTime();
+        setWeekShift(Math.max(0, Math.round(diff / (7 * 86400000))));
+      }
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not load your plan');
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const days = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + weekShift * 7);
+    return weekOf(d);
+  }, [weekShift]);
+
+  const session = overview?.workouts.find((w) => w.scheduled_on === selected) ?? null;
+  const list = session ? exercises[session.id] : undefined;
+
+  const pickDay = async (iso: string) => {
+    setSelected(iso);
+    setNotice(false);
+    const w = overview?.workouts.find((x) => x.scheduled_on === iso);
+    if (w && !exercises[w.id]) {
+      try {
+        const rows = await loadSessionExercises(w.id);
+        setExercises((prev) => ({ ...prev, [w.id]: rows }));
+      } catch (e) {
+        setError((e as { message?: string })?.message ?? 'Could not load that session');
+      }
+    }
+  };
+
+  const todayIso = toIso(new Date());
+  const phase = overview && session ? phaseFor(session.week, overview.plan.weeks, overview.plan.deload_week) : null;
+  const strengthCount = list?.filter((e) => e.exercise_variations.exercises.category === 'strength').length ?? 0;
+  const totalSets = list?.reduce((n, e) => n + e.sets, 0) ?? 0;
+  const canStart = !!session && session.status === 'scheduled' && session.id === overview?.next?.id;
+
+  return (
+    <TabScreen
+      title="My Plan"
+      subtitle={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+      titleRight={
+        overview ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Plan overview"
+            onPress={() => router.push('/plan-overview')}
+            style={({ pressed }) => [styles.roundBtn, pressed && { backgroundColor: colors.pinkSoft }]}
+          >
+            <Ionicons name="map-outline" size={22} color={colors.salmonDeep} />
+          </Pressable>
+        ) : null
+      }
+      refreshing={refreshing}
+      onRefresh={async () => {
+        setRefreshing(true);
+        await load();
+        setRefreshing(false);
+      }}
+      floating={
+        canStart ? (
+          <View style={{ width: '100%', maxWidth: 512 }}>
+            {notice ? (
+              <AppText variant="small" color={colors.inkSoft} style={styles.notice}>
+                The guided workout player is the next build step.
+              </AppText>
+            ) : null}
+            <Button label="Start workout" onPress={() => setNotice(true)} style={{ ...shadow, minHeight: 60 }} />
+          </View>
+        ) : null
+      }
+    >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeRow} style={{ marginHorizontal: -space.lg, marginBottom: space.md }}>
+        <Chip label="My Plan" selected />
+        <Chip label="Single workout · soon" />
+        <Chip label="Custom · soon" />
+      </ScrollView>
+
+      {/* Week strip */}
+      <View style={[styles.week, shadow]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous week"
+          onPress={() => setWeekShift((w) => w - 1)}
+          style={styles.chev}
+          hitSlop={8}
+        >
+          <Ionicons name="chevron-back" size={20} color={colors.inkSoft} />
+        </Pressable>
+        {days.map((d, i) => {
+          const iso = toIso(d);
+          const w = overview?.workouts.find((x) => x.scheduled_on === iso);
+          const on = iso === selected;
+          const isToday = iso === todayIso;
+          return (
+            <Pressable
+              key={iso}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${
+                w ? (w.status === 'done' ? ', workout done' : ', workout planned') : ', rest day'
+              }`}
+              onPress={() => pickDay(iso)}
+              style={styles.day}
+            >
+              <AppText variant="small" color={colors.inkSoft} style={{ fontSize: 13 }}>
+                {DAY_LETTERS[i]}
+              </AppText>
+              <View
+                style={[
+                  styles.dayNum,
+                  isToday && { borderColor: colors.salmonDeep },
+                  on && { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep },
+                ]}
+              >
+                <AppText variant="bodyStrong" color={on ? colors.white : colors.ink} style={{ fontSize: 16 }}>
+                  {d.getDate()}
+                </AppText>
+              </View>
+              {w ? (
+                w.status === 'done' ? (
+                  <Ionicons name="checkmark-circle" size={12} color={colors.success} />
+                ) : (
+                  <View style={[styles.dot, w.is_deload && { backgroundColor: colors.peach }]} />
+                )
+              ) : (
+                <View style={[styles.dot, { backgroundColor: 'transparent' }]} />
+              )}
+            </Pressable>
+          );
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Next week"
+          onPress={() => setWeekShift((w) => w + 1)}
+          style={styles.chev}
+          hitSlop={8}
+        >
+          <Ionicons name="chevron-forward" size={20} color={colors.inkSoft} />
+        </Pressable>
+      </View>
+
+      {error ? (
+        <Card tone="pink">
+          <AppText>{error}</AppText>
+          <Button label="Try again" variant="secondary" onPress={load} style={{ marginTop: space.md }} />
+        </Card>
+      ) : overview === undefined ? (
+        <ActivityIndicator color={colors.salmonDeep} size="large" style={{ marginTop: space.xl }} />
+      ) : overview === null ? (
+        <Card>
+          <AppText variant="heading">No plan yet</AppText>
+          <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
+            Pick a ready-made plan from the Library, or build one from your answers.
+          </AppText>
+          <Button label="Build my plan" onPress={() => router.push('/building')} />
+        </Card>
+      ) : session ? (
+        <>
+          <AppText variant="small" color={colors.salmonDeep} style={styles.phase}>
+            WEEK {session.week} OF {overview.plan.weeks} · {phase?.name.toUpperCase()}
+          </AppText>
+          <AppText variant="title">{session.title}</AppText>
+          <AppText color={colors.inkSoft} style={{ marginBottom: space.md }}>
+            {selected === todayIso ? 'Today' : formatDay(session.scheduled_on)}
+            {session.is_deload ? ' · lighter recovery week' : ''}
+            {session.status === 'done' ? ' · done' : ''}
+          </AppText>
+
+          <View style={[styles.stats, shadow]}>
+            <Stat value={list ? String(list.length) : '–'} label="exercises" />
+            <View style={styles.divider} />
+            <Stat value={`${overview.plan.minutes}`} label="minutes" />
+            <View style={styles.divider} />
+            <Stat value={list ? String(totalSets) : '–'} label="sets" />
+          </View>
+
+          {!list ? (
+            <ActivityIndicator color={colors.salmonDeep} />
+          ) : (
+            list.map((e) => {
+              const v = e.exercise_variations;
+              const version = VERSION_LABEL[v.kind];
+              const weight = v.uses_load === false ? null : formatWeight(e.target_weight_kg, profile?.units ?? 'metric');
+              return (
+                <Pressable
+                  key={e.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${v.exercises.name}, ${formatPrescription(e)}${weight ? `, ${weight}` : ''}`}
+                  onPress={() => v.exercises.id && router.push({ pathname: '/exercise/[id]', params: { id: v.exercises.id } })}
+                  style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pinkSoft }]}
+                >
+                  <ExerciseArt name={v.exercises.name} category={v.exercises.category} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="bodyStrong">
+                      {v.exercises.name}
+                      {version ? ` · ${version}` : ''}
+                    </AppText>
+                    <AppText variant="small" color={colors.inkSoft}>
+                      {formatPrescription(e)}
+                      {weight ? ` · ${weight}` : ''}
+                    </AppText>
+                    <View style={styles.tags}>
+                      {(v.exercises.muscle_groups ?? []).slice(0, 2).map((m) => (
+                        <View key={m} style={styles.tag}>
+                          <AppText style={{ fontSize: 12, lineHeight: 16 }} color={colors.salmonPressed}>
+                            {MUSCLE_LABEL[m] ?? m}
+                          </AppText>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.inkSoft} />
+                </Pressable>
+              );
+            })
+          )}
+          {strengthCount > 0 && session.status === 'scheduled' && !canStart ? (
+            <AppText variant="small" color={colors.inkSoft} style={{ marginTop: space.sm, textAlign: 'center' }}>
+              Your next session is {overview.next ? formatDay(overview.next.scheduled_on) : 'coming up'}.
+            </AppText>
+          ) : null}
+        </>
+      ) : (
+        <Card style={{ alignItems: 'center' }}>
+          <Ionicons name="moon-outline" size={36} color={colors.salmon} />
+          <AppText variant="heading" style={{ marginTop: space.sm }}>
+            Rest day
+          </AppText>
+          <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs }}>
+            Rest is when muscle rebuilds. A walk or a stretch is a lovely bonus.
+          </AppText>
+          {overview.next ? (
+            <Button
+              label={overview.next.scheduled_on === todayIso ? 'Back to today’s session' : `Go to next session · ${formatDay(overview.next.scheduled_on)}`}
+              variant="secondary"
+              onPress={() => pickDay(overview.next!.scheduled_on)}
+              style={{ marginTop: space.md, alignSelf: 'stretch' }}
+            />
+          ) : null}
+        </Card>
+      )}
+    </TabScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  roundBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeRow: { gap: space.sm, paddingHorizontal: space.lg },
+  week: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    paddingVertical: space.sm,
+    marginBottom: space.lg,
+  },
+  chev: { width: 28, alignItems: 'center', justifyContent: 'center', minHeight: 56 },
+  day: { flex: 1, alignItems: 'center', gap: 4, minHeight: 72 },
+  dayNum: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.salmon },
+  phase: { fontWeight: '700', letterSpacing: 0.6 },
+  stats: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    paddingVertical: space.md,
+    marginBottom: space.lg,
+  },
+  divider: { width: 1, backgroundColor: colors.border },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.sm,
+    paddingRight: space.md,
+    marginBottom: space.sm,
+  },
+  tags: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  tag: { backgroundColor: colors.pinkSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  notice: { textAlign: 'center', marginBottom: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
+});

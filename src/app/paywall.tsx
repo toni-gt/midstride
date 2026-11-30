@@ -30,7 +30,7 @@ export default function Paywall() {
     try {
       globalThis.localStorage?.setItem(PLAN_CHOICE_KEY, JSON.stringify({ choice, period, at: new Date().toISOString() }));
     } catch {}
-    router.replace('/home');
+    router.replace('/workout');
   };
 
   return (

@@ -38,6 +38,7 @@ export interface PlannedExerciseRow {
   exercise_variations: {
     kind: VariationKind;
     cue: string | null;
-    exercises: { name: string; measure: 'reps' | 'seconds'; category: string };
+    uses_load?: boolean;
+    exercises: { id?: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups?: string[] };
   };
 }

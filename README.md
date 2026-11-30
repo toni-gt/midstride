@@ -9,7 +9,9 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | 1 | Database for Gymverse-level features | Live |
 | 2 | Plan + progression engine | Live |
 | — | Database health check + fixes | Live; all checks pass |
-| 3 | Expo app: onboarding, account, plan summary, paywall, home | In review |
+| 3 | Expo app: onboarding, account, plan summary, paywall | In review |
+| 3b | Gymverse-style shell: Workout, Exercises, Library, Progress, Settings tabs | In review |
+| 4 | Guided workout player | Next |
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
@@ -33,10 +35,11 @@ Other commands: `npm run typecheck`, `npm run lint`, `npm run test:db` (database
 ```
 src/
   app/          Screens (Expo Router): welcome, onboarding/[step], create-account, check-email,
-                sign-in, building, your-plan, paywall, home
-  components/   Shared UI (buttons, answer cards, fields, progress bar)
+                sign-in, building, your-plan, paywall, plan-overview, exercise/[id], program/[id]
+    (tabs)/     workout, exercises, library, progress, settings (floating pill tab bar)
+  components/   Shared UI (buttons, chips, toggles, cards), tab bar, body map, gradient art
   onboarding/   Questions, on-device answer storage, answers -> profile mapping
-  lib/          Supabase client, auth, plan + profile loaders
+  lib/          Supabase client, auth, plan, profile, exercise library, programs, progress loaders
   theme/        Light pink / salmon colours, type sizes, spacing
 supabase/
   migrations/   SQL applied to the live database, named <version>_<name>.sql (matches Supabase history)

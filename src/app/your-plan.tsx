@@ -50,7 +50,7 @@ export default function YourPlan() {
       footer={
         <Button
           label="Continue"
-          onPress={() => (globalThis.localStorage?.getItem(PLAN_CHOICE_KEY) ? router.replace('/home') : router.push('/paywall'))}
+          onPress={() => (globalThis.localStorage?.getItem(PLAN_CHOICE_KEY) ? router.replace('/workout') : router.push('/paywall'))}
         />
       }
     >

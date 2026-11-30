@@ -15,7 +15,20 @@ export const colors = {
   warning: '#9A6200',
   danger: '#B42318',
   white: '#FFFFFF',
+  peach: '#FFD3C2', // decorative art only
+  rose: '#F7B5A8', // decorative art only
 } as const;
+
+// Soft header wash used at the top of each tab (decorative; text sits on blush-level contrast).
+export const gradients = {
+  header: ['#FDE2DC', '#FFF4F1'] as const,
+  art: [
+    ['#FDE2DC', '#F7B5A8'],
+    ['#FFE8DC', '#FFC2AA'],
+    ['#FBE0E4', '#F2A7B0'],
+    ['#FFEDE5', '#F4907D'],
+  ] as const,
+};
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 

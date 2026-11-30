@@ -28,5 +28,5 @@ export default function Gate() {
     );
   }
   if (!session) return <Redirect href="/welcome" />;
-  return <Redirect href={hasPlan ? '/home' : '/building'} />;
+  return <Redirect href={hasPlan ? '/workout' : '/building'} />;
 }

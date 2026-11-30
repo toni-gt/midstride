@@ -17,7 +17,10 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.blush },
               animation: 'slide_from_right',
             }}
-          />
+          >
+            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="plan-overview" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          </Stack>
         </OnboardingProvider>
       </AuthProvider>
     </SafeAreaProvider>

@@ -26,18 +26,58 @@ export async function loadPlanOverview(): Promise<PlanOverview | null> {
   if (wErr) throw wErr;
 
   const next = (workouts ?? []).find((w) => w.status === 'scheduled') ?? null;
-  let nextExercises: PlannedExerciseRow[] = [];
-  if (next) {
-    const { data, error: eErr } = await supabase
-      .from('planned_exercises')
-      .select('id, position, sets, reps_min, reps_max, target_weight_kg, exercise_variations(kind, cue, exercises(name, measure, category))')
-      .eq('planned_workout_id', next.id)
-      .order('position');
-    if (eErr) throw eErr;
-    nextExercises = (data ?? []) as unknown as PlannedExerciseRow[];
-  }
+  const nextExercises = next ? await loadSessionExercises(next.id) : [];
 
   return { plan: plan as UserPlan, workouts: (workouts ?? []) as PlannedWorkout[], next, nextExercises };
+}
+
+/** Exercises for one planned session, in order. */
+export async function loadSessionExercises(workoutId: string): Promise<PlannedExerciseRow[]> {
+  const { data, error } = await supabase
+    .from('planned_exercises')
+    .select(
+      'id, position, sets, reps_min, reps_max, target_weight_kg, exercise_variations(kind, cue, uses_load, exercises(id, name, measure, category, muscle_groups))',
+    )
+    .eq('planned_workout_id', workoutId)
+    .order('position');
+  if (error) throw error;
+  return (data ?? []) as unknown as PlannedExerciseRow[];
+}
+
+// ---------- Phases ----------
+
+export type Phase = { name: string; blurb: string };
+
+/** Plans are told as phases: Foundations → Build → Peak, with the deload week as Recovery. */
+export function phaseFor(week: number, weeks: number, deloadWeek: number | null): Phase {
+  if (deloadWeek && week === deloadWeek) return { name: 'Recovery', blurb: 'Lighter loads so your body can absorb the work.' };
+  const training = deloadWeek ? weeks - 1 : weeks;
+  const third = week / Math.max(training, 1);
+  if (training <= 2 || third <= 1 / 3) return { name: 'Foundations', blurb: 'Learn the moves and find your starting weights.' };
+  if (third <= 2 / 3) return { name: 'Build', blurb: 'Weights creep up when sessions feel comfortable.' };
+  return { name: 'Peak', blurb: 'Your strongest weeks: you push a little closer to your limit.' };
+}
+
+export function phaseList(weeks: number, deloadWeek: number | null) {
+  const out: { name: string; blurb: string; from: number; to: number }[] = [];
+  for (let w = 1; w <= weeks; w++) {
+    const p = phaseFor(w, weeks, deloadWeek);
+    const last = out[out.length - 1];
+    if (last && last.name === p.name) last.to = w;
+    else out.push({ ...p, from: w, to: w });
+  }
+  return out;
+}
+
+/** Monday-to-Sunday dates of the week containing `d`. */
+export function weekOf(d: Date): Date[] {
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+}
+
+export function toIso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 // ---------- Formatting helpers ----------

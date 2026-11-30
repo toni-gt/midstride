@@ -215,6 +215,92 @@ export function ProgressBar({ value }: { value: number }) {
   );
 }
 
+// ---------- Chips and toggles ----------
+
+export function Chip({
+  label,
+  selected,
+  onPress,
+  accessibilityLabel,
+  compact,
+}: {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={onPress ? { selected: !!selected } : undefined}
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        compact && { width: 42, paddingHorizontal: 0 },
+        selected && { backgroundColor: colors.ink, borderColor: colors.ink },
+        pressed && !selected && { backgroundColor: colors.pinkSoft },
+      ]}
+    >
+      <AppText variant="small" color={selected ? colors.white : colors.ink} style={{ fontWeight: '600' }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.segment} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segmentItem, on && { backgroundColor: colors.surface, ...shadow }]}
+          >
+            <AppText variant="bodyStrong" color={on ? colors.ink : colors.inkSoft}>
+              {o.label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <AppText variant="heading">{value}</AppText>
+      <AppText variant="small" color={colors.inkSoft}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+export const shadow = {
+  shadowColor: '#9A3A26',
+  shadowOpacity: 0.12,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 4,
+} as const;
+
 // ---------- Card ----------
 
 export function Card({ children, tone = 'surface', style }: { children: ReactNode; tone?: 'surface' | 'pink'; style?: ViewStyle }) {
@@ -232,7 +318,7 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm },
   button: {
     minHeight: TAP,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
@@ -280,6 +366,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.ink,
   },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segment: { flexDirection: 'row', backgroundColor: colors.pinkSoft, borderRadius: radius.pill, padding: 4 },
+  segmentItem: { flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.pinkSoft, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.salmon },
   card: {
