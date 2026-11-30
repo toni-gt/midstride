@@ -11,7 +11,8 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | — | Database health check + fixes | Live; all checks pass |
 | 3 | Expo app: onboarding, account, plan summary, paywall | In review |
 | 3b | Gymverse-style shell: Workout, Exercises, Library, Progress, Settings tabs | In review |
-| 4 | Guided workout player | Next |
+| 4 | Guided workout player, single workouts, custom workouts | In review |
+| 5 | Progress depth (PR history, photos), billing | Next |
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
@@ -37,8 +38,11 @@ src/
   app/          Screens (Expo Router): welcome, onboarding/[step], create-account, check-email,
                 sign-in, building, your-plan, paywall, plan-overview, exercise/[id], program/[id]
     (tabs)/     workout, exercises, library, progress, settings (floating pill tab bar)
+    session/    check-in, player (guided workout), finish
+    custom/     [id] custom workout builder
   components/   Shared UI (buttons, chips, toggles, cards), tab bar, body map, gradient art
   onboarding/   Questions, on-device answer storage, answers -> profile mapping
+  workout/      Session engine: loaders for plan / single / custom, logging, swaps, resumable session store
   lib/          Supabase client, auth, plan, profile, exercise library, programs, progress loaders
   theme/        Light pink / salmon colours, type sizes, spacing
 supabase/
@@ -59,6 +63,8 @@ tools/
   - `adapt_today()` — adjusts today's session from the daily check-in
   - `resequence_missed()` — slides missed sessions forward
   - `swap_options(planned_exercise_id)` — alternatives for an exercise
+  - `build_single_workout(focus, minutes)` — one-off session (full body, upper, lower, core & balance, gentle)
+  - `suggested_weights(variation_ids)` — starting weights for custom workouts
 - Starter library: 48 exercises × easier / standard / harder versions.
 
 ## Running the tests locally

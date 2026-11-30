@@ -21,6 +21,10 @@ import {
 import { loadProfile, ProfileSummary } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 import type { PlannedExerciseRow } from '@/lib/types';
+import { loadPlannedItems } from '@/workout/api';
+import { CustomPanel, SinglePanel } from '@/workout/panels';
+import { useSession } from '@/workout/session';
+import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -34,7 +38,9 @@ export default function WorkoutTab() {
   const [selected, setSelected] = useState<string>(toIso(new Date()));
   const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
   const [refreshing, setRefreshing] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [mode, setMode] = useState<'plan' | 'single' | 'custom'>('plan');
+  const { session: active } = useSession();
+  const { start, starting, error: startError } = useStartWorkout();
 
   const load = useCallback(async () => {
     try {
@@ -75,7 +81,6 @@ export default function WorkoutTab() {
 
   const pickDay = async (iso: string) => {
     setSelected(iso);
-    setNotice(false);
     const w = overview?.workouts.find((x) => x.scheduled_on === iso);
     if (w && !exercises[w.id]) {
       try {
@@ -91,7 +96,17 @@ export default function WorkoutTab() {
   const phase = overview && session ? phaseFor(session.week, overview.plan.weeks, overview.plan.deload_week) : null;
   const strengthCount = list?.filter((e) => e.exercise_variations.exercises.category === 'strength').length ?? 0;
   const totalSets = list?.reduce((n, e) => n + e.sets, 0) ?? 0;
-  const canStart = !!session && session.status === 'scheduled' && session.id === overview?.next?.id;
+  const canStart = mode === 'plan' && !active && !!session && session.status === 'scheduled' && session.id === overview?.next?.id;
+
+  const startPlan = async () => {
+    if (!session) return;
+    if (session.scheduled_on === todayIso) {
+      router.push({ pathname: '/session/check-in', params: { pw: session.id, title: session.title } });
+      return;
+    }
+    // Training ahead of schedule: no check-in needed (it only adapts today's session).
+    start({ source: 'plan', title: session.title, items: await loadPlannedItems(session.id), plannedWorkoutId: session.id });
+  };
 
   return (
     <TabScreen
@@ -118,21 +133,53 @@ export default function WorkoutTab() {
       floating={
         canStart ? (
           <View style={{ width: '100%', maxWidth: 512 }}>
-            {notice ? (
-              <AppText variant="small" color={colors.inkSoft} style={styles.notice}>
-                The guided workout player is the next build step.
+            {startError ? (
+              <AppText variant="small" color={colors.danger} style={styles.notice}>
+                {startError}
               </AppText>
             ) : null}
-            <Button label="Start workout" onPress={() => setNotice(true)} style={{ ...shadow, minHeight: 60 }} />
+            <Button
+              label={session?.scheduled_on === todayIso ? 'Start workout' : 'Start early'}
+              onPress={startPlan}
+              loading={starting}
+              style={{ ...shadow, minHeight: 60 }}
+            />
           </View>
         ) : null
       }
     >
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeRow} style={{ marginHorizontal: -space.lg, marginBottom: space.md }}>
-        <Chip label="My Plan" selected />
-        <Chip label="Single workout · soon" />
-        <Chip label="Custom · soon" />
+        <Chip label="My Plan" selected={mode === 'plan'} onPress={() => setMode('plan')} />
+        <Chip label="Single workout" selected={mode === 'single'} onPress={() => setMode('single')} />
+        <Chip label="Custom" selected={mode === 'custom'} onPress={() => setMode('custom')} />
       </ScrollView>
+
+      {active ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Resume ${active.title}`}
+          onPress={() => router.push('/session/player')}
+          style={[styles.resume, shadow]}
+        >
+          <View style={styles.resumeIcon}>
+            <Ionicons name="play" size={20} color={colors.white} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" color={colors.white}>
+              Workout in progress
+            </AppText>
+            <AppText variant="small" color={colors.white}>
+              {active.title} · tap to resume
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.white} />
+        </Pressable>
+      ) : null}
+
+      {mode === 'single' ? <SinglePanel units={profile?.units ?? 'metric'} /> : null}
+      {mode === 'custom' ? <CustomPanel /> : null}
+      {mode === 'plan' ? (
+      <>
 
       {/* Week strip */}
       <View style={[styles.week, shadow]}>
@@ -298,6 +345,8 @@ export default function WorkoutTab() {
           ) : null}
         </Card>
       )}
+      </>
+      ) : null}
     </TabScreen>
   );
 }
@@ -355,5 +404,7 @@ const styles = StyleSheet.create({
   },
   tags: { flexDirection: 'row', gap: 6, marginTop: 2 },
   tag: { backgroundColor: colors.pinkSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  resume: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.salmonDeep, borderRadius: radius.xl, padding: space.md, marginBottom: space.md },
+  resumeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   notice: { textAlign: 'center', marginBottom: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
 });

@@ -5,6 +5,7 @@ export interface ExerciseItem {
   id: string;
   name: string;
   category: string;
+  measure: 'reps' | 'seconds';
   muscle_groups: string[];
   equipment: string[];
   instructions: string[];
@@ -16,7 +17,7 @@ export interface ExerciseItem {
 export type Pref = 'favorite' | 'excluded';
 
 const EXERCISE_COLUMNS =
-  'id, name, category, muscle_groups, equipment, instructions, is_floor, loads_joints, exercise_variations(id, kind, level, cue, uses_load)';
+  'id, name, category, measure, muscle_groups, equipment, instructions, is_floor, loads_joints, exercise_variations(id, kind, level, cue, uses_load)';
 
 export async function loadExercises(): Promise<ExerciseItem[]> {
   const { data, error } = await supabase.from('exercises').select(EXERCISE_COLUMNS).order('name');

@@ -1,0 +1,409 @@
+import { supabase } from '@/lib/supabase';
+import type { VariationKind } from '@/lib/types';
+
+// One exercise in a session, whatever its source (plan, single, custom).
+export interface SessionItem {
+  key: string; // stable within the session
+  planned_exercise_id?: string;
+  variation_id: string;
+  exercise_id: string;
+  name: string;
+  measure: 'reps' | 'seconds';
+  category: string;
+  muscle_groups: string[];
+  kind: VariationKind;
+  cue: string | null;
+  uses_load: boolean;
+  instructions?: string[];
+  sets: number;
+  reps_min: number;
+  reps_max: number;
+  target_rir: number;
+  target_weight_kg: number | null;
+  rest_seconds: number;
+}
+
+export interface LoggedSet {
+  id: string;
+  set_no: number;
+  reps: number;
+  weight_kg: number | null;
+  rir: number | null;
+}
+
+export type Source = 'plan' | 'single' | 'custom';
+
+export interface FinishResult {
+  volume_kg: number;
+  changes: { exercise: string; action: 'increase' | 'decrease' | 'hold' | 'try_harder_version'; from_kg: number | null; to_kg: number | null }[];
+  new_prs: { exercise: string; kind: string; value: number; previous: number }[];
+  badges: string[];
+}
+
+/** Strength/balance work is what progression reads; warm-ups and stretches are logged as warm-ups. */
+export const isWorkSet = (i: Pick<SessionItem, 'category'>) => i.category === 'strength' || i.category === 'balance';
+
+// ---------- Loading a session's exercises ----------
+
+export async function loadPlannedItems(plannedWorkoutId: string): Promise<SessionItem[]> {
+  const { data, error } = await supabase
+    .from('planned_exercises')
+    .select(
+      'id, position, sets, reps_min, reps_max, target_rir, target_weight_kg, rest_seconds, variation_id, exercise_variations(kind, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions))',
+    )
+    .eq('planned_workout_id', plannedWorkoutId)
+    .order('position');
+  if (error) throw error;
+  type Row = {
+    id: string;
+    sets: number;
+    reps_min: number;
+    reps_max: number;
+    target_rir: number;
+    target_weight_kg: number | null;
+    rest_seconds: number;
+    variation_id: string;
+    exercise_variations: {
+      kind: VariationKind;
+      cue: string | null;
+      uses_load: boolean;
+      exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[] };
+    };
+  };
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    key: r.id,
+    planned_exercise_id: r.id,
+    variation_id: r.variation_id,
+    exercise_id: r.exercise_variations.exercises.id,
+    name: r.exercise_variations.exercises.name,
+    measure: r.exercise_variations.exercises.measure,
+    category: r.exercise_variations.exercises.category,
+    muscle_groups: r.exercise_variations.exercises.muscle_groups,
+    instructions: r.exercise_variations.exercises.instructions,
+    kind: r.exercise_variations.kind,
+    cue: r.exercise_variations.cue,
+    uses_load: r.exercise_variations.uses_load,
+    sets: r.sets,
+    reps_min: r.reps_min,
+    reps_max: r.reps_max,
+    target_rir: r.target_rir,
+    target_weight_kg: r.target_weight_kg == null ? null : Number(r.target_weight_kg),
+    rest_seconds: r.rest_seconds,
+  }));
+}
+
+export type Focus = 'full_body' | 'upper' | 'lower' | 'core_balance' | 'gentle';
+
+export async function buildSingle(focus: Focus, minutes: number): Promise<{ title: string; items: SessionItem[] }> {
+  const { data, error } = await supabase.rpc('build_single_workout', { p_focus: focus, p_minutes: minutes });
+  if (error) throw error;
+  const d = data as { title: string; items: Omit<SessionItem, 'key'>[] };
+  const items = d.items.map((it, i) => ({
+    ...it,
+    key: `${i}-${it.variation_id}`,
+    target_weight_kg: it.target_weight_kg == null ? null : Number(it.target_weight_kg),
+  }));
+  return { title: d.title, items: await withInstructions(items) };
+}
+
+/** Adds how-to steps to items that don't have them yet. */
+export async function withInstructions(items: SessionItem[]): Promise<SessionItem[]> {
+  const ids = [...new Set(items.filter((i) => !i.instructions).map((i) => i.exercise_id))];
+  if (!ids.length) return items;
+  const { data } = await supabase.from('exercises').select('id, instructions').in('id', ids);
+  const map = new Map((data ?? []).map((r) => [r.id as string, r.instructions as string[]]));
+  return items.map((i) => (i.instructions ? i : { ...i, instructions: map.get(i.exercise_id) ?? [] }));
+}
+
+// ---------- Swapping an exercise ----------
+
+export interface SwapOption {
+  variation_id: string;
+  exercise_id: string;
+  exercise: string;
+  kind: VariationKind;
+  level: number;
+  cue: string | null;
+  same_exercise: boolean;
+  uses_load: boolean;
+  measure: 'reps' | 'seconds';
+  category: string;
+  muscle_groups: string[];
+  instructions: string[];
+}
+
+const VAR_COLS = 'id, kind, level, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions, pattern)';
+type VarRow = {
+  id: string;
+  kind: VariationKind;
+  level: number;
+  cue: string | null;
+  uses_load: boolean;
+  exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; pattern: string | null };
+};
+const toOption = (r: VarRow, sameExercise: string): SwapOption => ({
+  variation_id: r.id,
+  exercise_id: r.exercises.id,
+  exercise: r.exercises.name,
+  kind: r.kind,
+  level: r.level,
+  cue: r.cue,
+  same_exercise: r.exercises.id === sameExercise,
+  uses_load: r.uses_load,
+  measure: r.exercises.measure,
+  category: r.exercises.category,
+  muscle_groups: r.exercises.muscle_groups,
+  instructions: r.exercises.instructions,
+});
+
+/** Other versions of the same exercise first, then other exercises for the same movement. */
+export async function swapOptions(item: SessionItem): Promise<SwapOption[]> {
+  if (item.planned_exercise_id) {
+    // The server version also respects her equipment, exclusions and floor limits.
+    const { data, error } = await supabase.rpc('swap_options', { p_planned_exercise: item.planned_exercise_id });
+    if (error) throw error;
+    const ids = (data ?? []).map((d: { variation_id: string }) => d.variation_id);
+    if (!ids.length) return [];
+    const { data: rows, error: e2 } = await supabase.from('exercise_variations').select(VAR_COLS).in('id', ids);
+    if (e2) throw e2;
+    const byId = new Map(((rows ?? []) as unknown as VarRow[]).map((r) => [r.id, r]));
+    return ids.map((id: string) => byId.get(id)).filter(Boolean).map((r: VarRow) => toOption(r, item.exercise_id));
+  }
+  const { data, error } = await supabase.from('exercise_variations').select(VAR_COLS).eq('exercise_id', item.exercise_id).order('level');
+  if (error) throw error;
+  return ((data ?? []) as unknown as VarRow[]).filter((r) => r.id !== item.variation_id).map((r) => toOption(r, item.exercise_id));
+}
+
+export async function suggestedWeights(variationIds: string[]): Promise<Record<string, number | null>> {
+  if (!variationIds.length) return {};
+  const { data, error } = await supabase.rpc('suggested_weights', { p_variations: variationIds });
+  if (error) throw error;
+  const out: Record<string, number | null> = {};
+  for (const r of (data ?? []) as { variation_id: string; weight_kg: number | null }[]) out[r.variation_id] = r.weight_kg == null ? null : Number(r.weight_kg);
+  return out;
+}
+
+/** Applies a chosen swap to a session item (and to the plan row, so progression follows the new exercise). */
+export async function applySwap(item: SessionItem, opt: SwapOption): Promise<SessionItem> {
+  if (item.planned_exercise_id) {
+    const { error } = await supabase.from('planned_exercises').update({ variation_id: opt.variation_id }).eq('id', item.planned_exercise_id);
+    if (error) throw error;
+  }
+  const weights = opt.uses_load ? await suggestedWeights([opt.variation_id]) : {};
+  return {
+    ...item,
+    variation_id: opt.variation_id,
+    exercise_id: opt.exercise_id,
+    name: opt.exercise,
+    kind: opt.kind,
+    cue: opt.cue,
+    uses_load: opt.uses_load,
+    measure: opt.measure,
+    category: opt.category,
+    muscle_groups: opt.muscle_groups,
+    instructions: opt.instructions,
+    target_weight_kg: opt.uses_load ? (weights[opt.variation_id] ?? null) : null,
+    // Keep the prescription, but switch units when moving between reps and holds.
+    ...(opt.measure !== item.measure ? (opt.measure === 'seconds' ? { reps_min: 20, reps_max: 40 } : { reps_min: 8, reps_max: 12 }) : {}),
+  };
+}
+
+// ---------- Logging ----------
+
+export async function startWorkoutLog(userId: string, source: Source, title: string, plannedWorkoutId?: string): Promise<string> {
+  const { data, error } = await supabase
+    .from('workout_logs')
+    .insert({ user_id: userId, source, title, planned_workout_id: plannedWorkoutId ?? null })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function logSet(
+  userId: string,
+  workoutId: string,
+  item: SessionItem,
+  setNo: number,
+  reps: number,
+  weightKg: number | null,
+  rir: number | null,
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('set_logs')
+    .insert({
+      user_id: userId,
+      workout_id: workoutId,
+      variation_id: item.variation_id,
+      set_no: setNo,
+      reps,
+      weight_kg: weightKg,
+      rir,
+      is_warmup: !isWorkSet(item),
+      target_reps_min: item.reps_min,
+      target_reps_max: item.reps_max,
+      target_rir: Math.min(5, item.target_rir),
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function deleteSet(id: string) {
+  const { error } = await supabase.from('set_logs').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function finishWorkout(workoutId: string, rating: 'too_easy' | 'just_right' | 'too_hard' | null): Promise<FinishResult> {
+  const { data, error } = await supabase.rpc('finish_workout', { p_workout: workoutId, p_rating: rating });
+  if (error) throw error;
+  return data as FinishResult;
+}
+
+export async function discardWorkout(workoutId: string) {
+  const { error } = await supabase.from('workout_logs').delete().eq('id', workoutId);
+  if (error) throw error;
+}
+
+// ---------- Check-in ----------
+
+export async function saveCheckin(userId: string, energy: number, sleep: number, symptoms: string[]) {
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const { error } = await supabase.from('checkins').upsert({ user_id: userId, day, energy, sleep, symptoms }, { onConflict: 'user_id,day' });
+  if (error) throw error;
+  const { data, error: aErr } = await supabase.rpc('adapt_today');
+  if (aErr) throw aErr;
+  return data as { adapted: boolean; lighter?: boolean; exercises_removed?: number; easier_swaps?: number; reason?: string };
+}
+
+// ---------- Custom workouts ----------
+
+export interface CustomWorkout {
+  id: string;
+  name: string;
+  updated_at: string;
+  custom_workout_exercises: { count: number }[];
+}
+
+export interface CustomRow {
+  variation_id: string;
+  exercise_id: string;
+  name: string;
+  kind: VariationKind;
+  measure: 'reps' | 'seconds';
+  category: string;
+  sets: number;
+  reps_min: number;
+  reps_max: number;
+  rest_seconds: number;
+}
+
+export async function listCustom(): Promise<CustomWorkout[]> {
+  const { data, error } = await supabase
+    .from('custom_workouts')
+    .select('id, name, updated_at, custom_workout_exercises(count)')
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as unknown as CustomWorkout[];
+}
+
+export async function loadCustom(id: string): Promise<{ name: string; rows: CustomRow[] }> {
+  const { data, error } = await supabase
+    .from('custom_workouts')
+    .select('name, custom_workout_exercises(position, sets, reps_min, reps_max, rest_seconds, variation_id, exercise_variations(kind, exercises(id, name, measure, category)))')
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  type R = {
+    position: number;
+    sets: number;
+    reps_min: number;
+    reps_max: number;
+    rest_seconds: number;
+    variation_id: string;
+    exercise_variations: { kind: VariationKind; exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string } };
+  };
+  const rows = ((data.custom_workout_exercises ?? []) as unknown as R[])
+    .sort((a, b) => a.position - b.position)
+    .map((r) => ({
+      variation_id: r.variation_id,
+      exercise_id: r.exercise_variations.exercises.id,
+      name: r.exercise_variations.exercises.name,
+      kind: r.exercise_variations.kind,
+      measure: r.exercise_variations.exercises.measure,
+      category: r.exercise_variations.exercises.category,
+      sets: r.sets,
+      reps_min: r.reps_min,
+      reps_max: r.reps_max,
+      rest_seconds: r.rest_seconds,
+    }));
+  return { name: data.name as string, rows };
+}
+
+/** Creates or replaces a custom workout. Returns its id. */
+export async function saveCustom(userId: string, id: string | null, name: string, rows: CustomRow[]): Promise<string> {
+  let wid = id;
+  if (wid) {
+    const { error } = await supabase.from('custom_workouts').update({ name, updated_at: new Date().toISOString() }).eq('id', wid);
+    if (error) throw error;
+    const { error: dErr } = await supabase.from('custom_workout_exercises').delete().eq('custom_workout_id', wid);
+    if (dErr) throw dErr;
+  } else {
+    const { data, error } = await supabase.from('custom_workouts').insert({ user_id: userId, name }).select('id').single();
+    if (error) throw error;
+    wid = data.id as string;
+  }
+  if (rows.length) {
+    const { error } = await supabase.from('custom_workout_exercises').insert(
+      rows.map((r, i) => ({
+        user_id: userId,
+        custom_workout_id: wid,
+        position: i,
+        variation_id: r.variation_id,
+        sets: r.sets,
+        reps_min: r.reps_min,
+        reps_max: r.reps_max,
+        rest_seconds: r.rest_seconds,
+      })),
+    );
+    if (error) throw error;
+  }
+  return wid!;
+}
+
+export async function deleteCustom(id: string) {
+  const { error } = await supabase.from('custom_workouts').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Turns a saved custom workout into session items with suggested weights. */
+export async function customToItems(rows: CustomRow[]): Promise<SessionItem[]> {
+  const { data, error } = await supabase.from('exercise_variations').select(VAR_COLS).in('id', rows.map((r) => r.variation_id));
+  if (error) throw error;
+  const byId = new Map(((data ?? []) as unknown as VarRow[]).map((r) => [r.id, r]));
+  const weights = await suggestedWeights(rows.filter((r) => byId.get(r.variation_id)?.uses_load).map((r) => r.variation_id));
+  return rows.map((r, i) => {
+    const v = byId.get(r.variation_id)!;
+    return {
+      key: `${i}-${r.variation_id}`,
+      variation_id: r.variation_id,
+      exercise_id: v.exercises.id,
+      name: v.exercises.name,
+      measure: v.exercises.measure,
+      category: v.exercises.category,
+      muscle_groups: v.exercises.muscle_groups,
+      instructions: v.exercises.instructions,
+      kind: v.kind,
+      cue: v.cue,
+      uses_load: v.uses_load,
+      sets: r.sets,
+      reps_min: r.reps_min,
+      reps_max: r.reps_max,
+      target_rir: 2,
+      target_weight_kg: v.uses_load ? (weights[r.variation_id] ?? null) : null,
+      rest_seconds: r.rest_seconds,
+    };
+  });
+}

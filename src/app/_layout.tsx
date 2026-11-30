@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/lib/auth';
 import { OnboardingProvider } from '@/onboarding/store';
+import { SessionProvider } from '@/workout/session';
 import { colors } from '@/theme';
 
 export default function RootLayout() {
@@ -10,6 +11,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <OnboardingProvider>
+          <SessionProvider>
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
@@ -20,7 +22,10 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
             <Stack.Screen name="plan-overview" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="session/player" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="session/finish" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
+          </SessionProvider>
         </OnboardingProvider>
       </AuthProvider>
     </SafeAreaProvider>
