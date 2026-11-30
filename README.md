@@ -17,18 +17,40 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
-## Run the app on your phone
+## Run the app on your phone (Expo Go)
 
-1. Install **Expo Go** from the App Store or Google Play (it must support Expo SDK 58).
-2. On your computer, in this folder:
+You need a computer with **Node.js 22 LTS or newer** and **Git**, and your iPhone on the **same Wi-Fi** as the computer.
+
+1. On the iPhone, install or update **Expo Go** from the App Store.
+2. On the computer:
 
 ```bash
-cp .env.example .env
+git clone -b app-onboarding https://github.com/toni-gt/midstride.git
+cd midstride
+cp .env.example .env        # Windows: copy .env.example .env
 npm install
 npx expo start
 ```
 
-3. Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android).
+3. Point the iPhone camera at the QR code in the terminal and tap the banner. The app opens in Expo Go.
+
+### If Expo Go says the project is incompatible
+
+This app uses **Expo SDK 58**. If the App Store version of Expo Go is still on an older SDK, build your own SDK 58 Expo Go with your Apple Developer account (free Expo account needed):
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest go
+```
+
+It builds Expo Go in the cloud and sends it to your TestFlight. Install it from the TestFlight app, then repeat step 3.
+
+### Other problems
+
+- **QR code doesn't open / keeps loading:** the phone and computer aren't reaching each other. Run `npx expo start --tunnel` instead.
+- **No confirmation email after creating an account:** Supabase's built-in email only sends to members of the Supabase organization, about 2 an hour. While testing, sign up with the email you use for Supabase, or turn off **Authentication → Sign In / Providers → Email → Confirm email** in the Supabase dashboard. For real users, add a custom SMTP provider (Resend, Postmark, Brevo) under **Authentication → Emails → SMTP Settings**.
+- **The confirmation link opens an error page:** that's fine. The account is confirmed; go back to the app and sign in.
+- **Camera, haptics and keeping the screen awake** only work on the phone, not in the web preview.
 
 Other commands: `npm run typecheck`, `npm run lint`, `npm run test:db` (database suites, needs PostgreSQL 15+).
 
