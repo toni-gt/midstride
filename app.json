@@ -26,7 +26,20 @@
       "favicon": "./assets/favicon.png",
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-status-bar", "expo-sqlite"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Midstride uses your photo library so you can add private progress photos. Only you can see them.",
+          "cameraPermission": "Midstride uses your camera so you can take private progress photos. Only you can see them.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-image"
+    ],
     "experiments": {
       "typedRoutes": true
     }

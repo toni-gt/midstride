@@ -78,3 +78,13 @@ do $$ begin
 exception when check_violation then raise notice 'unknown source refused';
 end $$;
 reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-4000-8000-000000000003"}', false);
+\echo '== W6 workout paused for 2 days, then finished: saves with sensible minutes =='
+insert into workout_logs (user_id, source, title, started_at) values ('cccccccc-0000-4000-8000-000000000003', 'single', 'Paused', now() - interval '2 days');
+insert into set_logs (user_id, workout_id, variation_id, set_no, reps, weight_kg, rir, logged_at)
+select 'cccccccc-0000-4000-8000-000000000003', (select id from workout_logs where title='Paused'), v.id, 1, 10, 5, 2, now() - interval '2 days' + interval '18 minutes'
+from exercise_variations v join exercises e on e.id=v.exercise_id where e.name='Dumbbell lateral raise' and v.level=2;
+select 'paused workout finished: ' || ((public.finish_workout((select id from workout_logs where title='Paused')))->>'volume_kg' is not null)::text;
+select 'paused workout minutes=' || minutes || ' (want 18)' from workout_logs where title='Paused';
+reset role;

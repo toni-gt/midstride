@@ -23,4 +23,4 @@ psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/h
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/load_flag_test.sql" 2>&1 | grep -o 'LOADFLAG.*' || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
-psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/workout_modes_test.sql" 2>&1 | grep -E "==|true|false|want|refused|BAD|items|finish|saved|ok:|kg|ERROR" || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/workout_modes_test.sql" 2>&1 | grep -E "==|true|false|want|refused|BAD|items|finish|saved|ok:|kg|ERROR|minutes" || true

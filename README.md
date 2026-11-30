@@ -12,7 +12,8 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | 3 | Expo app: onboarding, account, plan summary, paywall | In review |
 | 3b | Gymverse-style shell: Workout, Exercises, Library, Progress, Settings tabs | In review |
 | 4 | Guided workout player, single workouts, custom workouts | In review |
-| 5 | Progress depth (PR history, photos), billing | Next |
+| 5 | Progress depth: strength history, records, workout log, waist, private photos | In review |
+| 6 | Subscriptions (RevenueCat) and content | Next |
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
@@ -40,6 +41,8 @@ src/
     (tabs)/     workout, exercises, library, progress, settings (floating pill tab bar)
     session/    check-in, player (guided workout), finish
     custom/     [id] custom workout builder
+    history/    workouts, workout/[id], exercise/[id] (trend, records, sessions)
+    photos      private progress photos: add, timeline, compare, delete
   components/   Shared UI (buttons, chips, toggles, cards), tab bar, body map, gradient art
   onboarding/   Questions, on-device answer storage, answers -> profile mapping
   workout/      Session engine: loaders for plan / single / custom, logging, swaps, resumable session store
