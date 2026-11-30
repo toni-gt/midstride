@@ -27,7 +27,6 @@ You need a computer with **Node.js 22 LTS or newer** and **Git**, and your iPhon
 ```bash
 git clone -b app-onboarding https://github.com/toni-gt/midstride.git
 cd midstride
-cp .env.example .env        # Windows: copy .env.example .env
 npm install
 npx expo start
 ```
