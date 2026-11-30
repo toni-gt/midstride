@@ -8,7 +8,7 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | --- | --- | --- |
 | 1 | Database for Gymverse-level features | Live |
 | 2 | Plan + progression engine | Live |
-| — | Database health check fixes (`supabase/pending/`) | Tested locally, waiting to apply |
+| — | Database health check + fixes | Live; all checks pass |
 | 3 | Expo app + onboarding | Next |
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
@@ -18,7 +18,7 @@ Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central
 ```
 supabase/
   migrations/   SQL applied to the live database, named <version>_<name>.sql (matches Supabase history)
-  pending/      Tested migrations not yet applied to the live database
+  pending/      Tested migrations not yet applied to the live database (empty)
   tests/        Local test suites + run_local_tests.sh
 tools/
   gen_library.py  Generates the starter exercise library SQL

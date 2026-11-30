@@ -1,4 +1,4 @@
--- Migration 11: db_health_hardening
+-- db_health_hardening
 -- Fixes from the full database health check (Nov 30, 2026).
 
 -- 1. Members can read and edit their profile, but not delete it (account deletion goes through Supabase Auth)
