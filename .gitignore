@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+# node / expo
+node_modules/
+.expo/
+dist/
+web-build/
+# os / tooling
+.DS_Store
+*.log
+tools/*.generated.sql

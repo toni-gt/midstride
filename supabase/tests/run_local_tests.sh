@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Rebuilds the Midstride database in a throwaway local Postgres (15+) and runs the test suites.
+# Usage: supabase/tests/run_local_tests.sh            (needs initdb, pg_ctl and psql on PATH)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+TMP="$(mktemp -d)"; PORT=55432
+initdb -D "$TMP/data" -A trust >/dev/null
+pg_ctl -D "$TMP/data" -o "-k $TMP -p $PORT" -l "$TMP/log" start >/dev/null
+trap 'pg_ctl -D "$TMP/data" stop -m fast >/dev/null; rm -rf "$TMP"' EXIT
+PSQL="psql -h $TMP -p $PORT -U $(whoami) -d postgres -v ON_ERROR_STOP=1 -q"
+$PSQL -f "$ROOT/supabase/tests/00_local_auth_stub.sql"
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  # Storage buckets only exist on Supabase; skip that migration locally.
+  [[ "$f" == *progress_photos_bucket* ]] && continue
+  $PSQL -f "$f"
+done
+for f in "$ROOT"/supabase/pending/*.sql; do [ -e "$f" ] && $PSQL -f "$f"; done
+echo "Schema built. Running tests..."
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/engine_test.sql" 2>&1 | grep -E "==|want|avoided|true|false|refused|badges|moved|ERROR" || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/timezone_test.sql" 2>&1 | grep -E "==|true|false|moved|ERROR" || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/health_test.sql" 2>&1 | grep -o 'HEALTH.*' || true
