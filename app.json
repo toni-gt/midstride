@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Midstride",
+    "slug": "midstride",
+    "scheme": "midstride",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFF4F1",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.midstride.app"
+    },
+    "android": {
+      "package": "com.midstride.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FDE2DC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-status-bar", "expo-sqlite"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

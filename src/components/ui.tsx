@@ -1,0 +1,293 @@
+import { ReactNode, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  TextProps,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, radius, space, TAP, type } from '@/theme';
+
+// ---------- Layout ----------
+
+export function Screen({
+  children,
+  footer,
+  scroll = true,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+}) {
+  const body = scroll ? (
+    <ScrollView
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      contentInsetAdjustmentBehavior="automatic"
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={styles.scrollContent}>{children}</View>
+  );
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <View style={styles.frame}>
+        {body}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+// ---------- Text ----------
+
+type Variant = keyof typeof type;
+
+export function AppText({
+  variant = 'body',
+  color = colors.ink,
+  style,
+  ...rest
+}: TextProps & { variant?: Variant; color?: string }) {
+  return <Text {...rest} style={[type[variant], { color }, style]} />;
+}
+
+// ---------- Buttons ----------
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled,
+  loading,
+  accessibilityHint,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'quiet';
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityHint?: string;
+  style?: ViewStyle;
+}) {
+  const inactive = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        variant === 'primary' && { backgroundColor: pressed ? colors.salmonPressed : colors.salmonDeep },
+        variant === 'secondary' && {
+          backgroundColor: pressed ? colors.pinkSoft : colors.surface,
+          borderWidth: 2,
+          borderColor: colors.salmonDeep,
+        },
+        variant === 'quiet' && { backgroundColor: pressed ? colors.pinkSoft : 'transparent' },
+        disabled && !loading && variant === 'primary' && { backgroundColor: colors.border },
+        disabled && !loading && variant !== 'primary' && { borderColor: colors.border, backgroundColor: 'transparent' },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={variant === 'primary' ? colors.white : colors.salmonDeep} />
+      ) : (
+        <AppText
+          variant="bodyStrong"
+          color={disabled ? colors.inkSoft : variant === 'primary' ? colors.white : colors.salmonDeep}
+          style={{ textAlign: 'center' }}
+        >
+          {label}
+        </AppText>
+      )}
+    </Pressable>
+  );
+}
+
+// ---------- Answer option (single or multi select) ----------
+
+export function OptionCard({
+  label,
+  description,
+  selected,
+  onPress,
+  multi,
+}: {
+  label: string;
+  description?: string;
+  selected: boolean;
+  onPress: () => void;
+  multi?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={multi ? { checked: selected } : { selected }}
+      accessibilityLabel={description ? `${label}. ${description}` : label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.option,
+        selected && styles.optionSelected,
+        pressed && !selected && { backgroundColor: colors.blush },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong">{label}</AppText>
+        {description ? (
+          <AppText variant="small" color={colors.inkSoft} style={{ marginTop: 2 }}>
+            {description}
+          </AppText>
+        ) : null}
+      </View>
+      <View
+        style={[
+          multi ? styles.checkbox : styles.radio,
+          selected && { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep },
+        ]}
+      >
+        {selected ? <AppText style={styles.checkMark}>✓</AppText> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+// ---------- Text field ----------
+
+export function TextField({ label, error, onFocus, onBlur, ...rest }: TextInputProps & { label: string; error?: string }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <AppText variant="bodyStrong" style={{ marginBottom: space.xs }}>
+        {label}
+      </AppText>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.inkSoft}
+        {...rest}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+        style={[
+          styles.input,
+          focused && { borderColor: colors.salmonDeep },
+          error ? { borderColor: colors.danger } : null,
+          { outlineStyle: 'none' } as object,
+        ]}
+      />
+      {error ? (
+        <AppText variant="small" color={colors.danger} style={{ marginTop: space.xs }}>
+          {error}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- Progress ----------
+
+export function ProgressBar({ value }: { value: number }) {
+  const pct = Math.max(0, Math.min(1, value));
+  return (
+    <View
+      style={styles.track}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
+    >
+      <View style={[styles.fill, { width: `${pct * 100}%` }]} />
+    </View>
+  );
+}
+
+// ---------- Card ----------
+
+export function Card({ children, tone = 'surface', style }: { children: ReactNode; tone?: 'surface' | 'pink'; style?: ViewStyle }) {
+  return (
+    <View style={[styles.card, tone === 'pink' && { backgroundColor: colors.pinkSoft, borderColor: colors.pinkSoft }, style]}>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.blush },
+  frame: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  scrollContent: { flexGrow: 1, padding: space.lg, paddingBottom: space.xl },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm },
+  button: {
+    minHeight: TAP,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+  },
+  option: {
+    minHeight: TAP + 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    marginBottom: space.sm,
+  },
+  optionSelected: { backgroundColor: colors.pinkSoft, borderColor: colors.salmonDeep },
+  radio: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkbox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkMark: { color: colors.white, fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  input: {
+    minHeight: TAP,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.md,
+    fontSize: 18,
+    color: colors.ink,
+  },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.pinkSoft, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.salmon },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.lg,
+    marginBottom: space.md,
+  },
+});

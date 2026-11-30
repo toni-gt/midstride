@@ -9,13 +9,35 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | 1 | Database for Gymverse-level features | Live |
 | 2 | Plan + progression engine | Live |
 | — | Database health check + fixes | Live; all checks pass |
-| 3 | Expo app + onboarding | Next |
+| 3 | Expo app: onboarding, account, plan summary, paywall, home | In review |
 
 Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
+
+## Run the app on your phone
+
+1. Install **Expo Go** from the App Store or Google Play (it must support Expo SDK 58).
+2. On your computer, in this folder:
+
+```bash
+cp .env.example .env
+npm install
+npx expo start
+```
+
+3. Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android).
+
+Other commands: `npm run typecheck`, `npm run lint`, `npm run test:db` (database suites, needs PostgreSQL 15+).
 
 ## Repository layout
 
 ```
+src/
+  app/          Screens (Expo Router): welcome, onboarding/[step], create-account, check-email,
+                sign-in, building, your-plan, paywall, home
+  components/   Shared UI (buttons, answer cards, fields, progress bar)
+  onboarding/   Questions, on-device answer storage, answers -> profile mapping
+  lib/          Supabase client, auth, plan + profile loaders
+  theme/        Light pink / salmon colours, type sizes, spacing
 supabase/
   migrations/   SQL applied to the live database, named <version>_<name>.sql (matches Supabase history)
   pending/      Tested migrations not yet applied to the live database (empty)

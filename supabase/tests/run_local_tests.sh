@@ -20,3 +20,5 @@ psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/engi
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/timezone_test.sql" 2>&1 | grep -E "==|true|false|moved|ERROR" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/health_test.sql" 2>&1 | grep -o 'HEALTH.*' || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/load_flag_test.sql" 2>&1 | grep -o 'LOADFLAG.*' || true

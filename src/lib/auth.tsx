@@ -1,0 +1,37 @@
+import { Session } from '@supabase/supabase-js';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { supabase } from './supabase';
+
+interface AuthState {
+  session: Session | null;
+  loading: boolean;
+}
+
+const Ctx = createContext<AuthState>({ session: null, loading: true });
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>({ session: null, loading: true });
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setState({ session, loading: false });
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
+}
+
+export const useAuth = () => useContext(Ctx);
+
+/** Friendly wording for the auth errors people actually hit. */
+export function friendlyAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login')) return 'That email and password do not match. Please try again.';
+  if (m.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for our message.';
+  if (m.includes('already registered')) return 'An account with this email already exists. Try signing in instead.';
+  if (m.includes('password')) return 'Please use a password with at least 8 characters.';
+  if (m.includes('network') || m.includes('fetch')) return 'We could not reach the server. Check your connection and try again.';
+  return message;
+}
