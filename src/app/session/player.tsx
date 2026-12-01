@@ -5,7 +5,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArtBanner, ExerciseArt } from '@/components/art';
+import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
+import { demoFor } from '@/content/demos';
 import { Stepper } from '@/components/Stepper';
 import { AppText, Button, Chip, ProgressBar, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -240,14 +241,25 @@ export default function Player() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <ArtBanner seed={item.name} height={150} style={styles.banner}>
-          <ExerciseArt name={item.name + 'x'} category={item.category} size={84} />
-          <View style={styles.counter}>
-            <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
-              {s.index + 1} / {s.items.length}
-            </AppText>
+        {demoFor(item.name) ? (
+          <View style={[styles.banner, { alignItems: 'stretch' }]}>
+            <DemoPair name={item.name} />
+            <View style={styles.counter}>
+              <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
+                {s.index + 1} / {s.items.length}
+              </AppText>
+            </View>
           </View>
-        </ArtBanner>
+        ) : (
+          <ArtBanner seed={item.name} height={150} style={styles.banner}>
+            <ExerciseArt name={item.name} seed={item.name + 'x'} category={item.category} size={84} />
+            <View style={styles.counter}>
+              <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
+                {s.index + 1} / {s.items.length}
+              </AppText>
+            </View>
+          </ArtBanner>
+        )}
 
         <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
           {item.category === 'warmup' ? 'WARM-UP' : item.category === 'stretch' ? 'COOL-DOWN' : item.category === 'mobility' ? 'MOBILITY' : `${item.sets} SETS`}

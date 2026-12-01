@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
-import { StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { demoFor } from '@/content/demos';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors, gradients, radius } from '@/theme';
 
@@ -27,19 +29,66 @@ export function artGradient(seed: string) {
   return gradients.art[hash(seed) % gradients.art.length];
 }
 
-/** Square thumbnail for an exercise: soft gradient + category icon (no stock photos). */
-export function ExerciseArt({ name, category, size = 64 }: { name: string; category: string; size?: number }) {
+/**
+ * Square thumbnail for an exercise: a small photo of the move when one exists,
+ * otherwise a soft gradient with the category icon. `seed` only varies the fallback colours.
+ */
+export function ExerciseArt({ name, category, size = 64, seed }: { name: string; category: string; size?: number; seed?: string }) {
+  const demo = demoFor(name);
   return (
     <LinearGradient
-      colors={artGradient(name)}
+      colors={artGradient(seed ?? name)}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={{ width: size, height: size, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
     >
-      <Ionicons name={CATEGORY_ICON[category] ?? 'barbell-outline'} size={size * 0.45} color={colors.salmonPressed} />
+      {demo ? (
+        <Image
+          source={{ uri: demo.thumb }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={demo.thumb}
+          accessibilityIgnoresInvertColors
+          accessible={false}
+        />
+      ) : (
+        <Ionicons name={CATEGORY_ICON[category] ?? 'barbell-outline'} size={size * 0.45} color={colors.salmonPressed} />
+      )}
     </LinearGradient>
   );
 }
+
+/** Start and finish positions side by side, as two equal squares. Returns null if the exercise has no photos. */
+export function DemoPair({ name, style }: { name: string; style?: ViewStyle }) {
+  const demo = demoFor(name);
+  if (!demo) return null;
+  return (
+    <View style={[styles.pair, style]} accessible accessibilityRole="image" accessibilityLabel={`${name}: start and finish positions`}>
+      {(['start', 'end'] as const).map((k) => (
+        <View key={k} style={styles.pairCell}>
+          <View style={styles.pairFrame}>
+            <Image source={{ uri: demo[k] }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+          </View>
+          <Text style={styles.pairLabel}>{k === 'start' ? 'Start' : 'Finish'}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pair: { flexDirection: 'row', justifyContent: 'center', gap: 10, alignSelf: 'stretch' },
+  pairCell: { flex: 1, maxWidth: 260, gap: 6 },
+  pairFrame: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.pinkSoft,
+  },
+  pairLabel: { textAlign: 'center', fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.inkSoft },
+});
 
 /** Wide decorative banner used on program cards and detail headers. */
 export function ArtBanner({ seed, height = 140, style, children }: { seed: string; height?: number; style?: ViewStyle; children?: ReactNode }) {

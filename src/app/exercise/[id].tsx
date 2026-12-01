@@ -3,7 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArtBanner, ExerciseArt } from '@/components/art';
+import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
+import { demoFor } from '@/content/demos';
 import { AppText, Button, Card } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { CATEGORY_LABEL, EQUIPMENT_LABEL, ExerciseItem, loadExercise, loadPrefs, MUSCLE_LABEL, Pref, setPref } from '@/lib/library';
@@ -57,9 +58,13 @@ export default function ExerciseDetail() {
         {ex === null ? <AppText>That exercise could not be found.</AppText> : null}
         {ex ? (
           <>
-            <ArtBanner seed={ex.name} height={180} style={{ alignItems: 'center', justifyContent: 'center', marginBottom: space.lg }}>
-              <ExerciseArt name={ex.name + 'x'} category={ex.category} size={96} />
-            </ArtBanner>
+            {demoFor(ex.name) ? (
+              <DemoPair name={ex.name} style={{ marginBottom: space.lg }} />
+            ) : (
+              <ArtBanner seed={ex.name} height={180} style={{ alignItems: 'center', justifyContent: 'center', marginBottom: space.lg }}>
+                <ExerciseArt name={ex.name} seed={ex.name + 'x'} category={ex.category} size={96} />
+              </ArtBanner>
+            )}
             <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
               {(CATEGORY_LABEL[ex.category] ?? ex.category).toUpperCase()}
             </AppText>

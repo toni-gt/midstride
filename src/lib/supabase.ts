@@ -8,7 +8,7 @@ import { AppState } from 'react-native';
 const DEFAULT_URL = 'https://gmqvntmhabvxouijcpby.supabase.co';
 const DEFAULT_PUBLISHABLE_KEY = 'sb_publishable_XAQldlaew7ZS9Pv3CmAN6g_mrx79p3Y';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || DEFAULT_URL;
+export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || DEFAULT_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || DEFAULT_PUBLISHABLE_KEY;
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {

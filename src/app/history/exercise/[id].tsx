@@ -59,7 +59,7 @@ export default function ExerciseHistory() {
         {d ? (
           <>
             <ArtBanner seed={d.variation.exercises.name} height={110} style={styles.banner}>
-              <ExerciseArt name={d.variation.exercises.name + 'x'} category={d.variation.exercises.category} size={64} />
+              <ExerciseArt name={d.variation.exercises.name} seed={d.variation.exercises.name + 'x'} category={d.variation.exercises.category} size={64} />
               {gainPct != null && gainPct > 0 ? (
                 <View style={styles.gain}>
                   <Ionicons name="trending-up" size={16} color={colors.success} />
