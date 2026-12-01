@@ -42,6 +42,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "tonicapital",
+    "extra": {
+      "eas": {
+        "projectId": "bbaf75d9-51ba-4521-85a0-05b4f5ab5b31"
+      }
     }
   }
 }
