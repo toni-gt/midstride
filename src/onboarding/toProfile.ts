@@ -1,30 +1,26 @@
 import { Answers } from './steps';
-import type { Experience, FitnessGoal, LifeStage, ScheduleType } from '@/lib/types';
+import type { Experience, FitnessGoal } from '@/lib/types';
 
 const list = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
 
 /** Turns onboarding answers into the `profiles` update and the default gym profile. */
 export function answersToProfile(a: Answers, displayName: string) {
-  const joints = list(a.joints).filter((j) => j !== 'none');
-  const limits = a.floor === 'no_floor' ? [...joints, 'no_floor'] : joints;
+  const picked = list(a.joints).filter((j) => j !== 'none');
+  const joints = picked.filter((j) => j !== 'floor');
+  const limits = picked.includes('floor') ? [...joints, 'no_floor'] : joints;
   const equipment = list(a.equipment).filter((e) => e !== 'none');
   const safety = list(a.safety).filter((s) => s !== 'none');
   const days = Number(a.days ?? 3);
-  const country = (a.country as string) ?? 'CA';
+  const country = deviceCountry();
 
   const profile = {
     display_name: displayName.trim().slice(0, 60) || null,
     goal: (a.goal as FitnessGoal) ?? 'get_stronger',
     experience: (a.experience as Experience) ?? 'new',
-    life_stage: (a.lifeStage as LifeStage) ?? 'unsure',
-    on_glp1: a.glp1 === 'yes',
-    glp1_dose_weekday: a.glp1 === 'yes' && a.glp1Day !== undefined ? Number(a.glp1Day) : null,
     mobility_limits: limits,
     days_per_week: days,
     weekly_target: days,
     minutes_pref: Number(a.minutes ?? 30),
-    schedule_type: (a.schedule as ScheduleType) ?? 'standard',
-    focus_muscles: list(a.focus).slice(0, 3),
     equipment,
     country,
     units: country === 'US' ? 'imperial' : 'metric',
@@ -34,6 +30,23 @@ export function answersToProfile(a: Answers, displayName: string) {
 
   const gymName = equipment.includes('machine') || equipment.includes('cable') ? 'My gym' : 'Home';
   return { profile, gym: { name: gymName, equipment } };
+}
+
+const CANADIAN_TZ = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Swift_Current|Halifax|Moncton|Glace_Bay|Goose_Bay|St_Johns|Whitehorse|Dawson|Dawson_Creek|Yellowknife|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Atikokan|Creston|Fort_Nelson|Blanc-Sablon)$/;
+
+/**
+ * Picks Canada or the US for pricing and units. Many Canadian iPhones use "English (US)",
+ * so a Canadian time zone wins over the language region. She can change units in Settings.
+ */
+export function deviceCountry(): 'CA' | 'US' {
+  try {
+    const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    if (CANADIAN_TZ.test(timeZone ?? '')) return 'CA';
+    if ((locale ?? '').toUpperCase().endsWith('-US')) return 'US';
+  } catch {
+    // Fall through to the default.
+  }
+  return 'CA';
 }
 
 export function isScreeningFlagged(a: Answers) {

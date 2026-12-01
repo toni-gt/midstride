@@ -21,14 +21,30 @@ export default function Building() {
   const hasAnswers = Object.keys(answers).length > 0;
 
   const build = async () => {
-    if (!session) return;
     setError(null);
     try {
-      const name = globalThis.localStorage?.getItem(NAME_KEY) ?? (session.user.user_metadata?.display_name as string) ?? '';
+      // New here: make a guest account so she sees her plan before any sign-up.
+      // She saves it to a confirmed email right after (create-account → check-email).
+      let user = session?.user ?? null;
+      if (!user) {
+        const { data, error: aErr } = await supabase.auth.signInAnonymously();
+        if (aErr) {
+          // Guest accounts switched off in Supabase: fall back to account-first.
+          if (/anonymous/i.test(aErr.message)) {
+            router.replace('/create-account');
+            return;
+          }
+          throw aErr;
+        }
+        user = data.user;
+      }
+      if (!user) throw new Error('Could not start your account');
+
+      const name = globalThis.localStorage?.getItem(NAME_KEY) ?? (user.user_metadata?.display_name as string) ?? '';
       const { profile, gym } = answersToProfile(answers, name);
 
       setStage(0);
-      const { error: pErr } = await supabase.from('profiles').update(profile).eq('id', session.user.id);
+      const { error: pErr } = await supabase.from('profiles').update(profile).eq('id', user.id);
       if (pErr) throw pErr;
 
       setStage(1);
@@ -36,7 +52,7 @@ export default function Building() {
       if (gErr) throw gErr;
       const { error: gwErr } = existing
         ? await supabase.from('gym_profiles').update({ name: gym.name, equipment: gym.equipment }).eq('id', existing.id)
-        : await supabase.from('gym_profiles').insert({ user_id: session.user.id, name: gym.name, equipment: gym.equipment, is_default: true });
+        : await supabase.from('gym_profiles').insert({ user_id: user.id, name: gym.name, equipment: gym.equipment, is_default: true });
       if (gwErr) throw gwErr;
 
       setStage(2);
@@ -52,15 +68,14 @@ export default function Building() {
   };
 
   useEffect(() => {
-    if (!ready || !session || !hasAnswers || started.current) return;
+    if (!ready || loading || !hasAnswers || started.current) return;
     started.current = true;
     build();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, session, hasAnswers]);
+  }, [ready, loading, hasAnswers]);
 
   if (loading || !ready) return null;
-  if (!session) return <Redirect href="/welcome" />;
-  // Signed in on a new phone without answers: ask the questions first.
+  // No answers yet (e.g. signed in on a new phone): ask the questions first.
   if (!hasAnswers) return <Redirect href="/onboarding/0" />;
 
   return (

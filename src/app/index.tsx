@@ -1,11 +1,17 @@
-import { Redirect } from 'expo-router';
+import { Href, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { NEEDS_PASSWORD_KEY, PENDING_EMAIL_KEY, PLAN_CHOICE_KEY, storeGet } from '@/onboarding/store';
 import { colors } from '@/theme';
 
 // Decides where to send her when the app opens.
+//   no account            → welcome
+//   guest, no plan        → build it
+//   guest with a plan     → confirm-email step if she started it, else her plan (to save it)
+//   confirmed, no password→ set password
+//   member                → paywall once, then the app
 export default function Gate() {
   const { session, loading } = useAuth();
   const [hasPlan, setHasPlan] = useState<boolean | null>(null);
@@ -27,6 +33,13 @@ export default function Gate() {
       </View>
     );
   }
-  if (!session) return <Redirect href="/welcome" />;
-  return <Redirect href={hasPlan ? '/workout' : '/building'} />;
+  return <Redirect href={nextStop(!!session, !!session?.user.is_anonymous, !!hasPlan)} />;
+}
+
+function nextStop(signedIn: boolean, guest: boolean, hasPlan: boolean): Href {
+  if (!signedIn) return '/welcome';
+  if (!hasPlan) return '/building';
+  if (guest) return storeGet(PENDING_EMAIL_KEY) ? '/check-email' : '/your-plan';
+  if (storeGet(NEEDS_PASSWORD_KEY)) return '/set-password';
+  return storeGet(PLAN_CHOICE_KEY) ? '/workout' : '/paywall';
 }

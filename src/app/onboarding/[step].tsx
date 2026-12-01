@@ -1,18 +1,14 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { AppText, Button, OptionCard, ProgressBar, Screen } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { AppText, Button, Chip, OptionCard, ProgressBar, Screen } from '@/components/ui';
 import { countedSteps, isAnswered, visibleSteps } from '@/onboarding/steps';
 import { useOnboarding } from '@/onboarding/store';
 import { colors, space } from '@/theme';
-
-const MAX_FOCUS = 3;
 
 export default function OnboardingStep() {
   const router = useRouter();
   const { step: stepParam = '0' } = useLocalSearchParams<{ step: string }>();
   const { answers, setAnswer, ready } = useOnboarding();
-  const { session } = useAuth();
 
   const steps = visibleSteps(answers);
   const index = Math.max(0, Math.min(Number(stepParam) || 0, steps.length - 1));
@@ -37,18 +33,16 @@ export default function OnboardingStep() {
     const withoutExclusive = selected.filter((v) => !step.options.find((o) => o.value === v)?.exclusive);
     if (withoutExclusive.includes(optValue)) {
       setAnswer(step.key, withoutExclusive.filter((v) => v !== optValue));
-    } else if (step.key === 'focus' && withoutExclusive.length >= MAX_FOCUS) {
-      return; // keep the cap gentle: ignore extra picks
     } else {
       setAnswer(step.key, [...withoutExclusive, optValue]);
     }
   };
 
   const goNext = () => {
-    // Re-evaluate visibility with the latest answers (e.g. the GLP-1 dose question).
     const nextSteps = visibleSteps(answers);
     const nextIndex = nextSteps.findIndex((s) => s.key === step.key) + 1;
-    if (nextIndex >= nextSteps.length) router.push(session ? '/building' : '/create-account');
+    // Last question: build the plan straight away (a guest account is created if needed).
+    if (nextIndex >= nextSteps.length) router.push('/building');
     else router.push({ pathname: '/onboarding/[step]', params: { step: String(nextIndex) } });
   };
 
@@ -88,6 +82,31 @@ export default function OnboardingStep() {
         <AppText color={colors.inkSoft} style={{ marginTop: space.sm }}>
           {step.subtitle}
         </AppText>
+      ) : null}
+
+      {step.sections ? (
+        <View style={{ marginTop: space.lg, gap: space.lg }}>
+          {step.sections.map((sec) => (
+            <View key={sec.key} accessibilityRole="radiogroup" accessibilityLabel={sec.label}>
+              <AppText variant="heading" style={{ marginBottom: space.sm }}>
+                {sec.label}
+              </AppText>
+              <View style={{ flexDirection: 'row', gap: space.sm }}>
+                {sec.options.map((o) => (
+                  <View key={o.value} style={{ flex: 1 }}>
+                    <Chip
+                      label={o.label}
+                      accessibilityLabel={o.description}
+                      selected={answers[sec.key] === o.value}
+                      onPress={() => setAnswer(sec.key, o.value)}
+                      big
+                    />
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
       ) : null}
 
       <View style={{ marginTop: space.lg }} accessibilityRole={step.multi ? undefined : 'radiogroup'}>

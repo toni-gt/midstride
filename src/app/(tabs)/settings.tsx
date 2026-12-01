@@ -15,7 +15,24 @@ interface Prefs {
   days_per_week: number;
   minutes_pref: number;
   equipment: string[];
+  life_stage: string;
+  on_glp1: boolean;
+  schedule_type: string;
 }
+
+// Optional "About you" answers. Kept out of onboarding so she reaches her plan faster.
+const LIFE_STAGES = [
+  { v: 'pre', label: 'Before menopause' },
+  { v: 'peri', label: 'Perimenopause' },
+  { v: 'post', label: 'After menopause' },
+  { v: 'unsure', label: 'Not sure' },
+];
+const SCHEDULES = [
+  { v: 'standard', label: 'Regular daytime' },
+  { v: 'rotating', label: 'Rotating shifts' },
+  { v: 'nights', label: 'Mostly nights' },
+  { v: 'on_call', label: 'On call' },
+];
 
 const MINUTES = [10, 20, 30, 45, 60];
 const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
@@ -32,7 +49,7 @@ export default function SettingsTab() {
 
   const load = useCallback(() => {
     Promise.all([
-      supabase.from('profiles').select('display_name, units, days_per_week, minutes_pref').maybeSingle(),
+      supabase.from('profiles').select('display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type').maybeSingle(),
       supabase.from('gym_profiles').select('id, equipment').eq('is_default', true).maybeSingle(),
     ]).then(([p, g]) => {
       if (p.error || !p.data) {
@@ -45,6 +62,9 @@ export default function SettingsTab() {
         days_per_week: p.data.days_per_week as number,
         minutes_pref: p.data.minutes_pref as number,
         equipment: (g.data?.equipment as string[]) ?? [],
+        life_stage: (p.data.life_stage as string) ?? 'unsure',
+        on_glp1: !!p.data.on_glp1,
+        schedule_type: (p.data.schedule_type as string) ?? 'standard',
       };
       setGymId((g.data?.id as string) ?? null);
       setSaved(prefs);
@@ -60,7 +80,15 @@ export default function SettingsTab() {
     (saved.days_per_week !== draft.days_per_week ||
       saved.minutes_pref !== draft.minutes_pref ||
       saved.equipment.slice().sort().join() !== draft.equipment.slice().sort().join());
-  const dirty = planChanged || (!!saved && !!draft && (saved.display_name !== draft.display_name || saved.units !== draft.units));
+  const dirty =
+    planChanged ||
+    (!!saved &&
+      !!draft &&
+      (saved.display_name !== draft.display_name ||
+        saved.units !== draft.units ||
+        saved.life_stage !== draft.life_stage ||
+        saved.on_glp1 !== draft.on_glp1 ||
+        saved.schedule_type !== draft.schedule_type));
 
   const save = async () => {
     if (!draft || !session) return;
@@ -76,6 +104,9 @@ export default function SettingsTab() {
           weekly_target: draft.days_per_week,
           minutes_pref: draft.minutes_pref,
           equipment: draft.equipment,
+          life_stage: draft.life_stage,
+          on_glp1: draft.on_glp1,
+          schedule_type: draft.schedule_type,
         })
         .eq('id', session.user.id);
       if (error) throw error;
@@ -163,6 +194,39 @@ export default function SettingsTab() {
                   />
                 );
               })}
+            </View>
+          </Card>
+
+          <Card>
+            <AppText variant="heading">About you</AppText>
+            <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>
+              Optional. Helps us tailor tips and future plans. Only you can see this.
+            </AppText>
+            <AppText variant="bodyStrong" style={styles.label}>
+              Menopause stage
+            </AppText>
+            <View style={styles.row}>
+              {LIFE_STAGES.map((o) => (
+                <Chip key={o.v} label={o.label} selected={draft.life_stage === o.v} onPress={() => set({ life_stage: o.v })} />
+              ))}
+            </View>
+            <AppText variant="bodyStrong" style={styles.label}>
+              Taking a GLP-1 medication?
+            </AppText>
+            <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.sm }}>
+              For example Ozempic, Wegovy, Mounjaro or Zepbound. We only store yes or no.
+            </AppText>
+            <View style={styles.row}>
+              <Chip label="Yes" selected={draft.on_glp1} onPress={() => set({ on_glp1: true })} />
+              <Chip label="No" selected={!draft.on_glp1} onPress={() => set({ on_glp1: false })} />
+            </View>
+            <AppText variant="bodyStrong" style={styles.label}>
+              Work schedule
+            </AppText>
+            <View style={styles.row}>
+              {SCHEDULES.map((o) => (
+                <Chip key={o.v} label={o.label} selected={draft.schedule_type === o.v} onPress={() => set({ schedule_type: o.v })} />
+              ))}
             </View>
           </Card>
 

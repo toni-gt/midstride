@@ -30,7 +30,10 @@ export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('invalid login')) return 'That email and password do not match. Please try again.';
   if (m.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for our message.';
-  if (m.includes('already registered')) return 'An account with this email already exists. Try signing in instead.';
+  if (m.includes('already registered') || m.includes('already been registered') || m.includes('already exists'))
+    return 'An account with this email already exists. Tap “I already have an account” to sign in.';
+  if (m.includes('rate limit')) return 'Too many emails sent in a short time. Please wait a few minutes and try again.';
+  if (m.includes('same password') || m.includes('should be different')) return 'Please choose a different password.';
   if (m.includes('password')) return 'Please use a password with at least 8 characters.';
   if (m.includes('network') || m.includes('fetch')) return 'We could not reach the server. Check your connection and try again.';
   return message;

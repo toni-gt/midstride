@@ -4,11 +4,14 @@ import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { formatDay, formatPrescription, formatWeight, loadPlanOverview, PlanOverview, VERSION_LABEL } from '@/lib/plan';
 import { loadProfile, planHighlights, ProfileSummary } from '@/lib/profile';
+import { useAuth } from '@/lib/auth';
 import { PLAN_CHOICE_KEY } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
 export default function YourPlan() {
   const router = useRouter();
+  const { session } = useAuth();
+  const guest = !!session?.user.is_anonymous;
   const [overview, setOverview] = useState<PlanOverview | null>(null);
   const [profile, setProfile] = useState<ProfileSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,10 +51,14 @@ export default function YourPlan() {
   return (
     <Screen
       footer={
-        <Button
-          label="Continue"
-          onPress={() => (globalThis.localStorage?.getItem(PLAN_CHOICE_KEY) ? router.replace('/workout') : router.push('/paywall'))}
-        />
+        guest ? (
+          <Button label="Save my plan" onPress={() => router.push('/create-account')} />
+        ) : (
+          <Button
+            label="Continue"
+            onPress={() => (globalThis.localStorage?.getItem(PLAN_CHOICE_KEY) ? router.replace('/workout') : router.push('/paywall'))}
+          />
+        )
       }
     >
       <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '600' }}>

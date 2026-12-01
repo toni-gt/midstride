@@ -1,27 +1,20 @@
 // Onboarding questions. Each answer maps onto columns in `profiles` and `gym_profiles`.
 // Order matters: this is the order she sees them.
 
-export type AnswerKey =
-  | 'goal'
-  | 'experience'
-  | 'lifeStage'
-  | 'glp1'
-  | 'glp1Day'
-  | 'joints'
-  | 'floor'
-  | 'days'
-  | 'minutes'
-  | 'schedule'
-  | 'equipment'
-  | 'focus'
-  | 'country'
-  | 'safety';
+export type AnswerKey = 'goal' | 'experience' | 'joints' | 'days' | 'minutes' | 'equipment' | 'safety';
 
 export interface Option {
   value: string;
   label: string;
   description?: string;
   exclusive?: boolean; // in multi-select, picking this clears the others (e.g. "None")
+}
+
+/** A row of chips inside a screen that asks two short things at once (days + minutes). */
+export interface Section {
+  key: AnswerKey;
+  label: string;
+  options: Option[];
 }
 
 export interface Step {
@@ -31,13 +24,14 @@ export interface Step {
   multi?: boolean;
   optional?: boolean; // shows "Skip"
   options: Option[];
+  sections?: Section[]; // when set, the screen shows these chip rows instead of option cards
   showIf?: (a: Answers) => boolean;
 }
 
 export type Answers = Partial<Record<AnswerKey, string | string[]>>;
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
+// Only questions that change her plan are asked here. Life stage, GLP-1 and work schedule
+// live in Settings → About you, where she can add them once she trusts the app.
 export const STEPS: Step[] = [
   {
     key: 'goal',
@@ -60,36 +54,8 @@ export const STEPS: Step[] = [
     ],
   },
   {
-    key: 'lifeStage',
-    title: 'Where are you in the menopause transition?',
-    subtitle: 'Hormones change how muscle and bone respond to training, so this helps us plan well.',
-    options: [
-      { value: 'pre', label: 'Regular periods', description: 'No changes yet' },
-      { value: 'peri', label: 'Perimenopause', description: 'Irregular periods, hot flashes or other changes' },
-      { value: 'post', label: 'Post-menopause', description: '12 months or more without a period' },
-      { value: 'unsure', label: "I'm not sure" },
-    ],
-  },
-  {
-    key: 'glp1',
-    title: 'Are you taking a GLP-1 medication?',
-    subtitle: 'For example Ozempic, Wegovy, Mounjaro or Zepbound. We only store yes or no.',
-    options: [
-      { value: 'yes', label: 'Yes', description: "We'll prioritize keeping your muscle" },
-      { value: 'no', label: 'No' },
-    ],
-  },
-  {
-    key: 'glp1Day',
-    title: 'Which day do you usually take your dose?',
-    subtitle: 'We can keep that day a little lighter if it leaves you tired or queasy.',
-    optional: true,
-    showIf: (a) => a.glp1 === 'yes',
-    options: WEEKDAYS.map((d, i) => ({ value: String(i), label: d })),
-  },
-  {
     key: 'joints',
-    title: 'Do any joints need extra care?',
+    title: 'Anything we should be gentle with?',
     subtitle: "Choose all that apply. We'll use gentler versions of exercises that load them.",
     multi: true,
     options: [
@@ -98,49 +64,26 @@ export const STEPS: Step[] = [
       { value: 'back', label: 'Lower back' },
       { value: 'shoulder', label: 'Shoulders' },
       { value: 'wrist', label: 'Wrists' },
+      { value: 'floor', label: 'Getting down to the floor', description: "We'll use standing, wall and chair versions" },
       { value: 'none', label: 'None of these', exclusive: true },
     ],
   },
   {
-    key: 'floor',
-    title: 'Is getting down to the floor and back up comfortable?',
-    options: [
-      { value: 'yes', label: 'Yes, floor work is fine' },
-      { value: 'no_floor', label: "I'd rather avoid the floor", description: "We'll use standing, wall and chair versions" },
-    ],
-  },
-  {
     key: 'days',
-    title: 'How many days a week can you train?',
+    title: 'How much time can you give it?',
     subtitle: 'Start with what feels doable. You can change it anytime.',
-    options: [
-      { value: '2', label: '2 days' },
-      { value: '3', label: '3 days', description: 'Most popular' },
-      { value: '4', label: '4 days' },
-      { value: '5', label: '5 days' },
-      { value: '6', label: '6 days' },
-    ],
-  },
-  {
-    key: 'minutes',
-    title: 'How long do you want each session to be?',
-    options: [
-      { value: '10', label: '10 minutes', description: 'Quick and focused' },
-      { value: '20', label: '20 minutes' },
-      { value: '30', label: '30 minutes', description: 'Most popular' },
-      { value: '45', label: '45 minutes' },
-      { value: '60', label: '60 minutes' },
-    ],
-  },
-  {
-    key: 'schedule',
-    title: 'What does your work schedule look like?',
-    subtitle: "If you work shifts, we'll plan around them and skip the days after nights.",
-    options: [
-      { value: 'standard', label: 'Regular daytime hours', description: 'Or retired / not working' },
-      { value: 'rotating', label: 'Rotating shifts' },
-      { value: 'nights', label: 'Mostly night shifts' },
-      { value: 'on_call', label: 'On call' },
+    options: [],
+    sections: [
+      {
+        key: 'days',
+        label: 'Days a week',
+        options: ['2', '3', '4', '5', '6'].map((d) => ({ value: d, label: d, description: `${d} days a week` })),
+      },
+      {
+        key: 'minutes',
+        label: 'Minutes per session',
+        options: ['10', '20', '30', '45', '60'].map((m) => ({ value: m, label: m, description: `${m} minutes` })),
+      },
     ],
   },
   {
@@ -156,29 +99,6 @@ export const STEPS: Step[] = [
       { value: 'machine', label: 'Gym machines' },
       { value: 'cable', label: 'Cable machine' },
       { value: 'none', label: 'None, just my body', exclusive: true },
-    ],
-  },
-  {
-    key: 'focus',
-    title: 'Any areas you would like to focus on?',
-    subtitle: 'Optional. Choose up to three.',
-    multi: true,
-    optional: true,
-    options: [
-      { value: 'glutes', label: 'Glutes' },
-      { value: 'legs', label: 'Legs' },
-      { value: 'back', label: 'Back and posture' },
-      { value: 'arms', label: 'Arms' },
-      { value: 'core', label: 'Core' },
-      { value: 'shoulders', label: 'Shoulders' },
-    ],
-  },
-  {
-    key: 'country',
-    title: 'Where do you live?',
-    options: [
-      { value: 'CA', label: 'Canada', description: 'Weights in kilograms' },
-      { value: 'US', label: 'United States', description: 'Weights in pounds' },
     ],
   },
   {
@@ -201,15 +121,16 @@ export function visibleSteps(answers: Answers): Step[] {
   return STEPS.filter((s) => !s.showIf || s.showIf(answers));
 }
 
-/** For the "3 of 14" counter: include conditional questions until we know they will be skipped. */
+/** For the "3 of 6" counter. */
 export function countedSteps(answers: Answers): Step[] {
-  return STEPS.filter((s) => !s.showIf || s.showIf(answers) || answers[s.key === 'glp1Day' ? 'glp1' : s.key] === undefined);
+  return visibleSteps(answers);
 }
 
 export function isAnswered(step: Step, answers: Answers): boolean {
-  const v = answers[step.key];
   if (step.optional) return true;
-  return Array.isArray(v) ? v.length > 0 : !!v;
+  const keys = step.sections ? step.sections.map((s) => s.key) : [step.key];
+  return keys.every((k) => {
+    const v = answers[k];
+    return Array.isArray(v) ? v.length > 0 : !!v;
+  });
 }
-
-export const weekdayName = (i: number) => WEEKDAYS[i];

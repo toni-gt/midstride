@@ -8,6 +8,8 @@ export default function TabsLayout() {
   const { session, loading } = useAuth();
   if (loading) return null;
   if (!session) return <Redirect href="/welcome" />;
+  // Guests must save their plan to a confirmed email before using the app.
+  if (session.user.is_anonymous) return <Redirect href="/" />;
 
   return (
     <Tabs

@@ -6,6 +6,27 @@ import { Answers, AnswerKey } from './steps';
 const STORAGE_KEY = 'midstride.onboarding.v1';
 export const NAME_KEY = 'midstride.displayName';
 export const PLAN_CHOICE_KEY = 'midstride.planChoice';
+/** Email she asked to save her guest plan to; set until she confirms it. */
+export const PENDING_EMAIL_KEY = 'midstride.pendingEmail';
+/** Set once her email is confirmed, cleared when she has chosen a password. */
+export const NEEDS_PASSWORD_KEY = 'midstride.needsPassword';
+
+export function storeGet(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function storeSet(key: string, value: string | null) {
+  try {
+    if (value === null) globalThis.localStorage?.removeItem(key);
+    else globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // Storage unavailable: the flow still works in memory for this run.
+  }
+}
 
 interface OnboardingState {
   answers: Answers;

@@ -223,12 +223,14 @@ export function Chip({
   onPress,
   accessibilityLabel,
   compact,
+  big,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
   compact?: boolean;
+  big?: boolean; // tall, full-width chip for onboarding answers
 }) {
   return (
     <Pressable
@@ -240,11 +242,12 @@ export function Chip({
       style={({ pressed }) => [
         styles.chip,
         compact && { width: 42, paddingHorizontal: 0 },
+        big && { minHeight: 56, paddingHorizontal: 0, borderRadius: radius.lg, borderWidth: 2 },
         selected && { backgroundColor: colors.ink, borderColor: colors.ink },
         pressed && !selected && { backgroundColor: colors.pinkSoft },
       ]}
     >
-      <AppText variant="small" color={selected ? colors.white : colors.ink} style={{ fontWeight: '600' }}>
+      <AppText variant={big ? 'bodyStrong' : 'small'} color={selected ? colors.white : colors.ink} style={{ fontWeight: big ? '700' : '600' }}>
         {label}
       </AppText>
     </Pressable>

@@ -47,7 +47,8 @@ It builds Expo Go in the cloud and sends it to your TestFlight. Install it from 
 ### Other problems
 
 - **QR code doesn't open / keeps loading:** the phone and computer aren't reaching each other. Run `npx expo start --tunnel` instead.
-- **No confirmation email after creating an account:** Supabase's built-in email only sends to members of the Supabase organization, about 2 an hour. While testing, sign up with the email you use for Supabase, or turn off **Authentication → Sign In / Providers → Email → Confirm email** in the Supabase dashboard. For real users, add a custom SMTP provider (Resend, Postmark, Brevo) under **Authentication → Emails → SMTP Settings**.
+- **Plan first, then a confirmed account:** new users get a guest account so they see their plan right away; saving it needs a confirmed email, and the app stays locked until then. Turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins** in Supabase (without it the app falls back to account-first). Add `exp://**` and `midstride://**` under **Authentication → URL Configuration → Redirect URLs** so the confirmation link can open the app.
+- **No confirmation email after creating an account:** Supabase's built-in email only sends to members of the Supabase organization, about 2 an hour. While testing, sign up with the email you use for Supabase,. For real users, add a custom SMTP provider (Resend, Postmark, Brevo) under **Authentication → Emails → SMTP Settings**.
 - **The confirmation link opens an error page:** that's fine. The account is confirmed; go back to the app and sign in.
 - **Camera, haptics and keeping the screen awake** only work on the phone, not in the web preview.
 
