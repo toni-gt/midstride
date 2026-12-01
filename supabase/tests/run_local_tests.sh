@@ -11,7 +11,7 @@ PSQL="psql -h $TMP -p $PORT -U $(whoami) -d postgres -v ON_ERROR_STOP=1 -q"
 $PSQL -f "$ROOT/supabase/tests/00_local_auth_stub.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do
   # Storage buckets only exist on Supabase; skip that migration locally.
-  [[ "$f" == *progress_photos_bucket* ]] && continue
+  [[ "$f" == *_bucket.sql ]] && continue
   $PSQL -f "$f"
 done
 for f in "$ROOT"/supabase/pending/*.sql; do [ -e "$f" ] && $PSQL -f "$f"; done
