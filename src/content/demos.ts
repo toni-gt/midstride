@@ -72,3 +72,12 @@ export function demoFor(name: string): Demo | null {
   const url = (file: string) => `${BASE}/${slug}/${file}.jpg?v=${DEMO_VERSION}`;
   return { thumb: url('thumb'), start: url('start'), end: url('end') };
 }
+
+/** Gym photos of the same model shown at the top of each onboarding screen. */
+export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'days' | 'equipment' | 'safety' | 'building' | 'ready';
+
+export function onboardingPhoto(scene: string): string | null {
+  const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'days', 'equipment', 'safety', 'building', 'ready'];
+  if (!known.includes(scene as OnboardingScene)) return null;
+  return `${BASE}/ob-${scene}/photo.jpg?v=${DEMO_VERSION}`;
+}

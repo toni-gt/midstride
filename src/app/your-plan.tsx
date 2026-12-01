@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { OnboardingPhoto } from '@/components/OnboardingPhoto';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { formatDay, formatPrescription, formatWeight, loadPlanOverview, PlanOverview, VERSION_LABEL } from '@/lib/plan';
 import { loadProfile, planHighlights, ProfileSummary } from '@/lib/profile';
@@ -61,6 +62,7 @@ export default function YourPlan() {
         )
       }
     >
+      <OnboardingPhoto scene="ready" />
       <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '600' }}>
         YOUR PLAN IS READY
       </AppText>

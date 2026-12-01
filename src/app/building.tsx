@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { OnboardingPhoto } from '@/components/OnboardingPhoto';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -81,6 +82,7 @@ export default function Building() {
   return (
     <Screen footer={error ? <Button label="Try again" onPress={build} /> : undefined}>
       <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
+        <OnboardingPhoto scene="building" />
         <AppText variant="title" accessibilityRole="header" accessibilityLiveRegion="polite">
           {error ? 'We hit a snag' : 'Building your plan'}
         </AppText>

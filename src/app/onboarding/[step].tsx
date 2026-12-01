@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { OnboardingPhoto } from '@/components/OnboardingPhoto';
 import { AppText, Button, Chip, OptionCard, ProgressBar, Screen } from '@/components/ui';
 import { countedSteps, isAnswered, visibleSteps } from '@/onboarding/steps';
 import { useOnboarding } from '@/onboarding/store';
@@ -74,6 +75,8 @@ export default function OnboardingStep() {
           {index + 1}/{total}
         </AppText>
       </View>
+
+      <OnboardingPhoto scene={step.key} />
 
       <AppText variant="title" accessibilityRole="header">
         {step.title}
