@@ -1,4 +1,4 @@
-# Midstride
+# Allbody
 
 Strength app for women 45–65 in Canada and the US: menopause-aware strength training with GLP-1 muscle protection, shift-aware scheduling, and seated / size-inclusive options. Expo (React Native) + Supabase.
 
@@ -15,7 +15,7 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | 5 | Progress depth: strength history, records, workout log, waist, private photos | In review |
 | 6 | Subscriptions (RevenueCat) and content | Next |
 
-Supabase project: **Midstride** (`gmqvntmhabvxouijcpby`), region Canada (Central).
+Supabase project: **Midstride** (the app is now called Allbody) (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
 ## Run the app on your phone (Expo Go)
 
@@ -47,7 +47,7 @@ It builds Expo Go in the cloud and sends it to your TestFlight. Install it from 
 ### Other problems
 
 - **QR code doesn't open / keeps loading:** the phone and computer aren't reaching each other. Run `npx expo start --tunnel` instead.
-- **Plan first, then a confirmed account:** new users get a guest account so they see their plan right away; saving it needs a confirmed email, and the app stays locked until then. Turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins** in Supabase (without it the app falls back to account-first). Add `exp://**` and `midstride://**` under **Authentication → URL Configuration → Redirect URLs** so the confirmation link can open the app.
+- **Plan first, then a confirmed account:** new users get a guest account so they see their plan right away; saving it needs a confirmed email, and the app stays locked until then. Turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins** in Supabase (without it the app falls back to account-first). Add `exp://**` and `allbody://**` under **Authentication → URL Configuration → Redirect URLs** so the confirmation link can open the app.
 - **Sign-up and subscription (Apple-compliant):** her plan → paywall (14-day trial, no account needed, Restore, Terms, Privacy) → optional "Save your plan" (name + email, Skip for now) → confirm email any time → password. Guests can use the app; Settings offers saving later. In Expo Go or without a RevenueCat key, billing runs in labelled **test mode**.
 - **Account deletion:** Settings → Delete account removes photo files, then the account (every table cascades). Required by Apple guideline 5.1.1(v).
 - **Privacy policy:** shown in the app (`src/content/privacy.ts`, details to fill at the top). Publish the same text at a public URL and set `EXPO_PUBLIC_PRIVACY_URL`.

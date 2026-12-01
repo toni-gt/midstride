@@ -3,13 +3,13 @@ import { Answers, AnswerKey } from './steps';
 
 // Answers are kept on the phone until she has an account, so nothing is lost
 // if she closes the app or has to confirm her email first.
-const STORAGE_KEY = 'midstride.onboarding.v1';
-export const NAME_KEY = 'midstride.displayName';
-export const PLAN_CHOICE_KEY = 'midstride.planChoice';
+const STORAGE_KEY = 'allbody.onboarding.v1';
+export const NAME_KEY = 'allbody.displayName';
+export const PLAN_CHOICE_KEY = 'allbody.planChoice';
 /** Email she asked to save her guest plan to; set until she confirms it. */
-export const PENDING_EMAIL_KEY = 'midstride.pendingEmail';
+export const PENDING_EMAIL_KEY = 'allbody.pendingEmail';
 /** Set once her email is confirmed, cleared when she has chosen a password. */
-export const NEEDS_PASSWORD_KEY = 'midstride.needsPassword';
+export const NEEDS_PASSWORD_KEY = 'allbody.needsPassword';
 
 export function storeGet(key: string): string | null {
   try {

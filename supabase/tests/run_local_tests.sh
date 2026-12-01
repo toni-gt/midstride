@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds the Midstride database in a throwaway local Postgres (15+) and runs the test suites.
+# Rebuilds the Allbody database in a throwaway local Postgres (15+) and runs the test suites.
 # Usage: supabase/tests/run_local_tests.sh            (needs initdb, pg_ctl and psql on PATH)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

@@ -28,7 +28,7 @@ export async function deleteAccount(userId: string) {
 }
 
 export function clearLocalData() {
-  for (const k of [NAME_KEY, PENDING_EMAIL_KEY, NEEDS_PASSWORD_KEY, PLAN_CHOICE_KEY, 'midstride.activeSession.v1', 'midstride.onboarding.v1']) {
+  for (const k of [NAME_KEY, PENDING_EMAIL_KEY, NEEDS_PASSWORD_KEY, PLAN_CHOICE_KEY, 'allbody.activeSession.v1', 'allbody.onboarding.v1']) {
     storeSet(k, null);
   }
 }

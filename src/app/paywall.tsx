@@ -96,7 +96,7 @@ export default function Paywall() {
       }
     >
       <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
-        MIDSTRIDE PREMIUM
+        ALLBODY PREMIUM
       </AppText>
       <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.md }}>
         Train with a plan that adapts to you
@@ -173,7 +173,7 @@ export default function Paywall() {
           </View>
           <AppText variant="heading">Confirm subscription</AppText>
           <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-            Midstride {period === 'yearly' ? 'Yearly' : 'Monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
+            Allbody {period === 'yearly' ? 'Yearly' : 'Monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
             {thenText}.
           </AppText>
           <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>

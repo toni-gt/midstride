@@ -15,7 +15,7 @@ export interface ActiveSession {
   skipped: string[];
 }
 
-const KEY = 'midstride.activeSession.v1';
+const KEY = 'allbody.activeSession.v1';
 
 function read(): ActiveSession | null {
   try {

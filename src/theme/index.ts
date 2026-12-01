@@ -1,4 +1,4 @@
-// Midstride theme: light pink and salmon.
+// Allbody theme: light pink and salmon.
 // Every text pairing used here passes WCAG AA (4.5:1). Never put white text on `salmon` (2.3:1).
 
 export const colors = {

@@ -105,5 +105,5 @@ export async function restore(): Promise<boolean> {
 }
 
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-// Midstride's own privacy policy. Required by Apple before submission; the link is hidden until set.
+// Allbody's own privacy policy. Required by Apple before submission; the link is hidden until set.
 export const PRIVACY_URL: string | null = process.env.EXPO_PUBLIC_PRIVACY_URL || null;
