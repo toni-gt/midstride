@@ -1,5 +1,5 @@
-// Allbody privacy policy shown in the app. Keep in step with the published version
-// (draft: "Allbody Privacy Policy (draft)" doc). Fill in these details before launch.
+// Allbody Plus privacy policy shown in the app. Keep in step with the published version
+// (draft: "Allbody Plus Privacy Policy (draft)" doc). Fill in these details before launch.
 export const POLICY = {
   company: '[Company legal name]',
   address: '[mailing address]',
@@ -23,8 +23,8 @@ export const PRIVACY_SECTIONS: Section[] = [
   {
     title: '1. Who we are',
     blocks: [
-      `Allbody is a strength-training app for women, operated by ${P.company}, ${P.address} ("Allbody", "we", "us"). This policy explains what personal information the Allbody app collects, why, who we share it with, and the choices and rights you have. It applies to everyone who uses the app, in Canada, the United States or elsewhere.`,
-      `Privacy officer: ${P.officer} is responsible for how Allbody protects personal information. Contact them at ${P.email} or by mail at the address above.`,
+      `Allbody Plus is a strength-training app for plus-size women, operated by ${P.company}, ${P.address} ("Allbody Plus", "we", "us"). This policy explains what personal information the Allbody Plus app collects, why, who we share it with, and the choices and rights you have. It applies to everyone who uses the app, in Canada, the United States or elsewhere.`,
+      `Privacy officer: ${P.officer} is responsible for how Allbody Plus protects personal information. Contact them at ${P.email} or by mail at the address above.`,
       `Effective date: ${P.effective}. Last updated: ${P.updated}.`,
     ],
   },
@@ -55,7 +55,7 @@ export const PRIVACY_SECTIONS: Section[] = [
   {
     title: '3. How we use it, and your consent',
     blocks: [
-      'We use your information only to run Allbody for you:',
+      'We use your information only to run Allbody Plus for you:',
       {
         list: [
           'Build and adjust your plan: choose exercises and versions that suit your joints, equipment and experience; set starting weights; raise or lower weights after each workout; make a session lighter on a low-energy day.',
@@ -80,7 +80,7 @@ export const PRIVACY_SECTIONS: Section[] = [
   {
     title: '4. Who we share it with, and where it is stored',
     blocks: [
-      'We share personal information only with service providers that help us run Allbody, under contracts that limit them to processing it on our instructions and require them to protect it.',
+      'We share personal information only with service providers that help us run Allbody Plus, under contracts that limit them to processing it on our instructions and require them to protect it.',
       {
         table: [
           ['Provider', 'What they do', 'Where'],
@@ -149,8 +149,8 @@ export const PRIVACY_SECTIONS: Section[] = [
   {
     title: '8. Children, health and changes',
     blocks: [
-      `Allbody is for adults aged 18 and over. We do not knowingly collect information from anyone under 18. If you believe a minor has created an account, contact ${P.email} and we will delete it.`,
-      'Allbody provides fitness coaching, not medical care. It is not a medical device and does not diagnose or treat any condition. If the safety check flags a concern, please talk to your doctor before training. Allbody is not covered by HIPAA.',
+      `Allbody Plus is for adults aged 18 and over. We do not knowingly collect information from anyone under 18. If you believe a minor has created an account, contact ${P.email} and we will delete it.`,
+      'Allbody Plus provides fitness coaching, not medical care. It is not a medical device and does not diagnose or treat any condition. If the safety check flags a concern, please talk to your doctor before training. Allbody Plus is not covered by HIPAA.',
       'We will post any change to this policy here and update the date. If a change affects how we use your health information or anything you consented to, we will tell you in the app first and ask for your consent where required.',
       `Contact: ${P.email}, or ${P.company}, Attention: Privacy Officer, ${P.address}.`,
     ],

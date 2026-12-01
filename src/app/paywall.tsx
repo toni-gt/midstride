@@ -96,7 +96,7 @@ export default function Paywall() {
       }
     >
       <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
-        ALLBODY PREMIUM
+        ALLBODY MEMBERSHIP
       </AppText>
       <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.md }}>
         Train with a plan that adapts to you
@@ -173,7 +173,7 @@ export default function Paywall() {
           </View>
           <AppText variant="heading">Confirm subscription</AppText>
           <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-            Allbody {period === 'yearly' ? 'Yearly' : 'Monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
+            Allbody Membership, {period === 'yearly' ? 'yearly' : 'monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
             {thenText}.
           </AppText>
           <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>

@@ -1,4 +1,4 @@
-# Allbody
+# Allbody Plus
 
 Strength app for women 45–65 in Canada and the US: menopause-aware strength training with GLP-1 muscle protection, shift-aware scheduling, and seated / size-inclusive options. Expo (React Native) + Supabase.
 
@@ -15,7 +15,7 @@ Strength app for women 45–65 in Canada and the US: menopause-aware strength tr
 | 5 | Progress depth: strength history, records, workout log, waist, private photos | In review |
 | 6 | Subscriptions (RevenueCat) and content | Next |
 
-Supabase project: **Midstride** (the app is now called Allbody) (`gmqvntmhabvxouijcpby`), region Canada (Central).
+Supabase project: **Midstride** (the app is now called Allbody Plus) (`gmqvntmhabvxouijcpby`), region Canada (Central).
 
 ## Run the app on your phone (Expo Go)
 

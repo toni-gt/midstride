@@ -75,7 +75,7 @@ export default function CheckEmail() {
         Confirm your email
       </AppText>
       <AppText color={colors.inkSoft} style={{ marginTop: space.sm, marginBottom: space.lg }}>
-        We sent a link to <AppText variant="bodyStrong">{email || 'your inbox'}</AppText>. Tap it to confirm it’s you, then come back to Allbody.
+        We sent a link to <AppText variant="bodyStrong">{email || 'your inbox'}</AppText>. Tap it to confirm it’s you, then come back to Allbody Plus.
       </AppText>
       <Card tone="pink">
         <AppText variant="bodyStrong">{mode === 'link' ? 'Almost saved' : 'Your answers are saved on this phone'}</AppText>
