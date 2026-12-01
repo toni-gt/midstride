@@ -104,3 +104,16 @@ supabase/tests/run_local_tests.sh
 ```
 
 It builds the whole schema in a throwaway database (skipping the storage bucket, which only exists on Supabase) and runs the engine, time-zone and health suites.
+
+## Android development build
+
+Needed for real RevenueCat (Test Store) purchases; Expo Go only shows the in-app test sheet.
+
+```
+npm install --global eas-cli
+eas login
+eas init
+eas build --platform android --profile development
+```
+
+Install the .apk on the phone from the QR code on the build page, then run `npx expo start --tunnel` and open the project from the Allbody Plus app (not Expo Go).
