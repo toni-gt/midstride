@@ -1,50 +1,95 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
-import { AppText, Button, Card, Screen } from '@/components/ui';
-import { colors, space } from '@/theme';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Wordmark } from '@/components/Logo';
+import { AppText, Button } from '@/components/ui';
+import { colors, radius, space } from '@/theme';
+
+const hero = require('../../assets/hero.jpg');
 
 export default function Welcome() {
   const router = useRouter();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Photo fills the top of the screen; shorter on small phones so the buttons never scroll away.
+  const heroHeight = Math.round(Math.min(Math.max(height * (height < 780 ? 0.48 : 0.56), 300), 560));
+
   return (
-    <Screen
-      footer={
-        <>
-          <Button label="Get started" onPress={() => router.push('/onboarding/0')} />
-          <Button label="I already have an account" variant="quiet" onPress={() => router.push('/sign-in')} />
-        </>
-      }
-    >
-      <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: colors.salmon,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <AppText variant="title" color={colors.ink}>
-            M
-          </AppText>
+    <View style={styles.screen}>
+      <ScrollView bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ height: heroHeight }}>
+          <Image
+            source={hero}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition="top"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            transition={200}
+          />
+          <LinearGradient
+            colors={['rgba(255,244,241,0)', colors.blush]}
+            locations={[0.55, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <View style={[styles.brandPill, { top: insets.top + space.sm }]}>
+            <Wordmark height={26} />
+          </View>
         </View>
-        <AppText variant="display" accessibilityRole="header">
-          Get stronger, on your schedule, in your body.
-        </AppText>
-        <AppText color={colors.inkSoft}>
-          Short strength sessions built for women in midlife. They adapt to menopause, GLP-1 medication, sore joints and
-          shift work.
-        </AppText>
-        <Card tone="pink">
-          <AppText variant="bodyStrong">Takes about 3 minutes</AppText>
-          <AppText variant="small" color={colors.inkSoft} style={{ marginTop: space.xs }}>
-            Answer a few questions and we’ll build your plan before you decide anything.
+
+        <View style={styles.body}>
+          <AppText variant="display" accessibilityRole="header">
+            Strong looks like you.
           </AppText>
-        </Card>
-      </View>
-    </Screen>
+          <AppText color={colors.inkSoft}>
+            Strength training made for plus-size women. Moves that fit your body, joint-friendly options and short
+            sessions that grow with you.
+          </AppText>
+          <View style={styles.note}>
+            <AppText variant="small" color={colors.ink}>
+              <AppText variant="small" style={{ fontWeight: '600' }}>
+                Takes about 3 minutes.
+              </AppText>{' '}
+              We’ll build your plan before you decide anything.
+            </AppText>
+          </View>
+        </View>
+      </ScrollView>
+
+      <SafeAreaView edges={['bottom']} style={styles.footer}>
+        <Button label="Get started" onPress={() => router.push('/onboarding/0')} />
+        <Button label="I already have an account" variant="quiet" onPress={() => router.push('/sign-in')} />
+      </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.blush },
+  brandPill: {
+    position: 'absolute',
+    left: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.88)',
+  },
+  body: { paddingHorizontal: space.lg, paddingTop: space.xs, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  note: {
+    backgroundColor: colors.pinkSoft,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm + 4,
+  },
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    gap: space.xs,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+});
