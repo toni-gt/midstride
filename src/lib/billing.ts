@@ -4,14 +4,18 @@ import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { deviceCountry } from '@/onboarding/toProfile';
 
 // Subscriptions go through Apple / Google in-app purchase (required for digital subscriptions),
-// managed by RevenueCat. Real purchases need a development or App Store build plus a RevenueCat key:
+// managed by RevenueCat. Development builds use RevenueCat's Test Store key; store builds need:
 //   EXPO_PUBLIC_REVENUECAT_IOS_KEY, EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
 // Without a key, or inside Expo Go, billing runs in TEST MODE: the app shows a clearly labelled
 // test confirmation and nothing is charged or written to the server.
 
 const IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
 const ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
-const KEY = Platform.OS === 'ios' ? IOS_KEY : Platform.OS === 'android' ? ANDROID_KEY : undefined;
+// RevenueCat Test Store: fake purchases with no App Store or Play setup. Development builds only:
+// the SDK deliberately crashes a release build that contains a test_ key, so it is never used there.
+const TEST_STORE_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY ?? 'test_yfbKQgtBMqchzXKRJWgaXEOmxLa';
+const STORE_KEY = Platform.OS === 'ios' ? IOS_KEY : Platform.OS === 'android' ? ANDROID_KEY : undefined;
+const KEY = __DEV__ && TEST_STORE_KEY ? TEST_STORE_KEY : STORE_KEY;
 const inExpoGo = Constants.appOwnership === 'expo';
 
 export const BILLING_TEST_MODE = !KEY || inExpoGo || Platform.OS === 'web';
