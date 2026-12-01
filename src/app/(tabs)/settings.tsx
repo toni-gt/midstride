@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import * as Linking from 'expo-linking';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Button, Card, Chip, TextField } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -237,7 +238,13 @@ export default function SettingsTab() {
             </AppText>
           ) : null}
 
-          <Button label="Sign out" variant="quiet" onPress={signOut} style={{ marginTop: space.lg }} />
+          <Button
+            label="Manage subscription"
+            variant="quiet"
+            onPress={() => Linking.openURL(Platform.OS === 'android' ? 'https://play.google.com/store/account/subscriptions' : 'https://apps.apple.com/account/subscriptions')}
+            style={{ marginTop: space.lg }}
+          />
+          <Button label="Sign out" variant="quiet" onPress={signOut} />
           <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
             {session?.user.email}
           </AppText>
