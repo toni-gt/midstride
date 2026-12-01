@@ -26,6 +26,7 @@ export default function SetPassword() {
     }
     storeSet(NEEDS_PASSWORD_KEY, null);
     router.replace(storeGet(PLAN_CHOICE_KEY) ? '/workout' : '/paywall');
+    // (A guest who saved her account has already started her trial, so this is the app.)
   };
 
   return (

@@ -7,7 +7,7 @@ import { AppText, Button, Card, Chip, TextField } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { supabase } from '@/lib/supabase';
-import { useOnboarding } from '@/onboarding/store';
+import { PENDING_EMAIL_KEY, storeGet, useOnboarding } from '@/onboarding/store';
 import { colors, space } from '@/theme';
 
 interface Prefs {
@@ -41,6 +41,8 @@ const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machin
 export default function SettingsTab() {
   const router = useRouter();
   const { session } = useAuth();
+  const guest = !!session?.user.is_anonymous;
+  const pendingEmail = storeGet(PENDING_EMAIL_KEY);
   const { reset } = useOnboarding();
   const [saved, setSaved] = useState<Prefs | null>(null);
   const [draft, setDraft] = useState<Prefs | null>(null);
@@ -238,16 +240,39 @@ export default function SettingsTab() {
             </AppText>
           ) : null}
 
+          <Card style={{ marginTop: space.lg }}>
+            <AppText variant="heading">Account</AppText>
+            {guest ? (
+              pendingEmail ? (
+                <>
+                  <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
+                    Confirm your email to finish saving your plan. We sent a link to {pendingEmail}.
+                  </AppText>
+                  <Button label="I’ve confirmed my email" variant="secondary" onPress={() => router.push({ pathname: '/check-email', params: { email: pendingEmail, mode: 'link' } })} />
+                </>
+              ) : (
+                <>
+                  <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
+                    Your plan is saved on this phone only. Add your email so you don’t lose it if you change phones.
+                  </AppText>
+                  <Button label="Save my plan to an email" variant="secondary" onPress={() => router.push('/create-account')} />
+                </>
+              )
+            ) : (
+              <AppText color={colors.inkSoft} style={{ marginTop: space.xs }}>
+                Signed in as {session?.user.email}
+              </AppText>
+            )}
+          </Card>
+
           <Button
             label="Manage subscription"
             variant="quiet"
             onPress={() => Linking.openURL(Platform.OS === 'android' ? 'https://play.google.com/store/account/subscriptions' : 'https://apps.apple.com/account/subscriptions')}
-            style={{ marginTop: space.lg }}
           />
-          <Button label="Sign out" variant="quiet" onPress={signOut} />
-          <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
-            {session?.user.email}
-          </AppText>
+          <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
+          {!guest ? <Button label="Sign out" variant="quiet" onPress={signOut} /> : null}
+          <Button label="Delete account" variant="quiet" onPress={() => router.push('/delete-account')} />
         </>
       )}
     </TabScreen>

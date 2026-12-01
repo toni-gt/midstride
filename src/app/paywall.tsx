@@ -1,145 +1,210 @@
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { AppText, Button, Card, Screen } from '@/components/ui';
-import { loadProfile } from '@/lib/profile';
-import { PLAN_CHOICE_KEY } from '@/onboarding/store';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AppText, Button, Card, Screen, shadow } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL } from '@/lib/billing';
+import { PLAN_CHOICE_KEY, storeSet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
-// Soft paywall: she has already seen her plan; she can always continue free.
-// Billing (RevenueCat) is wired up in build step 6; for now both choices continue to Home.
-
-const PRICES = {
-  CA: { monthly: 'CA$14.99 / month', yearly: 'CA$99 / year', perMonth: 'CA$8.25 / month' },
-  US: { monthly: 'US$11.99 / month', yearly: 'US$79 / year', perMonth: 'US$6.58 / month' },
-};
-
+// Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
+// Saving her plan to an email is offered right after, and stays optional.
 export default function Paywall() {
   const router = useRouter();
-  const [country, setCountry] = useState<'CA' | 'US'>('CA');
+  const { session } = useAuth();
+  const guest = !!session?.user.is_anonymous;
+  const [options, setOptions] = useState<PlanOption[] | null>(null);
   const [period, setPeriod] = useState<'yearly' | 'monthly'>('yearly');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [testSheet, setTestSheet] = useState<null | ((ok: boolean) => void)>(null);
 
   useEffect(() => {
-    loadProfile().then((p) => {
-      if (p?.country === 'US') setCountry('US');
-    });
-  }, []);
+    if (!session) return;
+    configureBilling(session.user.id)
+      .then(loadPlanOptions)
+      .then(setOptions)
+      .catch((e) => setError(e?.message ?? 'Could not load prices'));
+  }, [session]);
 
-  const price = PRICES[country];
-  const choose = (choice: 'trial' | 'free') => {
+  const option = options?.find((o) => o.period === period) ?? options?.[0];
+  const trialDays = option?.trialDays ?? 0;
+  const thenText = option ? `${option.price} ${option.period === 'yearly' ? 'per year' : 'per month'}` : '';
+  const next = () => router.replace(guest ? '/create-account' : '/workout');
+
+  /** Test mode stands in for Apple's sheet so the flow can be tried in Expo Go. */
+  const confirmTest = () => new Promise<boolean>((resolve) => setTestSheet(() => resolve));
+  const closeTest = (ok: boolean) => {
+    testSheet?.(ok);
+    setTestSheet(null);
+  };
+
+  const start = async () => {
+    if (!option) return;
+    setError(null);
+    setNote(null);
+    setBusy(true);
     try {
-      globalThis.localStorage?.setItem(PLAN_CHOICE_KEY, JSON.stringify({ choice, period, at: new Date().toISOString() }));
-    } catch {}
-    router.replace('/workout');
+      if (BILLING_TEST_MODE && !(await confirmTest())) {
+        setNote('No charge was made. Start your trial whenever you’re ready.');
+        return;
+      }
+      const res = await purchase(option);
+      if (!res.ok) {
+        if (res.cancelled) setNote('No charge was made. Start your trial whenever you’re ready.');
+        else setError(res.message ?? 'The purchase did not go through.');
+        return;
+      }
+      storeSet(PLAN_CHOICE_KEY, JSON.stringify({ choice: 'trial', period, test: res.test, at: new Date().toISOString() }));
+      next();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doRestore = async () => {
+    setError(null);
+    setNote(null);
+    if (BILLING_TEST_MODE) {
+      setNote('Restoring purchases works in the App Store version of the app.');
+      return;
+    }
+    try {
+      if (await restore()) {
+        storeSet(PLAN_CHOICE_KEY, JSON.stringify({ choice: 'restored', at: new Date().toISOString() }));
+        next();
+      } else setNote('We couldn’t find a subscription on this Apple ID.');
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not restore');
+    }
   };
 
   return (
     <Screen
       footer={
         <>
-          <Button label="Start my 14-day free trial" onPress={() => choose('trial')} />
-          <Button label="Continue with the free plan" variant="quiet" onPress={() => choose('free')} />
+          <Button label={trialDays ? `Start my ${trialDays}-day free trial` : 'Subscribe'} onPress={start} disabled={!option} loading={busy} />
+          {option ? (
+            <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs }}>
+              {trialDays ? `Free for ${trialDays} days, then ${thenText}. ` : `${thenText}. `}
+              Renews automatically until cancelled. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends.
+            </AppText>
+          ) : null}
         </>
       }
     >
-      <AppText variant="title" accessibilityRole="header">
-        Try everything free for 14 days
+      <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
+        MIDSTRIDE PREMIUM
       </AppText>
-      <AppText color={colors.inkSoft} style={{ marginTop: space.sm, marginBottom: space.lg }}>
-        No charge today. We’ll remind you 3 days before your trial ends, and you can cancel in two taps.
+      <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.md }}>
+        Train with a plan that adapts to you
       </AppText>
-
-      <View accessibilityRole="radiogroup" style={{ gap: space.sm, marginBottom: space.lg }}>
-        <PriceOption
-          selected={period === 'yearly'}
-          onPress={() => setPeriod('yearly')}
-          title="Yearly"
-          price={price.yearly}
-          note={`Just ${price.perMonth}`}
-          badge="Best value"
-        />
-        <PriceOption selected={period === 'monthly'} onPress={() => setPeriod('monthly')} title="Monthly" price={price.monthly} />
-      </View>
-
       <Card tone="pink">
-        <AppText variant="heading" style={{ marginBottom: space.sm }}>
-          Premium includes
-        </AppText>
         {[
-          'Your full adaptive plan at 10, 20, 30, 45 or 60 minutes',
-          'Automatic weight changes after every workout',
-          'GLP-1 muscle protection and protein tracking',
-          'Your small group of women at the same stage, plus a weekly live class',
-          'Progress charts, personal records and body measurements',
+          'Your full plan, adjusted after every workout',
+          'Gentler versions for sore joints, no floor work if you prefer',
+          'Single and custom workouts, history, records and photos',
+          'Lighter sessions on low-energy days',
         ].map((t) => (
-          <View key={t} style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
-            <AppText color={colors.salmonDeep} style={{ fontWeight: '700' }}>
+          <View key={t} style={{ flexDirection: 'row', gap: space.sm, marginBottom: 6 }}>
+            <AppText color={colors.salmonDeep} style={{ fontWeight: '800' }}>
               ✓
             </AppText>
             <AppText style={{ flex: 1 }}>{t}</AppText>
           </View>
         ))}
       </Card>
-      <AppText variant="small" color={colors.inkSoft}>
-        The free plan always includes a daily 10-minute workout, exercise swaps and your daily check-in.
-      </AppText>
-      <AppText variant="small" color={colors.warning} style={{ marginTop: space.md }}>
-        Test version: payments are not connected yet, so nothing will be charged.
-      </AppText>
+
+      {!options && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginVertical: space.lg }} /> : null}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.sm, marginBottom: space.md }}>
+        {(options ?? []).map((o) => {
+          const on = o.period === period;
+          return (
+            <Pressable key={o.period} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPeriod(o.period)} style={[styles.plan, on && styles.planOn]}>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                  <AppText variant="bodyStrong">{o.period === 'yearly' ? 'Yearly' : 'Monthly'}</AppText>
+                  {o.period === 'yearly' ? (
+                    <View style={styles.badge}>
+                      <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '700' }} color={colors.white}>
+                        BEST VALUE
+                      </AppText>
+                    </View>
+                  ) : null}
+                </View>
+                <AppText variant="small" color={colors.inkSoft}>
+                  {o.trialDays ? `${o.trialDays} days free, then ` : ''}
+                  {o.price} / {o.period === 'yearly' ? 'year' : 'month'}
+                  {o.perMonth ? ` (${o.perMonth} / month)` : ''}
+                </AppText>
+              </View>
+              <View style={[styles.radio, on && { borderColor: colors.salmonDeep }]}>{on ? <View style={styles.radioDot} /> : null}</View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {error ? (
+        <Card tone="pink">
+          <AppText color={colors.danger}>{error}</AppText>
+        </Card>
+      ) : null}
+      {note ? (
+        <AppText color={colors.inkSoft} style={{ marginBottom: space.md }} accessibilityLiveRegion="polite">
+          {note}
+        </AppText>
+      ) : null}
+
+      <View style={styles.links}>
+        <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
+        <Button label="Terms of Use" variant="quiet" onPress={() => Linking.openURL(TERMS_URL)} />
+        <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
+      </View>
+
+      <Modal visible={!!testSheet} transparent animationType="slide" onRequestClose={() => closeTest(false)}>
+        <Pressable style={styles.scrim} onPress={() => closeTest(false)} accessibilityLabel="Cancel" />
+        <View style={[styles.sheet, shadow]}>
+          <View style={styles.testTag}>
+            <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '800' }} color={colors.white}>
+              TEST MODE · NO CHARGE
+            </AppText>
+          </View>
+          <AppText variant="heading">Confirm subscription</AppText>
+          <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
+            Midstride {period === 'yearly' ? 'Yearly' : 'Monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
+            {thenText}.
+          </AppText>
+          <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>
+            In the App Store version, Apple’s payment sheet appears here and asks for Face ID. Expo Go can’t make real purchases.
+          </AppText>
+          <Button label="Confirm test purchase" onPress={() => closeTest(true)} />
+          <Button label="Cancel" variant="quiet" onPress={() => closeTest(false)} />
+        </View>
+      </Modal>
     </Screen>
   );
 }
 
-function PriceOption({
-  selected,
-  onPress,
-  title,
-  price,
-  note,
-  badge,
-}: {
-  selected: boolean;
-  onPress: () => void;
-  title: string;
-  price: string;
-  note?: string;
-  badge?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${title}, ${price}${note ? `, ${note}` : ''}`}
-      onPress={onPress}
-      style={{
-        borderWidth: 2,
-        borderColor: selected ? colors.salmonDeep : colors.border,
-        backgroundColor: selected ? colors.pinkSoft : colors.surface,
-        borderRadius: radius.lg,
-        padding: space.md,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-      }}
-    >
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <AppText variant="bodyStrong">{title}</AppText>
-          {badge ? (
-            <View style={{ backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: space.sm }}>
-              <AppText variant="small" color={colors.white} style={{ fontWeight: '600' }}>
-                {badge}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-        {note ? (
-          <AppText variant="small" color={colors.inkSoft}>
-            {note}
-          </AppText>
-        ) : null}
-      </View>
-      <AppText variant="bodyStrong">{price}</AppText>
-    </Pressable>
-  );
-}
+const styles = StyleSheet.create({
+  plan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: colors.border,
+    padding: space.md,
+    minHeight: 72,
+  },
+  planOn: { borderColor: colors.salmonDeep, backgroundColor: colors.pinkSoft },
+  badge: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.salmonDeep },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  scrim: { flex: 1, backgroundColor: 'rgba(59,37,34,0.35)' },
+  sheet: { backgroundColor: colors.blush, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.lg, paddingBottom: space.xl },
+  testTag: { alignSelf: 'flex-start', backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, marginBottom: space.sm },
+});

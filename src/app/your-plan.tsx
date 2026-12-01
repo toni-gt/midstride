@@ -52,7 +52,7 @@ export default function YourPlan() {
     <Screen
       footer={
         guest ? (
-          <Button label="Start my free trial" onPress={() => router.push('/create-account')} />
+          <Button label="Continue" onPress={() => router.push('/paywall')} />
         ) : (
           <Button
             label="Continue"

@@ -67,6 +67,7 @@ export default function CheckEmail() {
           )}
           <Button label={resent ? 'Email sent again' : 'Send the email again'} variant="quiet" onPress={resend} disabled={resent} />
           {mode === 'link' ? <Button label="Use a different email" variant="quiet" onPress={() => router.replace('/create-account')} /> : null}
+          {mode === 'link' ? <Button label="Continue to my plan, I’ll confirm later" variant="quiet" onPress={() => router.replace('/workout')} /> : null}
         </>
       }
     >
@@ -77,10 +78,10 @@ export default function CheckEmail() {
         We sent a link to <AppText variant="bodyStrong">{email || 'your inbox'}</AppText>. Tap it to confirm it’s you, then come back to Midstride.
       </AppText>
       <Card tone="pink">
-        <AppText variant="bodyStrong">{mode === 'link' ? 'Your plan is waiting' : 'Your answers are saved on this phone'}</AppText>
+        <AppText variant="bodyStrong">{mode === 'link' ? 'Almost saved' : 'Your answers are saved on this phone'}</AppText>
         <AppText variant="small" color={colors.inkSoft} style={{ marginTop: space.xs }}>
           {mode === 'link'
-            ? 'As soon as your email is confirmed you’ll choose a password and start training. If the link opens a web page instead of the app, that’s fine: just come back here.'
+            ? 'Once your email is confirmed you’ll choose a password, so you can sign in on another phone. You can keep training meanwhile. If the link opens a web page instead of the app, that’s fine: just come back here.'
             : 'As soon as you sign in, we’ll build your plan from them.'}{' '}
           Can’t find it? Check your spam folder.
         </AppText>
