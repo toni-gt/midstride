@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import * as Linking from 'expo-linking';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
@@ -10,7 +9,6 @@ import { TabScreen } from '@/components/TabScreen';
 import { AppText, shadow } from '@/components/ui';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
-import { TERMS_URL } from '@/lib/billing';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { health } from '@/lib/health';
 import { healthConnected } from '@/lib/healthSync';
@@ -172,7 +170,7 @@ export default function SettingsTab() {
             <SettingsRow icon="email-heart-outline" tint="rose" label="Send feedback" sub="Ideas, problems or things you love" onPress={() => router.push('/prefs/feedback')} />
             <SettingsRow icon="gift-outline" tint="blossom" label="Share with friends" onPress={share} />
             <SettingsRow icon="shield-lock-outline" tint="sky" label="Privacy Policy" onPress={() => router.push('/privacy')} />
-            <SettingsRow icon="file-document-outline" tint="lilac" label="Terms of Use" external onPress={() => Linking.openURL(TERMS_URL)} last />
+            <SettingsRow icon="file-document-outline" tint="lilac" label="Terms of Use" onPress={() => router.push('/terms')} last />
           </SettingsGroup>
 
           <View style={styles.footer}>

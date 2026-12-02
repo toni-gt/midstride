@@ -1,4 +1,3 @@
-import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -7,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Card, shadow, withBrand } from '@/components/ui';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
-import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL, yearlySavingPct } from '@/lib/billing';
+import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, yearlySavingPct } from '@/lib/billing';
 import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
 import { colors, radius, space, type } from '@/theme';
 
@@ -280,7 +279,7 @@ export default function Paywall() {
           ) : null}
           <View style={styles.links}>
             <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
-            <Button label="Terms of Use" variant="quiet" onPress={() => Linking.openURL(TERMS_URL)} />
+            <Button label="Terms of Use" variant="quiet" onPress={() => router.push('/terms')} />
             <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
             {session && !guest ? <Button label="My account" variant="quiet" onPress={() => router.push('/prefs/account')} /> : null}
           </View>

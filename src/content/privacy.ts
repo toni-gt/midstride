@@ -7,6 +7,8 @@ export const POLICY = {
   officer: '[Privacy officer name]',
   emailProvider: '[Email delivery provider]',
   emailProviderWhere: '[Country]',
+  /** Province whose laws govern the Terms of Use (where the company is based). */
+  province: '[province]',
   effective: '[effective date]',
   updated: '[date]',
 };
@@ -131,7 +133,7 @@ export const PRIVACY_SECTIONS: Section[] = [
       `To make a request, email ${P.email} from the address on your account. We may ask you to confirm your identity. We respond within 30 days (45 days where US state law allows, extended once if needed). Requests are free.`,
       'Canada: you have rights of access, correction and complaint under PIPEDA and provincial laws, and can complain to the Office of the Privacy Commissioner of Canada or the commissioner in Alberta or British Columbia.',
       'Quebec: you also have the right to data portability, to be informed of decisions made by automated processing, and to de-indexing where the law allows. You can complain to the Commission d’accès à l’information du Québec.',
-      'United States: depending on your state, you may have the right to know, access, correct, delete and port your information, to opt out of sale, targeted advertising and profiling (we do none of these), and to limit use of sensitive data (we use it only to provide the service). If we deny a request, you can appeal by replying to our decision; we answer appeals within 60 days. We will not treat you differently for exercising your rights. Where state law allows, someone you authorize may make a request for you.',
+      'United States: depending on your state, you may have the right to know, access, correct, delete and port your information, to opt out of sale, targeted advertising and profiling (we do none of these), and to limit use of sensitive data (we use it only to provide the service). If we deny a request, you can appeal by replying to our decision; we answer appeals within 60 days. We will not treat you differently for exercising your rights. Because we do not sell your information or use it for targeted advertising, there is nothing for a Global Privacy Control or Do Not Track signal to switch off. Where state law allows, someone you authorize may make a request for you.',
     ],
   },
   {

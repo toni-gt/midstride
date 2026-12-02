@@ -160,5 +160,6 @@ const OPEN = new Set([
   'check-email',
   'set-password',
   'privacy',
+  'terms',
   'delete-account',
 ]);
