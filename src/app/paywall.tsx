@@ -6,7 +6,6 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconBubble, IconName, Tint } from '@/components/SettingsRow';
 import { AppText, Button, Card, shadow } from '@/components/ui';
 import { onboardingPhoto } from '@/content/demos';
 import { useAccess } from '@/lib/access';
@@ -156,15 +155,43 @@ export default function Paywall() {
             {yearlyTrial ? `Your 90-day plan is ready. ${yearlyTrial} days free with the yearly plan.` : 'Your 90-day plan is ready.'}
           </AppText>
 
-          <View style={{ gap: space.md, marginBottom: space.xl }}>
-            {BENEFITS.map((b) => (
-              <View key={b.title} style={styles.benefit}>
-                <IconBubble icon={b.icon} tint={b.tint} size={40} />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong">{b.title}</AppText>
-                  <AppText variant="small" color={colors.inkSoft}>
-                    {b.line}
+          {/* What she gets free (her plan, to look at) against everything Allbody+ unlocks */}
+          <View style={styles.table}>
+            <View pointerEvents="none" style={styles.plusColumn} />
+            <View style={[styles.tRow, { borderTopWidth: 0, paddingVertical: space.sm }]}>
+              <View style={{ flex: 1 }} />
+              <View style={styles.tCell}>
+                <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '700' }}>
+                  Free
+                </AppText>
+              </View>
+              <View style={styles.tCell}>
+                <View style={styles.plusPill}>
+                  <AppText style={styles.plusPillText} color={colors.white}>
+                    Allbody+
                   </AppText>
+                </View>
+              </View>
+            </View>
+            {COMPARE.map((row) => (
+              <View
+                key={row.label}
+                style={styles.tRow}
+                accessible
+                accessibilityLabel={`${row.label}: ${row.free ? 'free' : 'not included free'}, included with Allbody+`}
+              >
+                <AppText style={{ flex: 1, paddingRight: space.sm }} color={colors.ink}>
+                  {row.label}
+                </AppText>
+                <View style={styles.tCell}>
+                  {row.free ? (
+                    <MaterialCommunityIcons name="check-circle" size={22} color={colors.inkSoft} />
+                  ) : (
+                    <MaterialCommunityIcons name="lock-outline" size={20} color={colors.inkSoft} style={{ opacity: 0.45 }} />
+                  )}
+                </View>
+                <View style={styles.tCell}>
+                  <MaterialCommunityIcons name="check-circle" size={22} color={colors.salmonDeep} />
                 </View>
               </View>
             ))}
@@ -313,18 +340,29 @@ export default function Paywall() {
   );
 }
 
-const BENEFITS: { icon: IconName; tint: Tint; title: string; line: string }[] = [
-  { icon: 'dumbbell', tint: 'rose', title: 'A plan made for your body', line: 'It adjusts after every workout you log.' },
-  { icon: 'human-handsup', tint: 'lilac', title: 'Joint-friendly moves', line: 'Gentler swaps, and no floor work if you prefer.' },
-  { icon: 'battery-heart-variant', tint: 'peach', title: 'Low-energy days covered', line: 'Shorter, lighter sessions when you need them.' },
-  { icon: 'chart-line', tint: 'mint', title: 'See yourself get stronger', line: 'History, records, photos and calories.' },
+// Free = what she has without subscribing: her plan to look at. Everything else needs Allbody+
+// (the server enforces the same split).
+const COMPARE: { label: string; free: boolean }[] = [
+  { label: 'Your 90-day plan', free: true },
+  { label: 'Start and log workouts', free: false },
+  { label: 'Weights that adjust after every workout', free: false },
+  { label: 'Joint-friendly swaps, no floor work', free: false },
+  { label: 'Lighter sessions on low-energy days', free: false },
+  { label: 'Progress, records and photos', free: false },
+  { label: 'Reminders and Apple Health / Health Connect', free: false },
 ];
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
   hero: { width: '100%', maxWidth: 560, alignSelf: 'center', overflow: 'hidden', backgroundColor: colors.pinkSoft },
   body: { paddingHorizontal: space.lg, marginTop: -space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  benefit: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  table: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, marginBottom: space.xl, overflow: 'hidden' },
+  // The Allbody+ column's tint runs the full height of the table, behind the rows.
+  plusColumn: { position: 'absolute', top: 0, bottom: 0, right: space.md, width: 76, backgroundColor: colors.pinkSoft },
+  tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.blush },
+  tCell: { width: 76, alignItems: 'center', justifyContent: 'center' },
+  plusPill: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  plusPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.3 },
   hearts: { alignItems: 'center', gap: 4, marginBottom: space.sm },
   plan: {
     flexDirection: 'row',
