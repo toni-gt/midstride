@@ -48,20 +48,28 @@ export async function loadSessionExercises(workoutId: string): Promise<PlannedEx
 
 export type Phase = { name: string; blurb: string };
 
-/** Plans are told as phases: Foundations → Build → Peak, with the deload week as Recovery. */
-export function phaseFor(week: number, weeks: number, deloadWeek: number | null): Phase {
-  if (deloadWeek && week === deloadWeek) return { name: 'Recovery', blurb: 'Lighter loads so your body can absorb the work.' };
-  const training = deloadWeek ? weeks - 1 : weeks;
-  const third = week / Math.max(training, 1);
+/** Lighter weeks, matching generate_plan: every 4th week in plans of 9+ weeks, else the last week (4+ weeks). */
+export function deloadWeeks(weeks: number): number[] {
+  if (weeks >= 9) return Array.from({ length: Math.floor(weeks / 4) }, (_, i) => (i + 1) * 4);
+  return weeks >= 4 ? [weeks] : [];
+}
+
+/** Plans are told as phases: Foundations → Build → Peak, with the lighter weeks as Recovery. */
+export function phaseFor(week: number, weeks: number): Phase {
+  const easy = deloadWeeks(weeks);
+  if (easy.includes(week)) return { name: 'Recovery', blurb: 'Lighter loads so your body can absorb the work.' };
+  const training = weeks - easy.length;
+  const nth = week - easy.filter((w) => w < week).length; // training weeks so far, this one included
+  const third = nth / Math.max(training, 1);
   if (training <= 2 || third <= 1 / 3) return { name: 'Foundations', blurb: 'Learn the moves and find your starting weights.' };
   if (third <= 2 / 3) return { name: 'Build', blurb: 'Weights creep up when sessions feel comfortable.' };
   return { name: 'Peak', blurb: 'Your strongest weeks: you push a little closer to your limit.' };
 }
 
-export function phaseList(weeks: number, deloadWeek: number | null) {
+export function phaseList(weeks: number) {
   const out: { name: string; blurb: string; from: number; to: number }[] = [];
   for (let w = 1; w <= weeks; w++) {
-    const p = phaseFor(w, weeks, deloadWeek);
+    const p = phaseFor(w, weeks);
     const last = out[out.length - 1];
     if (last && last.name === p.name) last.to = w;
     else out.push({ ...p, from: w, to: w });

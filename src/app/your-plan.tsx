@@ -68,7 +68,7 @@ export default function YourPlan() {
         YOUR PLAN IS READY
       </AppText>
       <AppText variant="title" accessibilityRole="header" style={{ marginTop: space.xs }}>
-        {name} {plan.weeks}-week strength plan
+        {name} {plan.weeks === 13 ? '90-day' : `${plan.weeks}-week`} strength plan
       </AppText>
 
       <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.lg }}>
@@ -81,7 +81,7 @@ export default function YourPlan() {
         <AppText variant="heading" style={{ marginBottom: space.sm }}>
           Made for you
         </AppText>
-        {planHighlights(profile, plan.deload_week).map((h) => (
+        {planHighlights(profile, plan.weeks).map((h) => (
           <View key={h} style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
             <AppText color={colors.salmonDeep} style={{ fontWeight: '700' }}>
               ✓

@@ -46,7 +46,7 @@ export default function PlanOverviewScreen() {
               </AppText>
             </ArtBanner>
 
-            {phaseList(o.plan.weeks, o.plan.deload_week).map((p, i) => (
+            {phaseList(o.plan.weeks).map((p, i) => (
               <View key={p.name + p.from} style={styles.phase}>
                 <View style={styles.rail}>
                   <View style={[styles.node, p.name === 'Recovery' && { backgroundColor: colors.peach }]}>

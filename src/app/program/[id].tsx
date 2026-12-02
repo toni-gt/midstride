@@ -54,8 +54,6 @@ export default function ProgramDetail() {
     );
   }
 
-  // Deload is the final week of plans of four weeks or more, matching generate_plan.
-  const deload = p.weeks >= 4 ? p.weeks : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
@@ -94,7 +92,7 @@ export default function ProgramDetail() {
           <AppText variant="heading" style={{ marginBottom: space.sm }}>
             How it unfolds
           </AppText>
-          {phaseList(p.weeks, deload).map((ph) => (
+          {phaseList(p.weeks).map((ph) => (
             <View key={ph.name + ph.from} style={{ marginBottom: space.sm }}>
               <AppText variant="bodyStrong">
                 {ph.name} · {ph.from === ph.to ? `week ${ph.from}` : `weeks ${ph.from}–${ph.to}`}

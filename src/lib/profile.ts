@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { LifeStage, ScheduleType } from './types';
+import { deloadWeeks } from './plan';
 
 export interface ProfileSummary {
   display_name: string | null;
@@ -31,7 +32,7 @@ const JOINT_NAMES: Record<string, string> = {
 };
 
 /** Plain-language reasons this plan fits her, shown on the "Your plan" screen. */
-export function planHighlights(p: ProfileSummary, deloadWeek: number | null): string[] {
+export function planHighlights(p: ProfileSummary, weeks: number): string[] {
   const out: string[] = [];
   const joints = p.mobility_limits.filter((j) => j !== 'no_floor').map((j) => JOINT_NAMES[j] ?? j);
   if (joints.length) out.push(`Gentler versions of exercises that load your ${joinList(joints)}`);
@@ -43,7 +44,9 @@ export function planHighlights(p: ProfileSummary, deloadWeek: number | null): st
     out.push('Progressive strength training to support bone and muscle through menopause');
   if (p.schedule_type !== 'standard') out.push('Built around your shifts: add them anytime and your week re-plans');
   out.push('Weights adjust after every workout, up when it feels easy and down if you struggle');
-  if (deloadWeek) out.push(`Week ${deloadWeek} is a lighter recovery week`);
+  const easy = deloadWeeks(weeks);
+  if (easy.length > 1) out.push(`Weeks ${joinList(easy.map(String))} are lighter recovery weeks, so you keep going without burning out`);
+  else if (easy.length) out.push(`Week ${easy[0]} is a lighter recovery week`);
   return out;
 }
 

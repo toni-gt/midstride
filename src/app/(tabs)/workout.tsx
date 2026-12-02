@@ -96,7 +96,7 @@ export default function WorkoutTab() {
   };
 
   const todayIso = toIso(new Date());
-  const phase = overview && session ? phaseFor(session.week, overview.plan.weeks, overview.plan.deload_week) : null;
+  const phase = overview && session ? phaseFor(session.week, overview.plan.weeks) : null;
   const strengthCount = list?.filter((e) => e.exercise_variations.exercises.category === 'strength').length ?? 0;
   const totalSets = list?.reduce((n, e) => n + e.sets, 0) ?? 0;
   const canStart = mode === 'plan' && !active && !!session && session.status === 'scheduled' && session.id === overview?.next?.id;

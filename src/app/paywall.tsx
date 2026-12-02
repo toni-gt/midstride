@@ -141,7 +141,7 @@ export default function Paywall() {
             {trialDays ? 'Try Allbody+ free' : 'Join Allbody+'}
           </AppText>
           <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.lg }}>
-            {trialDays ? `Your plan is ready. ${trialDays} days free.` : 'Your plan is ready.'}
+            {trialDays ? `Your 90-day plan is ready. ${trialDays} days free.` : 'Your 90-day plan is ready.'}
           </AppText>
 
           <View style={{ gap: space.md, marginBottom: space.xl }}>

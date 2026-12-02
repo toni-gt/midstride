@@ -11,6 +11,9 @@ import { colors, space } from '@/theme';
 
 const STAGES = ['Saving your answers', 'Choosing exercises that suit your joints', 'Scheduling your week', 'Setting your starting weights'];
 
+/** The 90-day plan the welcome screen promises: 13 weeks = 91 days. */
+const PLAN_WEEKS = 13;
+
 export default function Building() {
   const router = useRouter();
   const { session, loading } = useAuth();
@@ -57,7 +60,7 @@ export default function Building() {
       if (gwErr) throw gwErr;
 
       setStage(2);
-      const { error: planErr } = await supabase.rpc('generate_plan', { p_weeks: 6 });
+      const { error: planErr } = await supabase.rpc('generate_plan', { p_weeks: PLAN_WEEKS });
       if (planErr) throw planErr;
 
       setStage(3);
