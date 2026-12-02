@@ -8,16 +8,19 @@ import { supabase } from './supabase';
 // so a moved or finished session never leaves a stale reminder behind.
 
 export interface ReminderPrefs {
-  workouts: boolean; // a nudge on each planned workout day
+  workouts: boolean; // a nudge on each planned workout day, at the time she picks
   hour: number; // 0-23, her local time
   minute: number;
-  motivation: boolean; // a few kind messages a week on rest days
+  motivation: boolean; // a kind message every morning
 }
 
-const KEY = 'allbody.reminders.v1';
-const DEFAULTS: ReminderPrefs = { workouts: false, hour: 8, minute: 0, motivation: false };
-const DAYS_AHEAD = 21; // iOS keeps at most 64 pending; this stays well under it
-const MOTIVATION_PER_WEEK = 2;
+// Both are on by default: workout reminders and the daily message start at 6:00 AM local time.
+export const MOTIVATION_HOUR = 6;
+const KEY = 'allbody.reminders.v2';
+const ASKED_KEY = 'allbody.notificationsAsked';
+const DEFAULTS: ReminderPrefs = { workouts: true, hour: 6, minute: 0, motivation: true };
+// iOS keeps at most 64 pending notifications: 28 daily messages + up to ~24 workout days fits.
+const DAYS_AHEAD = 28;
 
 /** 8:00 AM / 08:00, following the phone's clock setting. */
 export function timeLabel(h: number, m: number) {
@@ -71,15 +74,33 @@ const WORKOUT_LINES = [
 ];
 
 export const MOTIVATION_LINES = [
-  'Strong looks like you. Rest well today, muscle grows on rest days.',
-  'Every rep you’ve done this week is strength in the bank.',
+  'Strong looks like you. Have a beautiful day.',
+  'Every rep you do is strength in the bank.',
   'Your body is not a before picture. It’s doing amazing things right now.',
-  'Progress, not perfection. You’re showing up and that’s everything.',
+  'Progress, not perfection. Showing up is everything.',
   'A short walk or a gentle stretch today will help tomorrow feel easier.',
   'You don’t have to be fast. You just have to keep going.',
   'Drink some water and give yourself credit. You’re doing the work.',
   'Strength is for every body. Including yours, especially yours.',
+  'Rest days build muscle too. Be kind to yourself today.',
+  'You are allowed to take up space, in the gym and everywhere else.',
+  'Small steps, every week. That’s how strong is built.',
+  'Your future self is already proud of you.',
+  'Feeling tired? A five-minute stretch still counts.',
+  'Breathe in. Stand tall. You’ve got this today.',
+  'Comparison steals joy. Your only competition is yesterday’s you.',
+  'Strong women lift each other up. Start with yourself.',
+  'Celebrate one thing your body did for you this week.',
+  'Consistency beats intensity. Keep showing up.',
+  'You’re not starting over, you’re starting stronger.',
+  'Move because you love your body, not because you have to.',
+  'Every body is a strong body in progress.',
 ];
+
+/** The daily message for a given morning; the same date always gets the same message. */
+export function motivationFor(when: Date) {
+  return MOTIVATION_LINES[Math.floor(when.getTime() / 86400000) % MOTIVATION_LINES.length];
+}
 
 function at(day: string, hour: number, minute: number) {
   const [y, m, d] = day.split('-').map(Number);
@@ -88,6 +109,17 @@ function at(day: string, hour: number, minute: number) {
 
 function iso(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Reminders are on by default, so the first time she reaches the app we ask for notification
+ * permission once. If she says no, nothing is scheduled and Settings explains how to turn them on.
+ */
+export async function askNotificationsOnce() {
+  if (!supported || storeGet(ASKED_KEY)) return;
+  storeSet(ASKED_KEY, '1');
+  const p = loadReminderPrefs();
+  if (p.workouts || p.motivation) await ensureNotificationPermission();
 }
 
 /** Removes every scheduled Allbody notification (used on sign-out and account deletion). */
@@ -123,48 +155,62 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
     sessions = (data ?? []) as typeof sessions;
   }
 
-  const trigger = (date: Date): Notifications.DateTriggerInput => ({
-    type: Notifications.SchedulableTriggerInputTypes.DATE,
-    date,
-    ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
-  });
-  let count = 0;
+  const planned = planNotifications(prefs, sessions, now, name);
+  for (const n of planned) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: n.title, body: n.body, data: { url: '/workout' } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: n.when,
+        ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+      },
+    });
+  }
+  return planned.length;
+}
 
+export interface PlannedNotification {
+  when: Date;
+  title: string;
+  body: string;
+  kind: 'workout' | 'motivation';
+}
+
+/**
+ * Works out which notifications to schedule (pure, so it can be tested):
+ * - a workout reminder at her chosen time on each planned workout day;
+ * - a motivational message every morning at 6:00. On a workout day whose reminder is also at
+ *   6:00 she gets one combined notification, not two.
+ */
+export function planNotifications(
+  prefs: ReminderPrefs,
+  sessions: { scheduled_on: string; title: string }[],
+  now: Date,
+  name: string,
+): PlannedNotification[] {
+  const out: PlannedNotification[] = [];
+  const sameSlot = prefs.workouts && prefs.motivation && prefs.hour === MOTIVATION_HOUR && prefs.minute === 0;
+  const workoutDays = new Set<string>();
   if (prefs.workouts) {
-    for (const [i, s] of sessions.entries()) {
+    sessions.forEach((s, i) => {
       const when = at(s.scheduled_on, prefs.hour, prefs.minute);
-      if (when <= now) continue;
-      await Notifications.scheduleNotificationAsync({
-        content: { title: 'Workout day 💪', body: WORKOUT_LINES[i % WORKOUT_LINES.length](s.title, name), data: { url: '/workout' } },
-        trigger: trigger(when),
+      if (when <= now) return;
+      workoutDays.add(s.scheduled_on);
+      out.push({
+        when,
+        kind: 'workout',
+        title: sameSlot ? 'Good morning, it’s workout day 💪' : 'Workout day 💪',
+        body: WORKOUT_LINES[i % WORKOUT_LINES.length](s.title, name),
       });
-      count++;
-    }
+    });
   }
-
   if (prefs.motivation) {
-    // Rest days only, spread out: at most two a week, never on a workout day.
-    const workoutDays = new Set(sessions.map((s) => s.scheduled_on));
-    let week = -1;
-    let inWeek = 0;
-    let last = -99;
-    let line = Math.floor(now.getTime() / 86400000) % MOTIVATION_LINES.length;
-    for (let d = 1; d <= DAYS_AHEAD; d++) {
-      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
-      const w = Math.floor(d / 7);
-      if (w !== week) {
-        week = w;
-        inWeek = 0;
-      }
-      if (workoutDays.has(iso(day)) || inWeek >= MOTIVATION_PER_WEEK || d - last < 3) continue;
-      await Notifications.scheduleNotificationAsync({
-        content: { title: 'A little love from Allbody 🌸', body: MOTIVATION_LINES[line++ % MOTIVATION_LINES.length], data: { url: '/workout' } },
-        trigger: trigger(at(iso(day), Math.max(prefs.hour, 9), prefs.minute)),
-      });
-      inWeek++;
-      last = d;
-      count++;
+    for (let d = 0; d < DAYS_AHEAD; d++) {
+      const day = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d));
+      const when = at(day, MOTIVATION_HOUR, 0);
+      if (when <= now || (sameSlot && workoutDays.has(day))) continue;
+      out.push({ when, kind: 'motivation', title: 'Good morning 🌸', body: motivationFor(when) });
     }
   }
-  return count;
+  return out.sort((x, y) => x.when.getTime() - y.when.getTime());
 }

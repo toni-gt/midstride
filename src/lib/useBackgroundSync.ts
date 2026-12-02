@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { importWeightFromHealth } from './healthSync';
-import { syncReminders } from './reminders';
+import { askNotificationsOnce, syncReminders } from './reminders';
 
 const EVERY_MS = 30 * 60 * 1000;
 let last = 0;
@@ -9,7 +9,10 @@ let last = 0;
 function run() {
   if (Date.now() - last < EVERY_MS) return;
   last = Date.now();
-  syncReminders().catch(() => {});
+  askNotificationsOnce()
+    .catch(() => {})
+    .then(() => syncReminders())
+    .catch(() => {});
   importWeightFromHealth().catch(() => {});
 }
 

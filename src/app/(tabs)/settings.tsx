@@ -14,7 +14,7 @@ import { EQUIPMENT_LABEL } from '@/lib/library';
 import { health } from '@/lib/health';
 import { healthConnected } from '@/lib/healthSync';
 import { usePrefs } from '@/lib/prefs';
-import { loadReminderPrefs, timeLabel } from '@/lib/reminders';
+import { loadReminderPrefs, MOTIVATION_HOUR, timeLabel } from '@/lib/reminders';
 import { PENDING_EMAIL_KEY, storeGet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
@@ -144,7 +144,7 @@ export default function SettingsTab() {
               icon="hand-heart-outline"
               tint="blossom"
               label="Motivational messages"
-              value={reminders.motivation ? 'On' : 'Off'}
+              value={reminders.motivation ? `Daily, ${timeLabel(MOTIVATION_HOUR, 0)}` : 'Off'}
               onPress={() => router.push('/prefs/reminders')}
             />
             <SettingsRow
