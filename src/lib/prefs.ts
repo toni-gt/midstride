@@ -1,0 +1,119 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { supabase } from './supabase';
+
+/** Everything the Settings screens read and edit. */
+export interface Prefs {
+  display_name: string;
+  units: 'metric' | 'imperial';
+  days_per_week: number;
+  minutes_pref: number;
+  equipment: string[];
+  life_stage: string;
+  on_glp1: boolean;
+  schedule_type: string;
+}
+
+export const LIFE_STAGES = [
+  { v: 'pre', label: 'Before menopause' },
+  { v: 'peri', label: 'Perimenopause' },
+  { v: 'post', label: 'After menopause' },
+  { v: 'unsure', label: 'Not sure' },
+];
+export const SCHEDULES = [
+  { v: 'standard', label: 'Regular daytime' },
+  { v: 'rotating', label: 'Rotating shifts' },
+  { v: 'nights', label: 'Mostly nights' },
+  { v: 'on_call', label: 'On call' },
+];
+export const MINUTES = [10, 20, 30, 45, 60];
+export const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
+
+const PLAN_KEYS: (keyof Prefs)[] = ['days_per_week', 'minutes_pref', 'equipment'];
+
+function same(a: Prefs[keyof Prefs], b: Prefs[keyof Prefs]) {
+  return Array.isArray(a) && Array.isArray(b) ? a.slice().sort().join() === b.slice().sort().join() : a === b;
+}
+
+/** Loads the signed-in member's settings each time the screen gains focus, and saves changes. */
+export function usePrefs() {
+  const [saved, setSaved] = useState<Prefs | null>(null);
+  const [draft, setDraft] = useState<Prefs | null>(null);
+  const [gymId, setGymId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    let live = true;
+    Promise.all([
+      supabase.from('profiles').select('id, display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type').maybeSingle(),
+      supabase.from('gym_profiles').select('id, equipment').eq('is_default', true).maybeSingle(),
+    ]).then(([p, g]) => {
+      if (!live) return;
+      if (p.error || !p.data) {
+        setError(p.error?.message ?? 'Could not load your settings');
+        return;
+      }
+      const prefs: Prefs = {
+        display_name: (p.data.display_name as string) ?? '',
+        units: p.data.units as Prefs['units'],
+        days_per_week: p.data.days_per_week as number,
+        minutes_pref: p.data.minutes_pref as number,
+        equipment: (g.data?.equipment as string[]) ?? [],
+        life_stage: (p.data.life_stage as string) ?? 'unsure',
+        on_glp1: !!p.data.on_glp1,
+        schedule_type: (p.data.schedule_type as string) ?? 'standard',
+      };
+      setGymId((g.data?.id as string) ?? null);
+      setSaved(prefs);
+      setDraft(prefs);
+      setError(null);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useFocusEffect(load);
+
+  const dirtyKeys = saved && draft ? (Object.keys(draft) as (keyof Prefs)[]).filter((k) => !same(saved[k], draft[k])) : [];
+  const planChanged = dirtyKeys.some((k) => PLAN_KEYS.includes(k));
+
+  const set = (patch: Partial<Prefs>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+
+  /** Saves the draft (or `override`); rebuilds the plan from today when days, minutes or equipment changed. */
+  const save = async (override?: Prefs): Promise<{ rebuilt: boolean }> => {
+    const next = override ?? draft;
+    if (!next || !saved) return { rebuilt: false };
+    const rebuild = PLAN_KEYS.some((k) => !same(saved[k], next[k]));
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error('Not signed in');
+    const { error: pErr } = await supabase
+      .from('profiles')
+      .update({
+        display_name: next.display_name.trim() || null,
+        units: next.units,
+        days_per_week: next.days_per_week,
+        weekly_target: next.days_per_week,
+        minutes_pref: next.minutes_pref,
+        equipment: next.equipment,
+        life_stage: next.life_stage,
+        on_glp1: next.on_glp1,
+        schedule_type: next.schedule_type,
+      })
+      .eq('id', auth.user.id);
+    if (pErr) throw pErr;
+    if (gymId && !same(saved.equipment, next.equipment)) {
+      const { error: gErr } = await supabase.from('gym_profiles').update({ equipment: next.equipment }).eq('id', gymId);
+      if (gErr) throw gErr;
+    }
+    if (rebuild) {
+      const { error: rErr } = await supabase.rpc('generate_plan');
+      if (rErr) throw rErr;
+    }
+    setSaved(next);
+    setDraft(next);
+    return { rebuilt: rebuild };
+  };
+
+  return { saved, draft, set, save, dirty: dirtyKeys.length > 0, planChanged, error };
+}
