@@ -116,7 +116,7 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
 export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'equipment' | 'safety' | 'building' | 'ready';
 
 // v5: four different women (no one more than twice), each on different gym equipment; bump to refresh phone caches.
-const OB_VERSION = 5;
+const OB_VERSION = 6;
 
 export function onboardingPhoto(scene: string): string | null {
   const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'equipment', 'safety', 'building', 'ready'];
