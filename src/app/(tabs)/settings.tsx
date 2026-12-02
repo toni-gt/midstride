@@ -8,24 +8,22 @@ import { Wordmark } from '@/components/Logo';
 import { IconBubble, SettingsGroup, SettingsRow } from '@/components/SettingsRow';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, shadow } from '@/components/ui';
+import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { TERMS_URL } from '@/lib/billing';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { health } from '@/lib/health';
 import { healthConnected } from '@/lib/healthSync';
 import { usePrefs } from '@/lib/prefs';
+import { openMembership } from '@/lib/membership';
 import { loadReminderPrefs, MOTIVATION_HOUR, timeLabel } from '@/lib/reminders';
 import { PENDING_EMAIL_KEY, storeGet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
-const SUBSCRIPTIONS_URL =
-  Platform.OS === 'android'
-    ? 'https://play.google.com/store/account/subscriptions?package=com.allbody.app'
-    : 'https://apps.apple.com/account/subscriptions';
-
 export default function SettingsTab() {
   const router = useRouter();
   const { session } = useAuth();
+  const access = useAccess();
   const guest = !!session?.user.is_anonymous;
   const pendingEmail = storeGet(PENDING_EMAIL_KEY);
   const { saved, error } = usePrefs();
@@ -160,7 +158,14 @@ export default function SettingsTab() {
           </SettingsGroup>
 
           <SettingsGroup title="Membership">
-            <SettingsRow icon="crown-outline" tint="gold" label="Allbody Membership" sub="Manage or cancel your subscription" external onPress={() => Linking.openURL(SUBSCRIPTIONS_URL)} last />
+            <SettingsRow
+              icon="crown-outline"
+              tint="gold"
+              label="Allbody Membership"
+              sub="Manage or cancel your subscription"
+              onPress={() => session && openMembership(session.user.id, () => access.refresh())}
+              last
+            />
           </SettingsGroup>
 
           <SettingsGroup title="More">
