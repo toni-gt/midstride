@@ -35,7 +35,7 @@ export function useStartWorkout() {
           source: opts.source,
           title: opts.title,
           plannedWorkoutId: opts.plannedWorkoutId,
-          units: profile?.units ?? 'metric',
+          units: profile?.units ?? 'imperial',
           startedAt: Date.now(),
           items,
           index: 0,

@@ -10,7 +10,7 @@ import { colors, space } from '@/theme';
 
 export default function WorkoutHistory() {
   const [list, setList] = useState<WorkoutSummary[] | null>(null);
-  const [units, setUnits] = useState<'metric' | 'imperial'>('metric');
+  const [units, setUnits] = useState<'metric' | 'imperial'>('imperial');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

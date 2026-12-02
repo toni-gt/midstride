@@ -179,7 +179,7 @@ export default function WorkoutTab() {
         </Pressable>
       ) : null}
 
-      {mode === 'single' ? <SinglePanel units={profile?.units ?? 'metric'} /> : null}
+      {mode === 'single' ? <SinglePanel units={profile?.units ?? 'imperial'} /> : null}
       {mode === 'custom' ? <CustomPanel /> : null}
       {mode === 'plan' ? (
       <>
@@ -289,7 +289,7 @@ export default function WorkoutTab() {
             list.map((e) => {
               const v = e.exercise_variations;
               const version = VERSION_LABEL[v.kind];
-              const weight = v.uses_load === false ? null : formatWeight(e.target_weight_kg, profile?.units ?? 'metric');
+              const weight = v.uses_load === false ? null : formatWeight(e.target_weight_kg, profile?.units ?? 'imperial');
               return (
                 <Pressable
                   key={e.id}

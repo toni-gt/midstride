@@ -23,7 +23,7 @@ export function answersToProfile(a: Answers, displayName: string) {
     minutes_pref: Number(a.minutes ?? 30),
     equipment,
     country,
-    units: country === 'US' ? 'imperial' : 'metric',
+    units: 'imperial', // pounds for everyone until she switches (Settings → Units, or kg | lb in a workout)
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto',
     screening_flagged: safety.length > 0,
   };
@@ -35,7 +35,7 @@ export function answersToProfile(a: Answers, displayName: string) {
 const CANADIAN_TZ = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Swift_Current|Halifax|Moncton|Glace_Bay|Goose_Bay|St_Johns|Whitehorse|Dawson|Dawson_Creek|Yellowknife|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Atikokan|Creston|Fort_Nelson|Blanc-Sablon)$/;
 
 /**
- * Picks Canada or the US for pricing and units. Many Canadian iPhones use "English (US)",
+ * Picks Canada or the US for pricing. Many Canadian iPhones use "English (US)",
  * so a Canadian time zone wins over the language region. She can change units in Settings.
  */
 export function deviceCountry(): 'CA' | 'US' {

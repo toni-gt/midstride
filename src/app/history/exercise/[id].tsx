@@ -20,7 +20,7 @@ const PR_LABEL = { max_weight: 'Heaviest weight', est_1rm: 'Estimated strength',
 export default function ExerciseHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [d, setD] = useState<Data | null>(null);
-  const [units, setUnits] = useState<'metric' | 'imperial'>('metric');
+  const [units, setUnits] = useState<'metric' | 'imperial'>('imperial');
   const [metric, setMetric] = useState<'strength' | 'weight' | 'reps'>('strength');
   const [error, setError] = useState<string | null>(null);
 

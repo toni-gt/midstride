@@ -20,7 +20,7 @@ export default function WorkoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [w, setW] = useState<WorkoutDetail | null>(null);
-  const [units, setUnits] = useState<'metric' | 'imperial'>('metric');
+  const [units, setUnits] = useState<'metric' | 'imperial'>('imperial');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

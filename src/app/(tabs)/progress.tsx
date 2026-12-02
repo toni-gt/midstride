@@ -37,7 +37,7 @@ export default function ProgressTab() {
   const [body, setBody] = useState<BodyLog[]>([]);
   const [strength, setStrength] = useState<{ rows: StrengthRow[]; prCounts: Record<string, number> } | null>(null);
   const [photos, setPhotos] = useState<Photo[] | null>(null);
-  const [units, setUnits] = useState<Units>('metric');
+  const [units, setUnits] = useState<Units>('imperial');
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
 
