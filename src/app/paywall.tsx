@@ -274,7 +274,8 @@ export default function Paywall() {
             <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.sm }}>
               {trialDays ? `Free for ${trialDays} days, then ${thenText}. ` : `${thenText}. `}
               Renews automatically until cancelled. Cancel anytime in your {STORE_ACCOUNT} settings at least 24 hours before the
-              {trialDays ? ' trial ends' : ' renewal date'}.
+              {trialDays ? ' trial ends' : ' renewal date'}. Payments are non-refundable; after cancelling you keep access until the end of
+              the period you paid for.
             </AppText>
           ) : null}
           <View style={styles.links}>

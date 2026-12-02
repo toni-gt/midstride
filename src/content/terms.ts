@@ -48,8 +48,9 @@ export const TERMS_SECTIONS: Section[] = [
           'Plans: monthly or yearly. Prices are shown in the app and in the App Store or Google Play before you confirm, in your local currency, plus any applicable tax.',
           'Free trial: the yearly plan includes a 14-day free trial for new members, once per person. You are not charged during the trial. Unless you cancel at least 24 hours before it ends, the yearly membership starts and is charged when the trial ends. We send a reminder 2 days before.',
           'Renewal: memberships renew automatically for the same period at the then-current price until you cancel. Apple or Google charges you within 24 hours before each period ends.',
-          'Cancelling: cancel in your App Store or Google Play subscription settings, or from Settings → Membership in the app, at least 24 hours before the current period ends. You keep access until the end of the period you have paid for.',
-          'Refunds: purchases are made and refunded through Apple or Google under their refund policies, and we cannot issue refunds for them ourselves. Nothing in these terms removes a refund right you have under consumer law.',
+          'Cancelling: cancel in your App Store or Google Play subscription settings, or from Settings → Membership in the app, at least 24 hours before the current period ends. Cancelling stops the next renewal. You keep full access until the end of the period you have already paid for, and you are not charged again.',
+          'No refunds: all payments are final and non-refundable, including for the yearly plan. We do not give refunds or credits for partly used periods, unused months or days, or for cancelling partway through a monthly or yearly membership. Cancel during the free trial if you do not want to be charged.',
+          'Payments are taken by Apple or Google, and only they can issue refunds, under their own refund policies. Nothing in these terms removes a refund right you have under the consumer protection laws where you live.',
           'Price changes: we will give you advance notice of a price increase through the app store and, where required, ask for your agreement. You can cancel before it takes effect.',
           'Offers: we may offer discounts or an extended trial, for example when you cancel. Each offer applies only on the terms shown with it.',
         ],
@@ -97,7 +98,7 @@ export const TERMS_SECTIONS: Section[] = [
     title: '9. Ending your use',
     blocks: [
       'You can stop using Allbody Plus at any time: cancel your membership and delete your account as described above.',
-      'We may suspend or close an account that seriously or repeatedly breaks these terms, or where the law requires it. Where we reasonably can, we will tell you first and give you a chance to fix the problem. If we close your account without a good reason under these terms, we will refund any unused part of a paid membership as far as we are able to.',
+      'We may suspend or close an account that seriously or repeatedly breaks these terms, or where the law requires it. Where we reasonably can, we will tell you first and give you a chance to fix the problem. If we close your account without a good reason under these terms, we will ask Apple or Google to refund the unused part of your membership where they allow it.',
       'Sections 2, 6, 7, 10 and 11 continue to apply after your use ends.',
     ],
   },
@@ -122,7 +123,7 @@ export const TERMS_SECTIONS: Section[] = [
     blocks: [
       'We may update these terms as the app or the law changes. We will post the new version here with a new date, and tell you in the app before a significant change takes effect. If you do not agree, you can cancel and delete your account before then; continuing after the change means you accept it.',
       'If any part of these terms cannot be enforced, the rest still applies. We may transfer these terms as part of a sale or reorganization of the business; your rights will not be reduced as a result.',
-      `Contact: ${P.email}, or ${P.company}, ${P.address}.`,
+      `Contact: ${P.company}, ${P.email}.`,
     ],
   },
 ];

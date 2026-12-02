@@ -10,3 +10,9 @@
   - App Store, monthly plan: promotional offer "Free, 1 month" (Apple allows one discount type per offer).
 
 RevenueCat only saves this screen once a real store product and offer are attached.
+
+## Refunds
+
+Allbody Plus payments are non-refundable (Terms of Use, section 4). In Customer Center → Settings, turn off
+the "Request a refund" path so the cancel flow doesn't offer one. Apple and Google can still refund a member
+under their own policies; RevenueCat's webhook then ends her access automatically.
