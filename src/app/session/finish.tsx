@@ -115,7 +115,7 @@ export default function Finish() {
         kcal: (log?.calories_kcal as number | null) ?? null,
         weightKnown: !!log?.calories_weight_known,
         savedToHealth,
-        streak: (streak as StreakInfo | null) ?? null,
+        streak: typeof (streak as StreakInfo | null)?.weeks === 'number' ? (streak as StreakInfo) : null,
         moodBefore: (log?.mood_before as Mood | null) ?? null,
         moodAfter,
       });

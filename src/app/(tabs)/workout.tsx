@@ -53,7 +53,8 @@ export default function WorkoutTab() {
       await supabase.rpc('resequence_missed');
       const [o, p, st] = await Promise.all([loadPlanOverview(), loadProfile(), supabase.rpc('my_streak')]);
       setError(null);
-      setStreak((st.data as StreakInfo | null) ?? null);
+      const sd = st.data as StreakInfo | null;
+      setStreak(sd && typeof sd.weeks === 'number' ? sd : null);
       setOverview(o);
       setProfile(p);
       setExercises(o?.next ? { [o.next.id]: o.nextExercises } : {});
