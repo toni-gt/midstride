@@ -7,6 +7,7 @@ import { colors } from '@/theme';
 const SIZE = 148;
 const NATIVE = Platform.OS !== 'web';
 const RING = 8;
+const ICON = 52;
 
 /**
  * The "building your plan" animation: a spinning ring around a gently pulsing dumbbell, with a
@@ -48,14 +49,21 @@ export function PlanLoader({ progress }: { progress: number }) {
   }, [progress, shown]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  const fillHeight = shown.interpolate({ inputRange: [0, 1], outputRange: [0, ICON], extrapolate: 'clamp' });
 
   return (
     <View style={styles.wrap} accessible accessibilityRole="progressbar" accessibilityLabel="Building your plan" accessibilityValue={{ min: 0, max: 100, now: pct }}>
       <View style={styles.track} />
       <Animated.View style={[styles.arc, { transform: [{ rotate }] }]} />
       <Animated.View style={[styles.center, { transform: [{ scale }] }]}>
-        <MaterialCommunityIcons name="dumbbell" size={40} color={colors.salmonDeep} />
+        {/* The dumbbell fills with colour from the bottom up as the plan is built. */}
+        <View style={styles.icon}>
+          <MaterialCommunityIcons name="dumbbell" size={ICON} color="#F6C9BF" />
+          <Animated.View style={[styles.fill, { height: fillHeight }]}>
+            <MaterialCommunityIcons name="dumbbell" size={ICON} color={colors.salmonDeep} style={styles.fillIcon} />
+          </Animated.View>
+        </View>
         <AppText style={styles.pct}>{pct}%</AppText>
       </Animated.View>
     </View>
@@ -85,5 +93,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
+  icon: { width: ICON, height: ICON },
+  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  fillIcon: { position: 'absolute', left: 0, bottom: 0 },
   pct: { fontSize: 18, lineHeight: 22, fontWeight: '800', color: colors.ink },
 });
