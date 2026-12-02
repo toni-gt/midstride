@@ -1,4 +1,5 @@
 import { NAME_KEY, NEEDS_PASSWORD_KEY, PENDING_EMAIL_KEY, PLAN_CHOICE_KEY, storeSet } from '@/onboarding/store';
+import { cancelAllReminders } from './reminders';
 import { supabase } from './supabase';
 
 const PHOTO_BUCKET = 'progress-photos';
@@ -28,7 +29,17 @@ export async function deleteAccount(userId: string) {
 }
 
 export function clearLocalData() {
-  for (const k of [NAME_KEY, PENDING_EMAIL_KEY, NEEDS_PASSWORD_KEY, PLAN_CHOICE_KEY, 'allbody.activeSession.v1', 'allbody.onboarding.v1']) {
+  for (const k of [
+    NAME_KEY,
+    PENDING_EMAIL_KEY,
+    NEEDS_PASSWORD_KEY,
+    PLAN_CHOICE_KEY,
+    'allbody.activeSession.v1',
+    'allbody.onboarding.v1',
+    'allbody.reminders.v1',
+    'allbody.health.v1',
+  ]) {
     storeSet(k, null);
   }
+  cancelAllReminders();
 }

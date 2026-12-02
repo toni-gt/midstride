@@ -4,6 +4,7 @@ import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
 import { AppText, Button, Card, Chip } from '@/components/ui';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { EQUIPMENT, MINUTES, usePrefs } from '@/lib/prefs';
+import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
 
 export default function PlanPrefs() {
@@ -16,6 +17,7 @@ export default function PlanPrefs() {
     setMsg(null);
     try {
       const { rebuilt } = await save();
+      if (rebuilt) syncReminders().catch(() => {});
       setMsg(rebuilt ? 'Saved. Your plan has been rebuilt from today.' : 'Saved.');
     } catch (e) {
       setMsg((e as { message?: string })?.message ?? 'Could not save');

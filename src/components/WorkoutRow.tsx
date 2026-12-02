@@ -18,7 +18,7 @@ export function WorkoutRow({ w, units }: { w: WorkoutSummary; units: Units }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${w.title ?? 'Workout'}, ${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}, ${w.minutes ?? 0} minutes, ${sets} sets`}
+      accessibilityLabel={`${w.title ?? 'Workout'}, ${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}, ${w.minutes ?? 0} minutes, ${sets} sets${w.calories_kcal ? `, about ${w.calories_kcal} calories` : ''}`}
       onPress={() => router.push({ pathname: '/history/workout/[id]', params: { id: w.id } })}
       style={({ pressed }) => [styles.wRow, pressed && { backgroundColor: colors.pinkSoft }]}
     >
@@ -32,6 +32,7 @@ export function WorkoutRow({ w, units }: { w: WorkoutSummary; units: Units }) {
         <AppText variant="bodyStrong">{w.title ?? 'Workout'}</AppText>
         <AppText variant="small" color={colors.inkSoft}>
           {SOURCE_LABEL[w.source]} · {w.minutes ?? 0} min · {sets} sets
+          {w.calories_kcal ? ` · ${w.calories_kcal} kcal` : ''}
           {Number(w.total_volume_kg) > 0 ? ` · ${Math.round(toDisplay(Number(w.total_volume_kg), units)).toLocaleString()} ${unitLabel(units)}` : ''}
         </AppText>
       </View>

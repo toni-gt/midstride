@@ -5,6 +5,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner } from '@/components/art';
 import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
+import { health } from '@/lib/health';
+import { saveWorkoutToHealth } from '@/lib/healthSync';
+import { syncReminders } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import { FinishResult, finishWorkout } from '@/workout/api';
 import { toDisplay, unitLabel, useSession } from '@/workout/session';
@@ -31,7 +34,18 @@ export default function Finish() {
   const [rating, setRating] = useState<Rating | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<(FinishResult & { badgeNames: string[]; minutes: number; sets: number; units: 'metric' | 'imperial' }) | null>(null);
+  const [result, setResult] = useState<
+    | (FinishResult & {
+        badgeNames: string[];
+        minutes: number;
+        sets: number;
+        units: 'metric' | 'imperial';
+        kcal: number | null;
+        weightKnown: boolean;
+        savedToHealth: boolean;
+      })
+    | null
+  >(null);
 
   const done = () => {
     clear();
@@ -61,7 +75,24 @@ export default function Finish() {
         badgeNames = (data ?? []).map((b) => b.name as string);
       }
       const sets = Object.values(session.logged).reduce((n, l) => n + l.length, 0);
-      setResult({ ...r, badgeNames, minutes: Math.max(1, Math.round((Date.now() - session.startedAt) / 60000)), sets, units: session.units });
+      // The server measures the workout to her last logged set (pauses don't count) and estimates calories.
+      const { data: log } = await supabase
+        .from('workout_logs')
+        .select('minutes, calories_kcal, calories_weight_known')
+        .eq('id', session.workoutId)
+        .maybeSingle();
+      const savedToHealth = await saveWorkoutToHealth(session.workoutId);
+      syncReminders().catch(() => {});
+      setResult({
+        ...r,
+        badgeNames,
+        minutes: (log?.minutes as number | null) ?? Math.max(1, Math.round((Date.now() - session.startedAt) / 60000)),
+        sets,
+        units: session.units,
+        kcal: (log?.calories_kcal as number | null) ?? null,
+        weightKnown: !!log?.calories_weight_known,
+        savedToHealth,
+      });
       clear();
     } catch (e) {
       const msg = (e as { message?: string })?.message ?? 'Could not finish';
@@ -94,8 +125,30 @@ export default function Finish() {
             <View style={styles.divider} />
             <Stat value={String(result.sets)} label="sets" />
             <View style={styles.divider} />
+            <Stat value={result.kcal ? `~${result.kcal}` : '–'} label="kcal" />
+            <View style={styles.divider} />
             <Stat value={`${Math.round(toDisplay(Number(result.volume_kg), u)).toLocaleString()}`} label={`${unitLabel(u)} lifted`} />
           </View>
+
+          {result.kcal || result.savedToHealth ? (
+            <View style={styles.note}>
+              {result.kcal ? (
+                <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+                  {result.weightKnown
+                    ? 'Calories are an estimate from your body weight and what you did today.'
+                    : 'Calories are a rough estimate. Add your weight in Progress, Body for a closer number.'}
+                </AppText>
+              ) : null}
+              {result.savedToHealth ? (
+                <View style={styles.healthSaved}>
+                  <Ionicons name="heart" size={14} color={colors.salmonDeep} />
+                  <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700' }}>
+                    Saved to {health.name}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
           {result.badgeNames.length ? (
             <Card tone="pink">
@@ -203,6 +256,8 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, paddingBottom: 160, maxWidth: 560, width: '100%', alignSelf: 'center' },
   stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.xl, paddingVertical: space.md, marginBottom: space.md },
   divider: { width: 1, backgroundColor: colors.border },
+  note: { alignItems: 'center', gap: space.xs, marginTop: -space.xs, marginBottom: space.md, paddingHorizontal: space.md },
+  healthSaved: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   rate: {
     flexDirection: 'row',

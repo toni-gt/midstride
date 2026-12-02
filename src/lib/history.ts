@@ -108,6 +108,8 @@ export interface WorkoutSummary {
   started_at: string;
   minutes: number | null;
   total_volume_kg: number | null;
+  calories_kcal: number | null;
+  calories_weight_known: boolean | null;
   rating: 'too_easy' | 'just_right' | 'too_hard' | null;
   set_logs: { count: number }[];
 }
@@ -115,7 +117,7 @@ export interface WorkoutSummary {
 export async function loadWorkoutList(limit = 30): Promise<WorkoutSummary[]> {
   const { data, error } = await supabase
     .from('workout_logs')
-    .select('id, title, source, started_at, minutes, total_volume_kg, rating, set_logs(count)')
+    .select('id, title, source, started_at, minutes, total_volume_kg, calories_kcal, calories_weight_known, rating, set_logs(count)')
     .not('finished_at', 'is', null)
     .order('started_at', { ascending: false })
     .limit(limit);
@@ -140,7 +142,7 @@ export async function loadWorkout(id: string): Promise<WorkoutDetail> {
   const { data, error } = await supabase
     .from('workout_logs')
     .select(
-      'id, title, source, started_at, minutes, total_volume_kg, rating, set_logs(set_no, reps, weight_kg, rir, is_warmup, logged_at, variation_id, exercise_variations(kind, exercises(name, measure, category)))',
+      'id, title, source, started_at, minutes, total_volume_kg, calories_kcal, calories_weight_known, rating, set_logs(set_no, reps, weight_kg, rir, is_warmup, logged_at, variation_id, exercise_variations(kind, exercises(name, measure, category)))',
     )
     .eq('id', id)
     .single();

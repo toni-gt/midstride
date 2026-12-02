@@ -66,6 +66,7 @@ export default function ProgressTab() {
   const inRange = useMemo(() => (all ?? []).filter((w) => new Date(w.started_at).getTime() >= since), [all, since]);
   const minutes = inRange.reduce((n, w) => n + (w.minutes ?? 0), 0);
   const volume = inRange.reduce((n, w) => n + Number(w.total_volume_kg ?? 0), 0);
+  const kcal = inRange.reduce((n, w) => n + (w.calories_kcal ?? 0), 0);
   const bodyInRange = body.filter((b) => new Date(b.day + 'T12:00').getTime() >= since);
 
   return (
@@ -97,7 +98,7 @@ export default function ProgressTab() {
       ) : !all ? (
         <ActivityIndicator color={colors.salmonDeep} size="large" />
       ) : mode === 'activity' ? (
-        <ActivityPanel inRange={inRange} all={all} minutes={minutes} volume={volume} units={units} recent={recent} badges={badges} />
+        <ActivityPanel inRange={inRange} all={all} minutes={minutes} kcal={kcal} volume={volume} units={units} recent={recent} badges={badges} />
       ) : mode === 'strength' ? (
         <StrengthPanel data={strength} units={units} />
       ) : (
@@ -113,6 +114,7 @@ function ActivityPanel({
   inRange,
   all,
   minutes,
+  kcal,
   volume,
   units,
   recent,
@@ -121,6 +123,7 @@ function ActivityPanel({
   inRange: WorkoutLog[];
   all: WorkoutLog[];
   minutes: number;
+  kcal: number;
   volume: number;
   units: Units;
   recent: WorkoutSummary[];
@@ -134,7 +137,9 @@ function ActivityPanel({
         <View style={styles.divider} />
         <Stat value={String(minutes)} label="minutes" />
         <View style={styles.divider} />
-        <Stat value={`${Math.round(toDisplay(volume, units)).toLocaleString()} ${unitLabel(units)}`} label="lifted" />
+        <Stat value={kcal.toLocaleString()} label="kcal" />
+        <View style={styles.divider} />
+        <Stat value={`${Math.round(toDisplay(volume, units)).toLocaleString()}`} label={`${unitLabel(units)} lifted`} />
       </View>
       <MonthCalendar workouts={all} />
 

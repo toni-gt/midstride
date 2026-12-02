@@ -11,7 +11,10 @@ import { AppText, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { TERMS_URL } from '@/lib/billing';
 import { EQUIPMENT_LABEL } from '@/lib/library';
+import { health } from '@/lib/health';
+import { healthConnected } from '@/lib/healthSync';
 import { usePrefs } from '@/lib/prefs';
+import { loadReminderPrefs, timeLabel } from '@/lib/reminders';
 import { PENDING_EMAIL_KEY, storeGet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
@@ -26,6 +29,8 @@ export default function SettingsTab() {
   const guest = !!session?.user.is_anonymous;
   const pendingEmail = storeGet(PENDING_EMAIL_KEY);
   const { saved, error } = usePrefs();
+  const reminders = loadReminderPrefs();
+  const healthName = health.name ?? (Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect');
 
   const name = saved?.display_name.trim() || 'Your profile';
   const initial = (saved?.display_name.trim()[0] ?? '').toUpperCase();
@@ -123,6 +128,33 @@ export default function SettingsTab() {
               label="About you"
               sub="Optional answers that tailor your tips"
               onPress={() => router.push('/prefs/profile')}
+              last
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title="Reminders & health">
+            <SettingsRow
+              icon="bell-ring-outline"
+              tint="gold"
+              label="Workout reminders"
+              value={reminders.workouts ? timeLabel(reminders.hour, reminders.minute) : 'Off'}
+              onPress={() => router.push('/prefs/reminders')}
+            />
+            <SettingsRow
+              icon="hand-heart-outline"
+              tint="blossom"
+              label="Motivational messages"
+              value={reminders.motivation ? 'On' : 'Off'}
+              onPress={() => router.push('/prefs/reminders')}
+            />
+            <SettingsRow
+              icon="heart-pulse"
+              tint="rose"
+              label={healthName}
+              sub="Save workouts and calories burned"
+              value={healthConnected() ? 'Connected' : undefined}
+              action={healthConnected() ? undefined : 'Connect'}
+              onPress={() => router.push('/prefs/health')}
               last
             />
           </SettingsGroup>

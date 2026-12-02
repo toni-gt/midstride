@@ -68,6 +68,8 @@ export default function WorkoutDetailScreen() {
               <View style={styles.divider} />
               <Stat value={String(w.set_logs.filter((s) => !s.is_warmup).length)} label="work sets" />
               <View style={styles.divider} />
+              <Stat value={w.calories_kcal ? `${w.calories_kcal}` : '–'} label="kcal" />
+              <View style={styles.divider} />
               <Stat value={`${Math.round(toDisplay(Number(w.total_volume_kg ?? 0), units)).toLocaleString()}`} label={`${unitLabel(units)} lifted`} />
             </View>
             {groups.map((g) => {

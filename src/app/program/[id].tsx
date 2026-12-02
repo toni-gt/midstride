@@ -10,6 +10,7 @@ import { phaseList } from '@/lib/plan';
 import { programById } from '@/lib/programs';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
+import { syncReminders } from '@/lib/reminders';
 
 export default function ProgramDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +41,7 @@ export default function ProgramDetail() {
       setError(gErr.message);
       return;
     }
+    syncReminders().catch(() => {});
     router.replace('/workout');
   };
 

@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, View, ViewStyle } from 'react-native';
 import { AppText, shadow } from '@/components/ui';
 import { colors, radius, space, TAP } from '@/theme';
 
@@ -108,6 +108,52 @@ export function SettingsRow({
         )}
       </View>
     </Pressable>
+  );
+}
+
+/** A row with an on/off switch. */
+export function SettingsSwitch({
+  icon,
+  tint,
+  label,
+  sub,
+  value,
+  onChange,
+  last,
+  disabled,
+}: {
+  icon: IconName;
+  tint?: Tint;
+  label: string;
+  sub?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  last?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={[styles.row, disabled && { opacity: 0.5 }]}>
+      <IconBubble icon={icon} tint={tint} />
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyStrong">{label}</AppText>
+          {sub ? (
+            <AppText variant="small" color={colors.inkSoft}>
+              {sub}
+            </AppText>
+          ) : null}
+        </View>
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          disabled={disabled}
+          accessibilityLabel={label}
+          trackColor={{ false: colors.border, true: colors.salmon }}
+          thumbColor={value ? colors.salmonDeep : colors.white}
+          ios_backgroundColor={colors.border}
+        />
+      </View>
+    </View>
   );
 }
 

@@ -10,6 +10,7 @@ export interface WorkoutLog {
   finished_at: string | null;
   minutes: number | null;
   total_volume_kg: number | null;
+  calories_kcal: number | null;
 }
 
 export interface Badge {
@@ -28,7 +29,7 @@ export interface BodyLog {
 export async function loadWorkouts(range: Range): Promise<WorkoutLog[]> {
   let q = supabase
     .from('workout_logs')
-    .select('id, started_at, finished_at, minutes, total_volume_kg')
+    .select('id, started_at, finished_at, minutes, total_volume_kg, calories_kcal')
     .not('finished_at', 'is', null)
     .order('started_at', { ascending: false });
   const days = RANGE_DAYS[range];

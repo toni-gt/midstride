@@ -2,10 +2,12 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { TabBar } from '@/components/TabBar';
 import { useAuth } from '@/lib/auth';
+import { useBackgroundSync } from '@/lib/useBackgroundSync';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
   const { session, loading } = useAuth();
+  useBackgroundSync(!!session);
   if (loading) return null;
   if (!session) return <Redirect href="/welcome" />;
 

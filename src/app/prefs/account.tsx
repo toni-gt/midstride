@@ -3,6 +3,7 @@ import { PrefsScreen } from '@/components/PrefsScreen';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsRow';
 import { AppText, Card } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { clearLocalData } from '@/lib/account';
 import { supabase } from '@/lib/supabase';
 import { PENDING_EMAIL_KEY, storeGet, useOnboarding } from '@/onboarding/store';
 import { colors, space } from '@/theme';
@@ -16,6 +17,7 @@ export default function AccountPrefs() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    clearLocalData();
     reset();
     router.replace('/welcome');
   };
