@@ -11,6 +11,7 @@ import { WheelPicker } from '@/components/WheelPicker';
 import { AppText, Button, Chip, ProgressBar, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { MUSCLE_LABEL } from '@/lib/library';
+import { supabase } from '@/lib/supabase';
 import { VERSION_LABEL } from '@/lib/plan';
 import { applySwap, deleteSet, discardWorkout, isWorkSet, logSet, SessionItem, swapOptions, SwapOption } from '@/workout/api';
 import { ActiveSession, repValues, toDisplay, toKg, unitLabel, useSession, weightValues } from '@/workout/session';
@@ -113,6 +114,21 @@ export default function Player() {
   const rir = draft.forKey === draftKey ? draft.rir : undefined;
   const setDraftField = (patch: Partial<{ weight: number; reps: number; rir: number }>) =>
     setDraft((d) => (d.forKey === draftKey ? { ...d, ...patch } : { forKey: draftKey, ...patch }));
+
+  /** kg ↔ lb from the weight wheel: converts what's on the wheel and saves it as her setting. */
+  const switchUnits = (to: 'metric' | 'imperial') => {
+    if (to === units) return;
+    const converted = toDisplay(toKg(weight, units), to);
+    update((x) => ({ ...x, units: to }));
+    setDraft((d) => ({ ...(d.forKey === draftKey ? d : { forKey: draftKey }), weight: converted }));
+    supabase
+      .from('profiles')
+      .update({ units: to })
+      .eq('id', auth?.user.id ?? '')
+      .then(({ error: e }) => {
+        if (e) setError('Could not save your units. They will apply to this workout.');
+      });
+  };
 
   const totalSets = s.items.reduce((n, i) => n + i.sets, 0);
   const loggedSets = Object.values(s.logged).reduce((n, l) => n + l.length, 0);
@@ -342,9 +358,31 @@ export default function Player() {
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               {item.uses_load && work ? (
                 <View style={styles.wheelBox}>
-                  <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
-                    Weight
-                  </AppText>
+                  <View style={styles.weightHead}>
+                    <AppText variant="small" color={colors.inkSoft}>
+                      Weight
+                    </AppText>
+                    <View style={styles.unitToggle} accessibilityRole="radiogroup" accessibilityLabel="Weight units">
+                      {(['metric', 'imperial'] as const).map((u) => {
+                        const on = units === u;
+                        return (
+                          <Pressable
+                            key={u}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: on }}
+                            accessibilityLabel={u === 'metric' ? 'Kilograms' : 'Pounds'}
+                            onPress={() => switchUnits(u)}
+                            hitSlop={6}
+                            style={[styles.unitOpt, on && styles.unitOptOn]}
+                          >
+                            <AppText style={styles.unitText} color={on ? colors.white : colors.inkSoft}>
+                              {unitLabel(u)}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                   <WheelPicker
                     label="Weight"
                     rows={3}
@@ -577,6 +615,11 @@ function ToolButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ion
 }
 
 const styles = StyleSheet.create({
+  weightHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
+  unitToggle: { flexDirection: 'row', backgroundColor: colors.pinkSoft, borderRadius: radius.pill, padding: 2 },
+  unitOpt: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, minWidth: 34, alignItems: 'center' },
+  unitOptOn: { backgroundColor: colors.salmonDeep },
+  unitText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   wheelBox: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingTop: space.sm, paddingHorizontal: space.sm },
   screen: { flex: 1, backgroundColor: colors.blush },
   header: {
