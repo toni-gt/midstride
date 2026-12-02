@@ -44,6 +44,7 @@ export const PRIVACY_SECTIONS: Section[] = [
           ['Health: safety check', 'Yes/no answers about heart, blood pressure, dizziness or bone/joint conditions', 'Yes'],
           ['Health: about you', 'Life stage (postpartum or menopause), GLP-1 medication (yes or no only), work schedule', 'Optional'],
           ['Health: daily check-in', 'Energy, sleep, and symptoms such as joint pain, hot flashes, nausea or brain fog', 'Optional'],
+          ['Feelings', 'How you want to feel (for example confident or calm), and how you felt before and after each workout (for example stressed, calm or energized)', 'Optional'],
           ['Workouts', 'Sets, reps, weights, effort, ratings, records, badges, custom workouts, favourite and excluded exercises', 'Yes, to adjust your weights'],
           ['Health: body measurements', 'Weight and waist', 'Optional'],
           ['Health: estimated calories', 'Calories burned per workout, estimated from your workout and body weight', 'Worked out automatically when you log a workout'],
@@ -56,7 +57,7 @@ export const PRIVACY_SECTIONS: Section[] = [
       },
       'We do not collect your payment card details (Apple or Google handle payment), your precise location, your contacts or advertising identifiers. We do not use tracking or advertising tools.',
       'Apple Health and Google Health Connect: if you connect them, we read only your most recent body weight (to estimate calories) and write your finished workouts and their estimated calories. Data from Apple Health or Health Connect is never used for advertising, never sold, and never shared with anyone else. You can disconnect at any time in Settings, or remove access in Apple Health or Health Connect.',
-      'Reminders and motivational messages are scheduled on your phone. They are off until you turn them on, and no notification data is sent to us.',
+      'Reminders and motivational messages are scheduled on your phone. They are on by default once you allow notifications, and you can turn them off in Settings → Reminders. Their wording is chosen on your phone from your plan, your weekly streak and the feelings you shared; no notification data is sent to us.',
       'The app keeps some information on your phone so it works offline and resumes where you left off: your sign-in session, your onboarding answers, your reminder settings and any workout in progress. Deleting the app removes it.',
     ],
   },
@@ -67,7 +68,8 @@ export const PRIVACY_SECTIONS: Section[] = [
       {
         list: [
           'Build and adjust your plan: choose exercises and versions that suit your joints, equipment and experience; set starting weights; raise or lower weights after each workout; make a session lighter on a low-energy day.',
-          'Show your progress: history, records, charts, badges and photos.',
+          'Show your progress: history, records, weekly streak, charts, badges and photos, and how training changes how you feel.',
+          'Write your reminders and messages around the feeling you want and what your own workouts show. We never use your feelings for advertising or share them.',
           'Run your account and subscription: sign-in, email confirmation, password resets, trial and renewal status.',
           'Keep the service safe and working: prevent abuse, fix problems, and meet legal obligations.',
         ],
@@ -141,7 +143,7 @@ export const PRIVACY_SECTIONS: Section[] = [
     title: '7. Consumer Health Data Privacy Policy',
     blocks: [
       'This is our consumer health data privacy policy under Washington’s My Health My Data Act and similar laws in Nevada, Connecticut and other states.',
-      'Consumer health data we collect: joints and mobility limits; safety-check answers; life stage (postpartum or menopause); whether you take a GLP-1 medication (yes or no); daily check-ins (energy, sleep, symptoms); weight and waist; progress photos; and workout data that reflects your physical abilities.',
+      'Consumer health data we collect: joints and mobility limits; safety-check answers; life stage (postpartum or menopause); whether you take a GLP-1 medication (yes or no); daily check-ins (energy, sleep, symptoms); how you felt before and after workouts; weight and waist; progress photos; and workout data that reflects your physical abilities.',
       'Why: only to provide the training service you ask for. Where it comes from: directly from you, and from your use of the app.',
       'Who we share it with: only our processors that store and run the app for us (Supabase). We do not share consumer health data with any third party or affiliate, and we do not sell it. If that ever changes, we will ask for your separate consent first, and for written authorization before any sale.',
       {

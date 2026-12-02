@@ -26,6 +26,7 @@ export function answersToProfile(a: Answers, displayName: string) {
     units: 'imperial', // pounds for everyone until she switches (Settings → Units, or kg | lb in a workout)
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto',
     screening_flagged: safety.length > 0,
+    feeling_goals: list(a.feel).slice(0, 2),
   };
 
   const gymName = equipment.includes('machine') || equipment.includes('cable') ? 'My gym' : 'Home';

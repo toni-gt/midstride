@@ -1,3 +1,4 @@
+import type { Mood } from '@/lib/feelings';
 import { supabase } from '@/lib/supabase';
 import type { VariationKind } from '@/lib/types';
 
@@ -210,10 +211,16 @@ export async function applySwap(item: SessionItem, opt: SwapOption): Promise<Ses
 
 // ---------- Logging ----------
 
-export async function startWorkoutLog(userId: string, source: Source, title: string, plannedWorkoutId?: string): Promise<string> {
+export async function startWorkoutLog(
+  userId: string,
+  source: Source,
+  title: string,
+  plannedWorkoutId?: string,
+  moodBefore: Mood | null = null,
+): Promise<string> {
   const { data, error } = await supabase
     .from('workout_logs')
-    .insert({ user_id: userId, source, title, planned_workout_id: plannedWorkoutId ?? null })
+    .insert({ user_id: userId, source, title, planned_workout_id: plannedWorkoutId ?? null, mood_before: moodBefore })
     .select('id')
     .single();
   if (error) throw error;
@@ -255,7 +262,15 @@ export async function deleteSet(id: string) {
   if (error) throw error;
 }
 
-export async function finishWorkout(workoutId: string, rating: 'too_easy' | 'just_right' | 'too_hard' | null): Promise<FinishResult> {
+export async function finishWorkout(
+  workoutId: string,
+  rating: 'too_easy' | 'just_right' | 'too_hard' | null,
+  moodAfter: Mood | null = null,
+): Promise<FinishResult> {
+  if (moodAfter) {
+    const { error: mErr } = await supabase.from('workout_logs').update({ mood_after: moodAfter }).eq('id', workoutId);
+    if (mErr) throw mErr;
+  }
   const { data, error } = await supabase.rpc('finish_workout', { p_workout: workoutId, p_rating: rating });
   if (error) throw error;
   return data as FinishResult;

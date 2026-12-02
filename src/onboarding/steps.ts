@@ -1,7 +1,8 @@
 // Onboarding questions. Each answer maps onto columns in `profiles` and `gym_profiles`.
 // Order matters: this is the order she sees them.
+import { FEELING_GOALS } from '@/lib/feelings';
 
-export type AnswerKey = 'goal' | 'experience' | 'joints' | 'days' | 'minutes' | 'equipment' | 'safety';
+export type AnswerKey = 'goal' | 'feel' | 'experience' | 'joints' | 'days' | 'minutes' | 'equipment' | 'safety';
 
 export interface Option {
   value: string;
@@ -24,6 +25,7 @@ export interface Step {
   title: string;
   subtitle?: string;
   multi?: boolean;
+  max?: number; // in multi-select, the most she can pick; a new pick replaces the oldest
   optional?: boolean; // shows "Skip"
   options: Option[];
   sections?: Section[]; // when set, the screen shows these chip rows instead of option cards
@@ -45,6 +47,15 @@ export const STEPS: Step[] = [
       { value: 'move_without_pain', label: 'Move without pain', description: 'Ease stiff joints and aches' },
       { value: 'maintain', label: 'Stay where I am', description: 'Keep my strength and keep showing up' },
     ],
+  },
+  {
+    // Not used to build the plan: it sets the tone of her reminders and messages.
+    key: 'feel',
+    title: 'How do you want to feel?',
+    subtitle: 'Pick up to two. We’ll keep reminding you why you started.',
+    multi: true,
+    max: 2,
+    options: FEELING_GOALS.map((g) => ({ value: g.value, label: g.label, description: g.description })),
   },
   {
     key: 'experience',

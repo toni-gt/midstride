@@ -12,6 +12,7 @@ export interface Prefs {
   life_stage: string;
   on_glp1: boolean;
   schedule_type: string;
+  feeling_goals: string[];
 }
 
 export const LIFE_STAGES = [
@@ -51,7 +52,7 @@ export function usePrefs() {
   const load = useCallback(() => {
     let live = true;
     Promise.all([
-      supabase.from('profiles').select('id, display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type').maybeSingle(),
+      supabase.from('profiles').select('id, display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type, feeling_goals').maybeSingle(),
       supabase.from('gym_profiles').select('id, equipment').eq('is_default', true).maybeSingle(),
     ]).then(([p, g]) => {
       if (!live) return;
@@ -68,6 +69,7 @@ export function usePrefs() {
         life_stage: (p.data.life_stage as string) ?? 'unsure',
         on_glp1: !!p.data.on_glp1,
         schedule_type: (p.data.schedule_type as string) ?? 'standard',
+        feeling_goals: (p.data.feeling_goals as string[] | null) ?? [],
       };
       setGymId((g.data?.id as string) ?? null);
       setSaved(prefs);
@@ -105,6 +107,7 @@ export function usePrefs() {
         life_stage: next.life_stage,
         on_glp1: next.on_glp1,
         schedule_type: next.schedule_type,
+        feeling_goals: next.feeling_goals.slice(0, 2),
       })
       .eq('id', auth.user.id);
     if (pErr) throw pErr;

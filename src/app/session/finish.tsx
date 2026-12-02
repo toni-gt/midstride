@@ -5,11 +5,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner } from '@/components/art';
 import { HeartRating } from '@/components/HeartRating';
+import { MoodPicker } from '@/components/MoodPicker';
+import { StreakCard } from '@/components/StreakCard';
 import { AppText, Brand, Button, Card, shadow, Stat } from '@/components/ui';
 import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
 import { saveWorkoutToHealth } from '@/lib/healthSync';
-import { syncReminders } from '@/lib/reminders';
+import { isLowMood, MOODS_AFTER, type Mood } from '@/lib/feelings';
+import { type StreakInfo, syncReminders } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import { FinishResult, finishWorkout } from '@/workout/api';
 import { toDisplay, unitLabel, useSession } from '@/workout/session';
@@ -34,6 +37,7 @@ export default function Finish() {
   const router = useRouter();
   const { session, clear } = useSession();
   const [rating, setRating] = useState<Rating | null>(null);
+  const [moodAfter, setMoodAfter] = useState<Mood | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [askFeedback, setAskFeedback] = useState(false);
@@ -47,6 +51,9 @@ export default function Finish() {
         kcal: number | null;
         weightKnown: boolean;
         savedToHealth: boolean;
+        streak: StreakInfo | null;
+        moodBefore: Mood | null;
+        moodAfter: Mood | null;
       })
     | null
   >(null);
@@ -83,7 +90,7 @@ export default function Finish() {
     setBusy(true);
     setError(null);
     try {
-      const r = await finishWorkout(session.workoutId, rating);
+      const r = await finishWorkout(session.workoutId, rating, moodAfter);
       let badgeNames: string[] = [];
       if (r.badges?.length) {
         const { data } = await supabase.from('achievements').select('code, name').in('code', r.badges);
@@ -93,9 +100,10 @@ export default function Finish() {
       // The server measures the workout to her last logged set (pauses don't count) and estimates calories.
       const { data: log } = await supabase
         .from('workout_logs')
-        .select('minutes, calories_kcal, calories_weight_known')
+        .select('minutes, calories_kcal, calories_weight_known, mood_before')
         .eq('id', session.workoutId)
         .maybeSingle();
+      const { data: streak } = await supabase.rpc('my_streak');
       const savedToHealth = await saveWorkoutToHealth(session.workoutId);
       syncReminders().catch(() => {});
       setResult({
@@ -107,6 +115,9 @@ export default function Finish() {
         kcal: (log?.calories_kcal as number | null) ?? null,
         weightKnown: !!log?.calories_weight_known,
         savedToHealth,
+        streak: (streak as StreakInfo | null) ?? null,
+        moodBefore: (log?.mood_before as Mood | null) ?? null,
+        moodAfter,
       });
       clear();
     } catch (e) {
@@ -134,6 +145,19 @@ export default function Finish() {
             </AppText>
             <AppText>That’s strength in the bank.</AppText>
           </ArtBanner>
+
+          {feelingLine(result.moodBefore, result.moodAfter) ? (
+            <Card tone="pink">
+              <View style={styles.line}>
+                <Ionicons name="heart" size={20} color={colors.salmonDeep} />
+                <AppText variant="bodyStrong" style={{ flex: 1 }}>
+                  {feelingLine(result.moodBefore, result.moodAfter)}
+                </AppText>
+              </View>
+            </Card>
+          ) : null}
+
+          {result.streak ? <StreakCard streak={result.streak} justFinished /> : null}
 
           <View style={[styles.stats, shadow]}>
             <Stat value={String(result.minutes)} label="minutes" />
@@ -285,10 +309,14 @@ export default function Finish() {
           {session!.title.toUpperCase()}
         </AppText>
         <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.xs }}>
-          How did that feel overall?
+          Nice work. Two quick taps
         </AppText>
         <AppText color={colors.inkSoft} style={{ marginBottom: space.lg }}>
-          This fine-tunes your weights for next time, together with the effort you logged on each set.
+          How you feel helps us show you what training does for you. How hard it was fine-tunes your weights.
+        </AppText>
+        <MoodPicker label="How do you feel now?" options={MOODS_AFTER} value={moodAfter} onChange={setMoodAfter} />
+        <AppText variant="heading" style={{ marginBottom: space.sm }}>
+          How hard was it?
         </AppText>
         {RATINGS.map((r) => {
           const on = rating === r.v;
@@ -321,6 +349,18 @@ export default function Finish() {
       </View>
     </SafeAreaView>
   );
+}
+
+const WORD: Partial<Record<Mood, string>> = {
+  drained: 'drained', stressed: 'stressed', low: 'low', okay: 'okay', good: 'good',
+  calm: 'calm', energized: 'energized', proud: 'proud',
+};
+
+/** The moment to remember: how training changed how she feels. Null when there's nothing to say. */
+function feelingLine(before: Mood | null, after: Mood | null): string | null {
+  if (!after || after === 'okay' || after === 'drained') return null;
+  if (before && isLowMood(before)) return `You came in ${WORD[before]} and left ${WORD[after]}. Remember this next time it’s hard to start.`;
+  return `You’re finishing ${WORD[after]}. Hold on to that feeling.`;
 }
 
 const styles = StyleSheet.create({

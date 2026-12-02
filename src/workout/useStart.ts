@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useAuth } from '@/lib/auth';
+import type { Mood } from '@/lib/feelings';
 import { loadProfile } from '@/lib/profile';
 import { SessionItem, Source, startWorkoutLog, withInstructions } from './api';
 import { useSession } from './session';
@@ -14,7 +15,7 @@ export function useStartWorkout() {
   const [error, setError] = useState<string | null>(null);
 
   const start = useCallback(
-    async (opts: { source: Source; title: string; items: SessionItem[]; plannedWorkoutId?: string }) => {
+    async (opts: { source: Source; title: string; items: SessionItem[]; plannedWorkoutId?: string; moodBefore?: Mood | null }) => {
       if (!auth) return;
       if (session) {
         // One workout at a time: send her back to the one already running.
@@ -29,7 +30,7 @@ export function useStartWorkout() {
       setError(null);
       try {
         const [items, profile] = await Promise.all([withInstructions(opts.items), loadProfile()]);
-        const workoutId = await startWorkoutLog(auth.user.id, opts.source, opts.title, opts.plannedWorkoutId);
+        const workoutId = await startWorkoutLog(auth.user.id, opts.source, opts.title, opts.plannedWorkoutId, opts.moodBefore ?? null);
         begin({
           workoutId,
           source: opts.source,

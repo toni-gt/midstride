@@ -36,7 +36,8 @@ export default function OnboardingStep() {
     if (withoutExclusive.includes(optValue)) {
       setAnswer(step.key, withoutExclusive.filter((v) => v !== optValue));
     } else {
-      setAnswer(step.key, [...withoutExclusive, optValue]);
+      const next = [...withoutExclusive, optValue];
+      setAnswer(step.key, step.max ? next.slice(-step.max) : next);
     }
   };
 

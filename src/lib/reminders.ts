@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { storeGet, storeSet } from '@/onboarding/store';
+import { type FeelingGoal, type MessageContext, moodStats, proofLine, restMessage, weekAtRiskMessage, winBackMessage, workoutMessage, type MoodLog } from './feelings';
 import { supabase } from './supabase';
 
 // Reminders live on the phone (local notifications): no server, no push tokens.
@@ -66,12 +67,6 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return asked.granted;
 }
 
-const WORKOUT_LINES = [
-  (t: string, n: string) => `${t} is ready for you${n ? `, ${n}` : ''}. Let’s get strong together.`,
-  (t: string) => `Your ${t} is waiting. Even a short session counts.`,
-  (t: string, n: string) => `${n ? `${n}, ` : ''}it’s ${t} day. Your future self says thank you.`,
-  (t: string) => `Time for ${t}. Show up for yourself today.`,
-];
 
 export const MOTIVATION_LINES = [
   'Strong looks like you. Have a beautiful day.',
@@ -140,9 +135,10 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
 
   const now = new Date();
   const until = new Date(now.getTime() + DAYS_AHEAD * 86400000);
-  const [{ data: plan }, { data: profile }] = await Promise.all([
+  const [{ data: plan }, { data: profile }, feelings] = await Promise.all([
     supabase.from('user_plans').select('id').eq('is_active', true).maybeSingle(),
     supabase.from('profiles').select('display_name').maybeSingle(),
+    loadFeelingContext(),
   ]);
   const name = ((profile?.display_name as string | null) ?? '').trim();
   let sessions: { scheduled_on: string; title: string }[] = [];
@@ -158,7 +154,7 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
     sessions = (data ?? []) as typeof sessions;
   }
 
-  const planned = planNotifications(prefs, sessions, now, name);
+  const planned = planNotifications(prefs, sessions, now, name, feelings);
   for (const n of planned) {
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, data: { url: '/workout' } },
@@ -170,6 +166,45 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
     });
   }
   return planned.length + trial;
+}
+
+/** Her feeling goals, before/after history and streak, for choosing messages. Never throws. */
+export async function loadFeelingContext(): Promise<FeelingContext> {
+  try {
+    const [{ data: profile }, { data: logs }, { data: streak }] = await Promise.all([
+      supabase.from('profiles').select('feeling_goals').maybeSingle(),
+      supabase
+        .from('workout_logs')
+        .select('mood_before, mood_after, finished_at')
+        .not('finished_at', 'is', null)
+        .order('finished_at', { ascending: false })
+        .limit(20),
+      supabase.rpc('my_streak'),
+    ]);
+    const st = streak as StreakInfo | null;
+    return {
+      goals: ((profile?.feeling_goals as FeelingGoal[] | null) ?? []).slice(0, 2),
+      proof: proofLine(moodStats((logs ?? []) as MoodLog[])),
+      streakWeeks: st?.weeks ?? 0,
+      weekLeft: st ? Math.max(0, st.this_week_target - st.this_week_done) : 0,
+      passAvailable: st?.pass_available ?? true,
+      lastWorkoutAt: st?.last_workout_at ? new Date(st.last_workout_at) : null,
+    };
+  } catch {
+    return NO_FEELINGS;
+  }
+}
+
+/** What public.my_streak() returns. */
+export interface StreakInfo {
+  weeks: number;
+  this_week_done: number;
+  this_week_target: number;
+  week_complete: boolean;
+  target: number;
+  pass_available: boolean;
+  passes_used: string[];
+  last_workout_at: string | null;
 }
 
 /** Days before a trial turns paid that she gets a heads-up (the paywall's timeline says so). */
@@ -202,44 +237,85 @@ export interface PlannedNotification {
   when: Date;
   title: string;
   body: string;
-  kind: 'workout' | 'motivation';
+  kind: 'workout' | 'motivation' | 'week' | 'winback';
 }
 
+/** What the planner knows about her beyond the schedule. Everything is optional. */
+export interface FeelingContext {
+  goals: FeelingGoal[];
+  proof: string | null;
+  streakWeeks: number;
+  /** Workouts still needed this week (0 when the week is done), and whether this month's pass is unused. */
+  weekLeft: number;
+  passAvailable: boolean;
+  lastWorkoutAt: Date | null;
+}
+
+const NO_FEELINGS: FeelingContext = { goals: [], proof: null, streakWeeks: 0, weekLeft: 0, passAvailable: true, lastWorkoutAt: null };
+/** Days after her last workout that a gentle "come back" message replaces the day's message. */
+const WIN_BACK_DAYS = [3, 7, 14];
+/** Saturday: the week-at-risk nudge when 1 or 2 workouts are still needed. */
+const WEEK_NUDGE_WEEKDAY = 6;
+
 /**
- * Works out which notifications to schedule (pure, so it can be tested):
- * - a workout reminder at her chosen time on each planned workout day;
- * - a motivational message every morning at 6:00. On a workout day whose reminder is also at
- *   6:00 she gets one combined notification, not two.
+ * Works out which notifications to schedule (pure, so it can be tested). At most one a day:
+ * - 3, 7 and 14 days after her last workout: a warm "whenever you're ready" message;
+ * - Saturday, if this week still needs 1 or 2 workouts: keep your streak / finish your week;
+ * - each planned workout day: a reminder at her chosen time, written around the feeling she
+ *   wants (or, every third time, proof from her own workouts);
+ * - other days: a morning message at 6:00 matched to her feeling goal.
  */
 export function planNotifications(
   prefs: ReminderPrefs,
   sessions: { scheduled_on: string; title: string }[],
   now: Date,
   name: string,
+  feelings: FeelingContext = NO_FEELINGS,
 ): PlannedNotification[] {
-  const out: PlannedNotification[] = [];
-  const sameSlot = prefs.workouts && prefs.motivation && prefs.hour === MOTIVATION_HOUR && prefs.minute === 0;
-  const workoutDays = new Set<string>();
+  if (!prefs.workouts && !prefs.motivation) return [];
+  const ctx: MessageContext = { goals: feelings.goals, name, proof: feelings.proof, streakWeeks: feelings.streakWeeks };
+  const byDay = new Map<string, PlannedNotification>();
+  const add = (day: string, n: PlannedNotification) => {
+    if (n.when > now && !byDay.has(day)) byDay.set(day, n);
+  };
+  const nudgeHour = prefs.workouts ? prefs.hour : MOTIVATION_HOUR;
+  const nudgeMinute = prefs.workouts ? prefs.minute : 0;
+
+  // 1. Coming back after time away (most important, so it goes in first).
+  if (feelings.lastWorkoutAt) {
+    const last = feelings.lastWorkoutAt;
+    for (const k of WIN_BACK_DAYS) {
+      const day = iso(new Date(last.getFullYear(), last.getMonth(), last.getDate() + k));
+      add(day, { when: at(day, nudgeHour, nudgeMinute), kind: 'winback', ...winBackMessage(k) });
+    }
+  }
+
+  // 2. The end of a week that still needs one or two workouts.
+  if (feelings.weekLeft > 0 && feelings.weekLeft <= 2) {
+    const toSat = (WEEK_NUDGE_WEEKDAY - now.getDay() + 7) % 7;
+    const day = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + toSat));
+    add(day, { when: at(day, nudgeHour, nudgeMinute), kind: 'week', ...weekAtRiskMessage(ctx, feelings.weekLeft, feelings.passAvailable) });
+  }
+
+  // 3. Workout days.
   if (prefs.workouts) {
     sessions.forEach((s, i) => {
       const when = at(s.scheduled_on, prefs.hour, prefs.minute);
-      if (when <= now) return;
-      workoutDays.add(s.scheduled_on);
-      out.push({
-        when,
-        kind: 'workout',
-        title: sameSlot ? 'Good morning, it’s workout day 💪' : 'Workout day 💪',
-        body: WORKOUT_LINES[i % WORKOUT_LINES.length](s.title, name),
-      });
+      const msg = workoutMessage(ctx, s.title, when, i);
+      const morning = prefs.hour === MOTIVATION_HOUR && prefs.minute === 0;
+      add(s.scheduled_on, { when, kind: 'workout', body: msg.body, title: morning ? 'Good morning, it’s workout day 💪' : msg.title });
     });
   }
+
+  // 4. Every other morning.
   if (prefs.motivation) {
     for (let d = 0; d < DAYS_AHEAD; d++) {
       const day = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d));
       const when = at(day, MOTIVATION_HOUR, 0);
-      if (when <= now || (sameSlot && workoutDays.has(day))) continue;
-      out.push({ when, kind: 'motivation', title: 'Good morning 🌸', body: motivationFor(when) });
+      // Feeling-goal lines are written for rest days; a workout day (with workout reminders off) gets a general one.
+      const rest = sessions.some((s) => s.scheduled_on === day) ? null : restMessage(ctx, when);
+      add(day, { when, kind: 'motivation', title: 'Good morning 🌸', body: rest ?? motivationFor(when) });
     }
   }
-  return out.sort((x, y) => x.when.getTime() - y.when.getTime());
+  return [...byDay.values()].sort((x, y) => x.when.getTime() - y.when.getTime());
 }

@@ -1,3 +1,4 @@
+import type { Mood } from '@/lib/feelings';
 import { supabase } from './supabase';
 
 export type Range = '7d' | '30d' | '6m' | '12m' | 'all';
@@ -11,6 +12,8 @@ export interface WorkoutLog {
   minutes: number | null;
   total_volume_kg: number | null;
   calories_kcal: number | null;
+  mood_before: Mood | null;
+  mood_after: Mood | null;
 }
 
 export interface Badge {
@@ -29,7 +32,7 @@ export interface BodyLog {
 export async function loadWorkouts(range: Range): Promise<WorkoutLog[]> {
   let q = supabase
     .from('workout_logs')
-    .select('id, started_at, finished_at, minutes, total_volume_kg, calories_kcal')
+    .select('id, started_at, finished_at, minutes, total_volume_kg, calories_kcal, mood_before, mood_after')
     .not('finished_at', 'is', null)
     .order('started_at', { ascending: false });
   const days = RANGE_DAYS[range];

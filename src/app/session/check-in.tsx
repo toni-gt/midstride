@@ -3,7 +3,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MoodPicker } from "@/components/MoodPicker";
 import { AppText, Button, Chip } from "@/components/ui";
+import { MOODS_BEFORE, type Mood } from "@/lib/feelings";
 import { useAuth } from "@/lib/auth";
 import { loadPlannedItems, saveCheckin } from "@/workout/api";
 import { useStartWorkout } from "@/workout/useStart";
@@ -31,6 +33,7 @@ export default function CheckIn() {
   const router = useRouter();
   const { session } = useAuth();
   const { start, starting, error: startError } = useStartWorkout();
+  const [mood, setMood] = useState<Mood | null>(null);
   const [energy, setEnergy] = useState<number | null>(null);
   const [sleep, setSleep] = useState<number | null>(null);
   const [symptoms, setSymptoms] = useState<string[]>([]);
@@ -50,6 +53,7 @@ export default function CheckIn() {
         title: title ?? "Workout",
         items,
         plannedWorkoutId: pw,
+        moodBefore: skip ? null : mood,
       });
     } catch (e) {
       setError((e as { message?: string })?.message ?? "Something went wrong");
@@ -96,9 +100,19 @@ export default function CheckIn() {
         </AppText>
         <AppText color={colors.inkSoft} style={{ marginBottom: space.lg }}>
           If it’s a rough day, we’ll make today’s session lighter or gentler.
-          Showing up still counts.
+          Showing up still counts, and we’ll ask again at the end.
         </AppText>
 
+        <MoodPicker
+          label="How are you feeling right now?"
+          options={MOODS_BEFORE}
+          value={mood}
+          onChange={(m) => {
+            setMood(m);
+            // Drained usually means low energy: start her there (she can change it).
+            if (m === "drained" && energy === null) setEnergy(2);
+          }}
+        />
         <Scale label="Energy" value={energy} onChange={setEnergy} />
         <Scale label="Last night’s sleep" value={sleep} onChange={setSleep} />
 
@@ -132,7 +146,7 @@ export default function CheckIn() {
           label="Start workout"
           onPress={() => go(false)}
           loading={busy || starting}
-          disabled={!energy || !sleep}
+          disabled={!mood && (!energy || !sleep)}
         />
         <Button
           label="Skip check-in"

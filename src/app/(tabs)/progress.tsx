@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { FeelingsCard } from '@/components/FeelingsCard';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -142,6 +143,7 @@ function ActivityPanel({
         <Stat value={`${Math.round(toDisplay(volume, units)).toLocaleString()}`} label={`${unitLabel(units)} lifted`} />
       </View>
       <MonthCalendar workouts={all} />
+      <FeelingsCard logs={inRange} />
 
       <View style={styles.sectionHead}>
         <AppText variant="heading">Recent workouts</AppText>

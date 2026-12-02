@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
 import { AppText, Button, Card, Chip, TextField } from '@/components/ui';
+import { FEELING_GOALS } from '@/lib/feelings';
 import { LIFE_STAGES, SCHEDULES, usePrefs } from '@/lib/prefs';
 import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
@@ -16,7 +17,8 @@ export default function ProfilePrefs() {
     setMsg(null);
     try {
       const { rebuilt } = await save();
-      if (rebuilt) syncReminders().catch(() => {});
+      // Feeling goals change the wording of reminders, so rebuild them on every save.
+      syncReminders().catch(() => {});
       setMsg(rebuilt ? 'Saved. Your plan has been rebuilt from today.' : 'Saved.');
     } catch (e) {
       setMsg((e as { message?: string })?.message ?? 'Could not save');
@@ -48,6 +50,29 @@ export default function ProfilePrefs() {
         <>
           <Card>
             <TextField label="Your first name" value={draft.display_name} onChangeText={(t) => set({ display_name: t })} autoComplete="given-name" maxLength={40} />
+          </Card>
+          <Card>
+            <AppText variant="heading">How you want to feel</AppText>
+            <FieldLabel hint="Pick up to two. Your reminders and messages are written around them.">Your why</FieldLabel>
+            <View style={styles.row}>
+              {FEELING_GOALS.map((g) => {
+                const on = draft.feeling_goals.includes(g.value);
+                return (
+                  <Chip
+                    key={g.value}
+                    label={g.label}
+                    selected={on}
+                    onPress={() =>
+                      set({
+                        feeling_goals: on
+                          ? draft.feeling_goals.filter((x) => x !== g.value)
+                          : [...draft.feeling_goals, g.value].slice(-2),
+                      })
+                    }
+                  />
+                );
+              })}
+            </View>
           </Card>
           <Card>
             <AppText variant="heading">About you</AppText>

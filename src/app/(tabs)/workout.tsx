@@ -22,10 +22,12 @@ import {
   weekOf,
 } from '@/lib/plan';
 import { loadProfile, ProfileSummary } from '@/lib/profile';
+import type { StreakInfo } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
+import { StreakCard } from '@/components/StreakCard';
 import { useSession } from '@/workout/session';
 import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
@@ -42,14 +44,16 @@ export default function WorkoutTab() {
   const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState<'plan' | 'single' | 'custom'>('plan');
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
   const { session: active } = useSession();
   const { start, starting, error: startError } = useStartWorkout();
 
   const load = useCallback(async () => {
     try {
       await supabase.rpc('resequence_missed');
-      const [o, p] = await Promise.all([loadPlanOverview(), loadProfile()]);
+      const [o, p, st] = await Promise.all([loadPlanOverview(), loadProfile(), supabase.rpc('my_streak')]);
       setError(null);
+      setStreak((st.data as StreakInfo | null) ?? null);
       setOverview(o);
       setProfile(p);
       setExercises(o?.next ? { [o.next.id]: o.nextExercises } : {});
@@ -183,6 +187,7 @@ export default function WorkoutTab() {
       {mode === 'custom' ? <CustomPanel /> : null}
       {mode === 'plan' ? (
       <>
+      {streak && overview ? <StreakCard streak={streak} /> : null}
 
       {/* Week strip */}
       <View style={[styles.week, shadow]}>
