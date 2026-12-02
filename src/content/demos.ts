@@ -115,8 +115,8 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
 // The days/minutes screen has no photo (the walking photo was dropped).
 export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'equipment' | 'safety' | 'building' | 'ready';
 
-// v4: onboarding shows four different women (no one more than twice); bump to refresh phone caches.
-const OB_VERSION = 4;
+// v5: four different women (no one more than twice), each on different gym equipment; bump to refresh phone caches.
+const OB_VERSION = 5;
 
 export function onboardingPhoto(scene: string): string | null {
   const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'equipment', 'safety', 'building', 'ready'];
