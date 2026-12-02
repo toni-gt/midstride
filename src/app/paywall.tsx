@@ -263,15 +263,18 @@ export default function Paywall() {
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={[styles.footer, shadow]}>
+        <View style={styles.commit}>
+          <MaterialCommunityIcons name="shield-check-outline" size={18} color={colors.success} />
+          <AppText variant="small" color={colors.ink} style={{ fontWeight: '700' }}>
+            No commitment, cancel anytime
+          </AppText>
+        </View>
         <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} chevron caps />
-        {option && trialDays ? (
-          <AppText variant="small" color={colors.ink} style={{ textAlign: 'center', fontWeight: '600' }}>
-            No charge today
+        {option ? (
+          <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+            {trialDays ? `No charge today, then ${thenText}` : `Billed ${thenText}`}
           </AppText>
         ) : null}
-        <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
-          No commitment, cancel anytime.
-        </AppText>
       </SafeAreaView>
 
       <Modal visible={!!testSheet} transparent animationType="slide" onRequestClose={() => closeTest(false)}>
@@ -341,6 +344,7 @@ const styles = StyleSheet.create({
   stepDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
   stepLine: { width: 2, flex: 1, minHeight: 14, backgroundColor: colors.border, marginVertical: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  commit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   footer: {
     backgroundColor: colors.blush,
     paddingHorizontal: space.lg,
