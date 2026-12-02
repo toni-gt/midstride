@@ -13,8 +13,9 @@ export default function Welcome() {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // Photo fills the top of the screen; shorter on small phones so the buttons never scroll away.
-  const heroHeight = Math.round(Math.min(Math.max(height * (height < 780 ? 0.48 : 0.56), 300), 560));
+  // Photo fills the top ~60% of the screen so the women show at least to the thighs.
+  // The buttons are pinned at the bottom, so they never scroll away.
+  const heroHeight = Math.round(Math.min(Math.max(height * (height < 780 ? 0.6 : 0.62), 320), 600));
 
   return (
     <View style={styles.screen}>
@@ -31,7 +32,7 @@ export default function Welcome() {
           />
           <LinearGradient
             colors={['rgba(255,244,241,0)', colors.blush]}
-            locations={[0.55, 1]}
+            locations={[0.8, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
