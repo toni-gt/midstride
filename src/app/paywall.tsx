@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppText, Button, Card, shadow } from '@/components/ui';
+import { AppText, Button, Card, shadow, withBrand } from '@/components/ui';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL, yearlySavingPct } from '@/lib/billing';
 import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 // Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
 // Saving her plan to an email is offered right after, and stays optional.
@@ -129,8 +129,13 @@ export default function Paywall() {
               Made for plus-size women
             </AppText>
           </View>
-          <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center' }}>
-            {yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+'}
+          <AppText
+            variant="display"
+            accessibilityRole="header"
+            accessibilityLabel={yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+'}
+            style={{ textAlign: 'center' }}
+          >
+            {withBrand(yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+', type.display.fontSize)}
           </AppText>
           <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.lg }}>
             {yearlyTrial ? `Your 90-day plan is ready. ${yearlyTrial} days free with the yearly plan.` : 'Your 90-day plan is ready.'}
@@ -148,8 +153,8 @@ export default function Paywall() {
               </View>
               <View style={styles.tCell}>
                 <View style={styles.plusPill}>
-                  <AppText style={styles.plusPillText} color={colors.white}>
-                    Allbody+
+                  <AppText style={styles.plusPillText} color={colors.white} accessibilityLabel="Allbody+">
+                    ALLBODY+
                   </AppText>
                 </View>
               </View>
@@ -342,7 +347,7 @@ const styles = StyleSheet.create({
   tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.blush },
   tCell: { width: 76, alignItems: 'center', justifyContent: 'center' },
   plusPill: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  plusPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.3 },
+  plusPillText: { fontSize: 10, lineHeight: 16, fontWeight: '800', letterSpacing: 0.6 },
   hearts: { alignItems: 'center', gap: 4, marginBottom: space.sm },
   plan: {
     flexDirection: 'row',

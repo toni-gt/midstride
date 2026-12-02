@@ -60,6 +60,21 @@ export function AppText({
   return <Text {...rest} style={[type[variant], { color }, style]} />;
 }
 
+/**
+ * The name "Allbody+" in small capitals, for use inside a line of text: capitals at 80% of the
+ * surrounding size, so they sit at about the height of lowercase letters. `size` is the
+ * surrounding text's font size. Screen readers still hear "Allbody+".
+ */
+export function Brand({ size }: { size: number }) {
+  return <Text style={{ fontSize: Math.round(size * 0.8), letterSpacing: size * 0.04 }}>ALLBODY+</Text>;
+}
+
+/** Text with every "Allbody+" shown in small capitals (see Brand). */
+export function withBrand(text: string, size: number) {
+  const parts = text.split('Allbody+');
+  return parts.flatMap((part, i) => (i === 0 ? [part] : [<Brand key={i} size={size} />, part]));
+}
+
 // ---------- Buttons ----------
 
 export function Button({
@@ -118,7 +133,7 @@ export function Button({
             color={fg}
             style={[{ textAlign: 'center' }, caps && { textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '800' }]}
           >
-            {label}
+            {withBrand(label, type.bodyStrong.fontSize)}
           </AppText>
           {chevron ? <Ionicons name="chevron-forward" size={20} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
         </View>
