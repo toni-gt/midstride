@@ -45,8 +45,9 @@ export interface PlanOption {
 }
 
 const TEST_PRICES = {
-  CA: { yearly: 'CA$99', monthly: 'CA$14.99', perMonth: 'CA$8.25', yearlyAmount: 99, monthlyAmount: 14.99 },
-  US: { yearly: 'US$79', monthly: 'US$11.99', perMonth: 'US$6.58', yearlyAmount: 79, monthlyAmount: 11.99 },
+  // $19.99 a month; yearly is 40% off twelve months of that ($239.88 → $143.99, about $12 a month).
+  CA: { yearly: 'CA$143.99', monthly: 'CA$19.99', perMonth: 'CA$12.00', yearlyAmount: 143.99, monthlyAmount: 19.99 },
+  US: { yearly: 'US$143.99', monthly: 'US$19.99', perMonth: 'US$12.00', yearlyAmount: 143.99, monthlyAmount: 19.99 },
 };
 
 let configuredFor: string | null = null;
@@ -130,6 +131,6 @@ export function yearlySavingPct(options: PlanOption[]): number | null {
   const y = options.find((o) => o.period === 'yearly')?.amount;
   const m = options.find((o) => o.period === 'monthly')?.amount;
   if (!y || !m) return null;
-  const pct = Math.floor((1 - y / (m * 12)) * 100);
+  const pct = Math.round((1 - y / (m * 12)) * 100); // 143.99 vs 12 × 19.99 = 39.97% → 40%
   return pct >= 5 ? pct : null;
 }
