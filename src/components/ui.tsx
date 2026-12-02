@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
@@ -69,6 +70,8 @@ export function Button({
   loading,
   accessibilityHint,
   style,
+  chevron,
+  caps,
 }: {
   label: string;
   onPress: () => void;
@@ -77,7 +80,12 @@ export function Button({
   loading?: boolean;
   accessibilityHint?: string;
   style?: ViewStyle;
+  /** A right-pointing chevron after the label, for "go on" calls to action. */
+  chevron?: boolean;
+  /** Shows the label in capitals (screen readers still read the normal words). */
+  caps?: boolean;
 }) {
+  const fg = disabled ? colors.inkSoft : variant === 'primary' ? colors.white : colors.salmonDeep;
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -104,13 +112,16 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? colors.white : colors.salmonDeep} />
       ) : (
-        <AppText
-          variant="bodyStrong"
-          color={disabled ? colors.inkSoft : variant === 'primary' ? colors.white : colors.salmonDeep}
-          style={{ textAlign: 'center' }}
-        >
-          {label}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs }}>
+          <AppText
+            variant="bodyStrong"
+            color={fg}
+            style={[{ textAlign: 'center' }, caps && { textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '800' }]}
+          >
+            {label}
+          </AppText>
+          {chevron ? <Ionicons name="chevron-forward" size={20} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+        </View>
       )}
     </Pressable>
   );

@@ -118,7 +118,7 @@ export default function Paywall() {
   };
 
   const saving = options ? yearlySavingPct(options) : null;
-  const ctaLabel = trialDays ? `Start my free ${trialDays} days` : 'Subscribe';
+  const ctaLabel = trialDays ? 'Start for free today' : 'Join Allbody+ today';
 
   return (
     <View style={styles.screen}>
@@ -263,7 +263,7 @@ export default function Paywall() {
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={[styles.footer, shadow]}>
-        <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} />
+        <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} chevron caps />
         {option && trialDays ? (
           <AppText variant="small" color={colors.ink} style={{ textAlign: 'center', fontWeight: '600' }}>
             No charge today
