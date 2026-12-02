@@ -2,12 +2,9 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Card, shadow } from '@/components/ui';
-import { onboardingPhoto } from '@/content/demos';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL, yearlySavingPct } from '@/lib/billing';
@@ -24,9 +21,6 @@ export default function Paywall() {
   const { session } = useAuth();
   const guest = !!session?.user.is_anonymous;
   const access = useAccess();
-  const { height } = useWindowDimensions();
-  const heroHeight = Math.round(Math.min(Math.max(height * 0.3, 200), 320));
-  const heroPhoto = onboardingPhoto('ready');
   const [options, setOptions] = useState<PlanOption[] | null>(null);
   const [period, setPeriod] = useState<'yearly' | 'monthly'>('yearly');
   const [busy, setBusy] = useState(false);
@@ -122,21 +116,8 @@ export default function Paywall() {
   const ctaLabel = trialDays ? 'Start for free today' : 'Join Allbody+ today';
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: space.lg }}>
-        <View style={[styles.hero, { height: heroHeight }]}>
-          <Image
-            source={heroPhoto ? { uri: heroPhoto } : undefined}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            contentPosition="top"
-            transition={200}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
-          <LinearGradient colors={['rgba(255,244,241,0)', colors.blush]} locations={[0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        </View>
-
         <View style={styles.body}>
           <View style={styles.hearts} accessible accessibilityLabel="Made for plus-size women">
             <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -336,7 +317,7 @@ export default function Paywall() {
           <Button label="Cancel" variant="quiet" onPress={() => closeTest(false)} />
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -354,8 +335,7 @@ const COMPARE: { label: string; free: boolean }[] = [
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
-  hero: { width: '100%', maxWidth: 560, alignSelf: 'center', overflow: 'hidden', backgroundColor: colors.pinkSoft },
-  body: { paddingHorizontal: space.lg, marginTop: -space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  body: { paddingHorizontal: space.lg, paddingTop: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   table: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, marginBottom: space.xl, overflow: 'hidden' },
   // The Allbody+ column's tint runs the full height of the table, behind the rows.
   plusColumn: { position: 'absolute', top: 0, bottom: 0, right: space.md, width: 76, backgroundColor: colors.pinkSoft },
