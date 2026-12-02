@@ -1,8 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
+import { restPhoto } from '@/content/demos';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Button, Card, Chip, shadow, Stat } from '@/components/ui';
 import { MUSCLE_LABEL } from '@/lib/library';
@@ -327,23 +330,48 @@ export default function WorkoutTab() {
           ) : null}
         </>
       ) : (
-        <Card style={{ alignItems: 'center' }}>
-          <Ionicons name="moon-outline" size={36} color={colors.salmon} />
-          <AppText variant="heading" style={{ marginTop: space.sm }}>
+        <View style={styles.rest}>
+          <View style={styles.restPhoto}>
+            <Image
+              source={{ uri: restPhoto() }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              contentPosition="top"
+              transition={200}
+              accessibilityIgnoresInvertColors
+              accessible={false}
+            />
+            <LinearGradient colors={['transparent', 'rgba(255,244,241,0.95)']} style={styles.restFade} pointerEvents="none" />
+          </View>
+          <AppText style={styles.restTitle} accessibilityRole="header">
             Rest day
           </AppText>
-          <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs }}>
-            Rest is when muscle rebuilds. A walk or a stretch is a lovely bonus.
+          <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs, maxWidth: 340 }}>
+            Rest is when muscle rebuilds. Take 5 to 10 minutes to breathe, stretch gently or go for an easy walk.
           </AppText>
+          <View style={styles.restIdeas}>
+            {[
+              { icon: 'leaf-outline' as const, label: 'Stretch' },
+              { icon: 'walk-outline' as const, label: 'Easy walk' },
+              { icon: 'water-outline' as const, label: 'Hydrate' },
+            ].map((t) => (
+              <View key={t.label} style={styles.restIdea}>
+                <Ionicons name={t.icon} size={18} color={colors.salmonDeep} />
+                <AppText variant="small" style={{ fontWeight: '600' }}>
+                  {t.label}
+                </AppText>
+              </View>
+            ))}
+          </View>
           {overview.next ? (
             <Button
-              label={overview.next.scheduled_on === todayIso ? 'Back to today’s session' : `Go to next session · ${formatDay(overview.next.scheduled_on)}`}
+              label={overview.next.scheduled_on === todayIso ? 'Back to today’s session' : `Next session · ${formatDay(overview.next.scheduled_on)}`}
               variant="secondary"
               onPress={() => pickDay(overview.next!.scheduled_on)}
-              style={{ marginTop: space.md, alignSelf: 'stretch' }}
+              style={{ marginTop: space.lg, alignSelf: 'stretch' }}
             />
           ) : null}
-        </Card>
+        </View>
       )}
       </>
       ) : null}
@@ -352,6 +380,12 @@ export default function WorkoutTab() {
 }
 
 const styles = StyleSheet.create({
+  rest: { alignItems: 'center', marginTop: space.sm },
+  restPhoto: { width: '100%', aspectRatio: 1, maxHeight: 340, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.pinkSoft },
+  restFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 90 },
+  restTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontStyle: 'italic', color: colors.salmonDeep, marginTop: -space.lg },
+  restIdeas: { flexDirection: 'row', gap: space.sm, marginTop: space.md, flexWrap: 'wrap', justifyContent: 'center' },
+  restIdea: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
   roundBtn: {
     width: 48,
     height: 48,

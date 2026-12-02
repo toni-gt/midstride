@@ -120,3 +120,8 @@ export function onboardingPhoto(scene: string): string | null {
   if (!known.includes(scene as OnboardingScene)) return null;
   return `${BASE}/ob-${scene}/photo.jpg?v=${DEMO_VERSION}`;
 }
+
+/** Photo of the model meditating, shown on rest days. */
+export function restPhoto(): string {
+  return `${BASE}/ob-rest/photo.jpg?v=${DEMO_VERSION}`;
+}
