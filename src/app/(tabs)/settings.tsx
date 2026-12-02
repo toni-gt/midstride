@@ -268,7 +268,7 @@ export default function SettingsTab() {
           <Button
             label="Manage subscription"
             variant="quiet"
-            onPress={() => Linking.openURL(Platform.OS === 'android' ? 'https://play.google.com/store/account/subscriptions' : 'https://apps.apple.com/account/subscriptions')}
+            onPress={() => Linking.openURL(Platform.OS === 'android' ? 'https://play.google.com/store/account/subscriptions?package=com.allbody.app' : 'https://apps.apple.com/account/subscriptions')}
           />
           <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
           {!guest ? <Button label="Sign out" variant="quiet" onPress={signOut} /> : null}

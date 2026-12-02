@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL } from '@/lib/billing';
@@ -10,6 +10,9 @@ import { colors, radius, space } from '@/theme';
 
 // Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
 // Saving her plan to an email is offered right after, and stays optional.
+const STORE_ACCOUNT = Platform.OS === 'ios' ? 'Apple ID' : Platform.OS === 'android' ? 'Google Play' : 'app store';
+const STORE_NAME = Platform.OS === 'ios' ? 'App Store' : Platform.OS === 'android' ? 'Google Play' : 'app store';
+
 export default function Paywall() {
   const router = useRouter();
   const { session } = useAuth();
@@ -68,14 +71,14 @@ export default function Paywall() {
     setError(null);
     setNote(null);
     if (BILLING_TEST_MODE) {
-      setNote('Restoring purchases works in the App Store version of the app.');
+      setNote(`Restoring purchases works in the ${STORE_NAME} version of the app.`);
       return;
     }
     try {
       if (await restore()) {
         storeSet(PLAN_CHOICE_KEY, JSON.stringify({ choice: 'restored', at: new Date().toISOString() }));
         next();
-      } else setNote('We couldn’t find a subscription on this Apple ID.');
+      } else setNote(`We couldn’t find a subscription on this ${Platform.OS === 'android' ? 'Google account' : 'Apple ID'}.`);
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not restore');
     }
@@ -89,7 +92,7 @@ export default function Paywall() {
           {option ? (
             <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs }}>
               {trialDays ? `Free for ${trialDays} days, then ${thenText}. ` : `${thenText}. `}
-              Renews automatically until cancelled. Cancel anytime in your Apple ID settings at least 24 hours before the trial ends.
+              Renews automatically until cancelled. Cancel anytime in your {STORE_ACCOUNT} settings at least 24 hours before the trial ends.
             </AppText>
           ) : null}
         </>
@@ -177,7 +180,7 @@ export default function Paywall() {
             {thenText}.
           </AppText>
           <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>
-            In the App Store version, Apple’s payment sheet appears here and asks for Face ID. Expo Go can’t make real purchases.
+            In the {STORE_NAME} version, the store’s own payment sheet appears here. Test builds can’t make real purchases.
           </AppText>
           <Button label="Confirm test purchase" onPress={() => closeTest(true)} />
           <Button label="Cancel" variant="quiet" onPress={() => closeTest(false)} />
