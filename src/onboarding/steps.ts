@@ -1,6 +1,7 @@
 // Onboarding questions. Each answer maps onto columns in `profiles` and `gym_profiles`.
 // Order matters: this is the order she sees them.
 import { FEELING_GOALS } from '@/lib/feelings';
+import { minutesLabel, SESSION_MINUTES } from '@/lib/time';
 
 export type AnswerKey = 'goal' | 'feel' | 'experience' | 'joints' | 'days' | 'minutes' | 'equipment' | 'safety';
 
@@ -16,7 +17,8 @@ export interface Section {
   key: AnswerKey;
   label: string;
   options: Option[];
-  unit: string; // shown beside the chosen value on the wheel
+  unit?: string; // shown beside the chosen value on the wheel
+  format?: (v: string) => string; // how each value reads on the wheel ("1 hr 30")
   defaultValue: string; // where the wheel starts; counts as her answer if she doesn't scroll
 }
 
@@ -96,26 +98,21 @@ export const STEPS: Step[] = [
       },
       {
         key: 'minutes',
-        label: 'Minutes each time',
-        unit: 'min',
+        label: 'Time each session',
         defaultValue: '30',
-        options: ['10', '20', '30', '45', '60'].map((m) => ({ value: m, label: m, description: `${m} minutes` })),
+        format: (v) => minutesLabel(Number(v)),
+        options: SESSION_MINUTES.map(String).map((m) => ({ value: m, label: m, description: minutesLabel(Number(m)) })),
       },
     ],
   },
   {
     key: 'equipment',
-    title: 'What equipment do you have?',
-    subtitle: 'Choose all that apply. A chair and a wall are always included.',
-    multi: true,
+    title: 'Where will you train?',
+    subtitle: 'You can fine-tune your equipment in Settings anytime.',
     options: [
-      { value: 'dumbbells', label: 'Dumbbells' },
-      { value: 'bands', label: 'Resistance bands' },
-      { value: 'kettlebell', label: 'Kettlebell' },
-      { value: 'bench', label: 'Bench or sturdy step' },
-      { value: 'machine', label: 'Gym machines' },
-      { value: 'cable', label: 'Cable machine' },
-      { value: 'none', label: 'None, just my body', exclusive: true },
+      { value: 'gym', label: 'Commercial gym', description: 'Machines, cables and free weights' },
+      { value: 'home', label: 'Home gym', description: 'Dumbbells and resistance bands' },
+      { value: 'both', label: 'Both', description: 'Gym days and home days. Any exercise can be swapped in one tap' },
     ],
   },
   {

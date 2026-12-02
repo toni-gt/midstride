@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { OnboardingPhoto } from '@/components/OnboardingPhoto';
+import { OnboardingBackdrop, useBackdropSpace } from '@/components/OnboardingPhoto';
 import { AppText, Button, OptionCard, ProgressBar, Screen } from '@/components/ui';
 import { WheelPicker } from '@/components/WheelPicker';
 import { countedSteps, isAnswered, visibleSteps } from '@/onboarding/steps';
@@ -11,6 +11,7 @@ export default function OnboardingStep() {
   const router = useRouter();
   const { step: stepParam = '0' } = useLocalSearchParams<{ step: string }>();
   const { answers, setAnswer, ready } = useOnboarding();
+  const photoSpace = useBackdropSpace();
 
   const steps = visibleSteps(answers);
   const index = Math.max(0, Math.min(Number(stepParam) || 0, steps.length - 1));
@@ -58,6 +59,7 @@ export default function OnboardingStep() {
 
   return (
     <Screen
+      background={<OnboardingBackdrop scene={step.key} />}
       footer={
         <>
           <Button label="Continue" onPress={goNext} disabled={!isAnswered(step, answers)} />
@@ -70,7 +72,7 @@ export default function OnboardingStep() {
           label="Back"
           variant="quiet"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
-          style={{ paddingHorizontal: space.md }}
+          style={{ paddingHorizontal: space.md, minHeight: 40, backgroundColor: 'rgba(255,255,255,0.88)' }}
         />
         <View style={{ flex: 1 }}>
           <ProgressBar value={(index + 1) / total} />
@@ -80,7 +82,7 @@ export default function OnboardingStep() {
         </AppText>
       </View>
 
-      <OnboardingPhoto scene={step.key} />
+      <View style={{ height: photoSpace }} />
 
       <AppText variant="title" accessibilityRole="header">
         {step.title}
@@ -105,6 +107,7 @@ export default function OnboardingStep() {
                   values={sec.options.map((o) => o.value)}
                   value={current}
                   unit={sec.unit}
+                  format={sec.format}
                   onChange={(v) => setAnswer(sec.key, v)}
                 />
               </View>

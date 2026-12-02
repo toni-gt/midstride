@@ -15,6 +15,7 @@ import { healthConnected } from '@/lib/healthSync';
 import { usePrefs } from '@/lib/prefs';
 import { openMembership } from '@/lib/membership';
 import { loadReminderPrefs, MOTIVATION_HOUR, timeLabel } from '@/lib/reminders';
+import { minutesLabel } from '@/lib/time';
 import { PENDING_EMAIL_KEY, storeGet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
@@ -107,7 +108,7 @@ export default function SettingsTab() {
               icon="calendar-heart"
               tint="rose"
               label="My plan"
-              value={`${saved.days_per_week} days · ${saved.minutes_pref} min`}
+              value={`${saved.days_per_week} days · ${minutesLabel(saved.minutes_pref)}`}
               onPress={() => router.push('/prefs/plan')}
             />
             <SettingsRow icon="dumbbell" tint="lilac" label="Equipment" value={equipment} onPress={() => router.push('/prefs/plan')} />

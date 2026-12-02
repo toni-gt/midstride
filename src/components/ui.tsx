@@ -21,10 +21,13 @@ export function Screen({
   children,
   footer,
   scroll = true,
+  background,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
+  /** Drawn behind the whole screen, including under the status bar (e.g. a photo). */
+  background?: ReactNode;
 }) {
   const body = scroll ? (
     <ScrollView
@@ -37,13 +40,20 @@ export function Screen({
   ) : (
     <View style={styles.scrollContent}>{children}</View>
   );
-  return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+  const inner = (
+    <SafeAreaView style={background ? { flex: 1 } : styles.screen} edges={['top', 'bottom']}>
       <View style={styles.frame}>
         {body}
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </View>
     </SafeAreaView>
+  );
+  if (!background) return inner;
+  return (
+    <View style={styles.screen}>
+      {background}
+      {inner}
+    </View>
   );
 }
 

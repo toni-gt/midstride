@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner } from '@/components/art';
 import { AppText } from '@/components/ui';
 import { formatDay, loadPlanOverview, phaseList, PlanOverview, SPLIT_LABEL } from '@/lib/plan';
+import { minutesLabel } from '@/lib/time';
 import { colors, radius, space } from '@/theme';
 
 // The whole plan, told as phases, with each week's sessions as day chips.
@@ -42,7 +43,7 @@ export default function PlanOverviewScreen() {
                 {o.plan.weeks} weeks · {o.plan.days_per_week} days a week
               </AppText>
               <AppText color={colors.ink}>
-                {SPLIT_LABEL[o.plan.split]} · about {o.plan.minutes} min
+                {SPLIT_LABEL[o.plan.split]} · about {minutesLabel(o.plan.minutes)}
               </AppText>
             </ArtBanner>
 

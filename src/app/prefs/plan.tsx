@@ -5,6 +5,7 @@ import { AppText, Button, Card, Chip } from '@/components/ui';
 import { WheelPicker } from '@/components/WheelPicker';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { EQUIPMENT, MINUTES, usePrefs } from '@/lib/prefs';
+import { minutesLabel } from '@/lib/time';
 import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
 
@@ -58,7 +59,7 @@ export default function PlanPrefs() {
               </View>
               <View style={{ flex: 1 }}>
                 <FieldLabel>Minutes each time</FieldLabel>
-                <WheelPicker label="Minutes each time" values={MINUTES} value={draft.minutes_pref} unit="min" onChange={(m) => set({ minutes_pref: m })} />
+                <WheelPicker label="Minutes each time" values={MINUTES} value={draft.minutes_pref} format={minutesLabel} onChange={(m) => set({ minutes_pref: m })} />
               </View>
             </View>
           </Card>

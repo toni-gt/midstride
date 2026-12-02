@@ -28,7 +28,7 @@ export const SCHEDULES = [
   { v: 'nights', label: 'Mostly nights' },
   { v: 'on_call', label: 'On call' },
 ];
-export const MINUTES = [10, 20, 30, 45, 60];
+export { SESSION_MINUTES as MINUTES } from './time';
 export const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
 
 const PLAN_KEYS: (keyof Prefs)[] = ['days_per_week', 'minutes_pref', 'equipment'];

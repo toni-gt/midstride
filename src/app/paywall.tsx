@@ -6,6 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Card, shadow, withBrand } from '@/components/ui';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
+import { loadPlanOverview, type PlanOverview } from '@/lib/plan';
+import { loadProfile, type ProfileSummary } from '@/lib/profile';
+import { minutesLabel } from '@/lib/time';
 import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, yearlySavingPct } from '@/lib/billing';
 import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
 import { colors, radius, space, type } from '@/theme';
@@ -119,9 +122,9 @@ export default function Paywall() {
       <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: space.lg }}>
         <View style={styles.body}>
           <View style={styles.hearts} accessible accessibilityLabel="Made for plus-size women">
-            <View style={{ flexDirection: 'row', gap: 4 }}>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
               {[0, 1, 2, 3, 4].map((i) => (
-                <MaterialCommunityIcons key={i} name="heart" size={22} color={colors.salmonDeep} />
+                <MaterialCommunityIcons key={i} name="heart" size={18} color={colors.salmonDeep} />
               ))}
             </View>
             <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '600' }}>
@@ -132,13 +135,12 @@ export default function Paywall() {
             variant="display"
             accessibilityRole="header"
             accessibilityLabel={yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+'}
-            style={{ textAlign: 'center' }}
+            style={{ textAlign: 'center', marginBottom: space.md }}
           >
             {withBrand(yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+', type.display.fontSize)}
           </AppText>
-          <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.lg }}>
-            {yearlyTrial ? `Your 90-day plan is ready. ${yearlyTrial} days free with the yearly plan.` : 'Your 90-day plan is ready.'}
-          </AppText>
+
+          <PlanReady />
 
           {/* What she gets free (her plan, to look at) against everything Allbody+ unlocks */}
           <View style={styles.table}>
@@ -183,7 +185,7 @@ export default function Paywall() {
           </View>
 
           {!options && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginVertical: space.lg }} /> : null}
-          <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.lg, marginBottom: space.xl }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.md, marginBottom: space.xl }}>
             {(options ?? []).map((o) => {
               const on = o.period === period;
               const yearly = o.period === 'yearly';
@@ -333,18 +335,60 @@ const COMPARE: { label: string; free: boolean }[] = [
   { label: 'Start and log workouts', free: false },
   { label: 'Weights that adjust after every workout', free: false },
   { label: 'Joint-friendly swaps, no floor work', free: false },
-  { label: 'Lighter sessions on low-energy days', free: false },
   { label: 'Progress, records and photos', free: false },
-  { label: 'Reminders and Apple Health / Health Connect', free: false },
 ];
+
+/** "Your plan is ready": the plan she just built, in one card, with a link to see all of it. */
+function PlanReady() {
+  const router = useRouter();
+  const [overview, setOverview] = useState<PlanOverview | null>(null);
+  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  useEffect(() => {
+    Promise.all([loadPlanOverview(), loadProfile()])
+      .then(([o, p]) => {
+        setOverview(o);
+        setProfile(p);
+      })
+      .catch(() => {});
+  }, []);
+  if (!overview) return null;
+  const { plan, workouts } = overview;
+  const name = profile?.display_name ? `${profile.display_name}, your` : 'Your';
+  const length = plan.weeks === 13 ? '90-day' : `${plan.weeks}-week`;
+  return (
+    <View style={styles.ready}>
+      <View style={styles.readyHead}>
+        <MaterialCommunityIcons name="check-decagram" size={20} color={colors.salmonDeep} />
+        <AppText variant="bodyStrong" style={{ flex: 1 }}>
+          {name} {length} plan is ready
+        </AppText>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/plan-overview')} hitSlop={10}>
+          <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700' }}>
+            See plan
+          </AppText>
+        </Pressable>
+      </View>
+      <AppText variant="small" color={colors.inkSoft}>
+        {plan.days_per_week} days a week · {minutesLabel(plan.minutes)} each · {workouts.length} sessions
+      </AppText>
+      {profile?.screening_flagged ? (
+        <AppText variant="small" color={colors.warning} style={{ marginTop: 4, fontWeight: '600' }}>
+          You mentioned a health concern: please check with your doctor before training hard.
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
-  body: { paddingHorizontal: space.lg, paddingTop: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  table: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, marginBottom: space.xl, overflow: 'hidden' },
+  body: { paddingHorizontal: space.lg, paddingTop: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  table: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, marginBottom: space.md, overflow: 'hidden' },
   // The Allbody+ column's tint runs the full height of the table, behind the rows.
   plusColumn: { position: 'absolute', top: 0, bottom: 0, right: space.md, width: 76, backgroundColor: colors.pinkSoft },
-  tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.blush },
+  ready: { backgroundColor: colors.pinkSoft, borderRadius: radius.xl, padding: space.md, marginBottom: space.md },
+  readyHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 2 },
+  tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 42, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.blush },
   tCell: { width: 76, alignItems: 'center', justifyContent: 'center' },
   plusPill: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   plusPillText: { fontSize: 10, lineHeight: 16, fontWeight: '800', letterSpacing: 0.6 },

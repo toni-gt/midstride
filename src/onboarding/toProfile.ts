@@ -8,7 +8,7 @@ export function answersToProfile(a: Answers, displayName: string) {
   const picked = list(a.joints).filter((j) => j !== 'none');
   const joints = picked.filter((j) => j !== 'floor');
   const limits = picked.includes('floor') ? [...joints, 'no_floor'] : joints;
-  const equipment = list(a.equipment).filter((e) => e !== 'none');
+  const equipment = equipmentFor(a.equipment);
   const safety = list(a.safety).filter((s) => s !== 'none');
   const days = Number(a.days ?? 3);
   const country = deviceCountry();
@@ -29,8 +29,20 @@ export function answersToProfile(a: Answers, displayName: string) {
     feeling_goals: list(a.feel).slice(0, 2),
   };
 
-  const gymName = equipment.includes('machine') || equipment.includes('cable') ? 'My gym' : 'Home';
+  const gymName = a.equipment === 'home' ? 'Home' : 'My gym';
   return { profile, gym: { name: gymName, equipment } };
+}
+
+const GYM = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
+const HOME = ['dumbbells', 'bands'];
+
+/** Where she trains → the equipment her plan can use (a chair and a wall are always assumed). */
+export function equipmentFor(where: string | string[] | undefined): string[] {
+  const w = Array.isArray(where) ? where[0] : where;
+  if (w === 'home') return HOME;
+  if (w === 'gym' || w === 'both') return GYM;
+  // Answers saved by an older version of onboarding were a list of equipment.
+  return list(where).filter((e) => e !== 'none');
 }
 
 const CANADIAN_TZ = /^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Swift_Current|Halifax|Moncton|Glace_Bay|Goose_Bay|St_Johns|Whitehorse|Dawson|Dawson_Creek|Yellowknife|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Atikokan|Creston|Fort_Nelson|Blanc-Sablon)$/;

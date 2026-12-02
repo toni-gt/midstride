@@ -1,7 +1,7 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { OnboardingPhoto } from '@/components/OnboardingPhoto';
+import { OnboardingBackdrop } from '@/components/OnboardingPhoto';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -64,7 +64,7 @@ export default function Building() {
       if (planErr) throw planErr;
 
       setStage(3);
-      router.replace('/your-plan');
+      router.replace('/paywall');
     } catch (e) {
       const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
       setError(message);
@@ -83,9 +83,8 @@ export default function Building() {
   if (!hasAnswers) return <Redirect href="/onboarding/0" />;
 
   return (
-    <Screen footer={error ? <Button label="Try again" onPress={build} /> : undefined}>
-      <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
-        <OnboardingPhoto scene="building" />
+    <Screen background={<OnboardingBackdrop scene="building" />} footer={error ? <Button label="Try again" onPress={build} /> : undefined}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', gap: space.lg }}>
         <AppText variant="title" accessibilityRole="header" accessibilityLiveRegion="polite">
           {error ? 'We hit a snag' : 'Building your plan'}
         </AppText>
