@@ -1,7 +1,8 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { OnboardingPhoto } from '@/components/OnboardingPhoto';
-import { AppText, Button, Chip, OptionCard, ProgressBar, Screen } from '@/components/ui';
+import { AppText, Button, OptionCard, ProgressBar, Screen } from '@/components/ui';
+import { WheelPicker } from '@/components/WheelPicker';
 import { countedSteps, isAnswered, visibleSteps } from '@/onboarding/steps';
 import { useOnboarding } from '@/onboarding/store';
 import { colors, space } from '@/theme';
@@ -40,6 +41,8 @@ export default function OnboardingStep() {
   };
 
   const goNext = () => {
+    // A wheel she didn't touch still shows a value: save it as her answer.
+    for (const sec of step.sections ?? []) if (!answers[sec.key]) setAnswer(sec.key, sec.defaultValue);
     const nextSteps = visibleSteps(answers);
     const nextIndex = nextSteps.findIndex((s) => s.key === step.key) + 1;
     // Last question: build the plan straight away (a guest account is created if needed).
@@ -88,27 +91,24 @@ export default function OnboardingStep() {
       ) : null}
 
       {step.sections ? (
-        <View style={{ marginTop: space.lg, gap: space.lg }}>
-          {step.sections.map((sec) => (
-            <View key={sec.key} accessibilityRole="radiogroup" accessibilityLabel={sec.label}>
-              <AppText variant="heading" style={{ marginBottom: space.sm }}>
-                {sec.label}
-              </AppText>
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                {sec.options.map((o) => (
-                  <View key={o.value} style={{ flex: 1 }}>
-                    <Chip
-                      label={o.label}
-                      accessibilityLabel={o.description}
-                      selected={answers[sec.key] === o.value}
-                      onPress={() => setAnswer(sec.key, o.value)}
-                      big
-                    />
-                  </View>
-                ))}
+        <View style={{ marginTop: space.lg, flexDirection: 'row', gap: space.md }}>
+          {step.sections.map((sec) => {
+            const current = (answers[sec.key] as string | undefined) ?? sec.defaultValue;
+            return (
+              <View key={sec.key} style={{ flex: 1 }}>
+                <AppText variant="bodyStrong" style={{ textAlign: 'center', marginBottom: space.xs }}>
+                  {sec.label}
+                </AppText>
+                <WheelPicker
+                  label={sec.label}
+                  values={sec.options.map((o) => o.value)}
+                  value={current}
+                  unit={sec.unit}
+                  onChange={(v) => setAnswer(sec.key, v)}
+                />
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
 

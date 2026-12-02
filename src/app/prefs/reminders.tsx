@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
-import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { PrefsScreen } from '@/components/PrefsScreen';
 import { SettingsGroup, SettingsSwitch } from '@/components/SettingsRow';
-import { AppText, Button, Card, Chip } from '@/components/ui';
+import { AppText, Button, Card } from '@/components/ui';
+import { WheelPicker } from '@/components/WheelPicker';
 import { ensureNotificationPermission, loadReminderPrefs, MOTIVATION_HOUR, motivationFor, ReminderPrefs, saveReminderPrefs, syncReminders, timeLabel } from '@/lib/reminders';
 import { colors, radius, space } from '@/theme';
 
-const HOURS = Array.from({ length: 19 }, (_, i) => i + 5); // 5 AM to 11 PM
-const MINUTES = [0, 15, 30, 45];
+// 5:00 AM to 11:00 PM in 15-minute steps, as minutes after midnight.
+const TIMES = Array.from({ length: (23 - 5) * 4 + 1 }, (_, i) => 5 * 60 + i * 15);
 
-const hourLabel = (h: number) => timeLabel(h, 0).replace(/[:.]00/, '');
 
 export default function RemindersPrefs() {
   const [prefs, setPrefs] = useState<ReminderPrefs>(loadReminderPrefs);
   const [blocked, setBlocked] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const hourScroll = useRef<ScrollViewInstance>(null);
   const [tomorrowLine] = useState(() => {
     const d = new Date();
     return motivationFor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, MOTIVATION_HOUR, 0));
@@ -96,37 +95,13 @@ export default function RemindersPrefs() {
               </AppText>
             </View>
           </View>
-          <FieldLabel>Hour</FieldLabel>
-          <ScrollView ref={hourScroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hourRow} style={{ marginHorizontal: -space.lg }}>
-            <View style={{ width: space.lg - 6 }} />
-            {HOURS.map((h) => (
-              <View
-                key={h}
-                // Open with her chosen hour in view.
-                onLayout={h === prefs.hour ? (e) => hourScroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 80), animated: false }) : undefined}
-              >
-                <Chip label={hourLabel(h)} accessibilityLabel={timeLabel(h, prefs.minute)} selected={prefs.hour === h} onPress={() => apply({ ...prefs, hour: h })} />
-              </View>
-            ))}
-            <View style={{ width: space.lg - 6 }} />
-          </ScrollView>
-          <FieldLabel>Minutes</FieldLabel>
-          <View style={styles.row}>
-            {MINUTES.map((m) => (
-              <Pressable
-                key={m}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: prefs.minute === m }}
-                accessibilityLabel={timeLabel(prefs.hour, m)}
-                onPress={() => apply({ ...prefs, minute: m })}
-                style={[styles.minute, prefs.minute === m && styles.minuteOn]}
-              >
-                <AppText variant="bodyStrong" color={prefs.minute === m ? colors.white : colors.ink}>
-                  :{String(m).padStart(2, '0')}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+          <WheelPicker
+            label="Workout reminder time"
+            values={TIMES}
+            value={prefs.hour * 60 + prefs.minute}
+            format={(t) => timeLabel(Math.floor(t / 60), t % 60)}
+            onChange={(t) => apply({ ...prefs, hour: Math.floor(t / 60), minute: t % 60 })}
+          />
         </Card>
       ) : null}
 
@@ -149,10 +124,6 @@ export default function RemindersPrefs() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  hourRow: { flexDirection: 'row', gap: 6 },
   timeHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   timeBadge: { backgroundColor: colors.pinkSoft, borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
-  minute: { flex: 1, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  minuteOn: { backgroundColor: colors.ink, borderColor: colors.ink },
 });

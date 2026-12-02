@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
 import { AppText, Button, Card, Chip } from '@/components/ui';
+import { WheelPicker } from '@/components/WheelPicker';
 import { EQUIPMENT_LABEL } from '@/lib/library';
 import { EQUIPMENT, MINUTES, usePrefs } from '@/lib/prefs';
 import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
+
+const DAYS = [1, 2, 3, 4, 5, 6];
 
 export default function PlanPrefs() {
   const { draft, set, save, dirty, planChanged, error } = usePrefs();
@@ -48,17 +51,15 @@ export default function PlanPrefs() {
       {draft ? (
         <>
           <Card>
-            <FieldLabel>Days a week</FieldLabel>
-            <View style={styles.row}>
-              {[1, 2, 3, 4, 5, 6].map((d) => (
-                <Chip key={d} compact label={String(d)} accessibilityLabel={`${d} day${d === 1 ? '' : 's'} a week`} selected={draft.days_per_week === d} onPress={() => set({ days_per_week: d })} />
-              ))}
-            </View>
-            <FieldLabel>Minutes per session</FieldLabel>
-            <View style={styles.row}>
-              {MINUTES.map((m) => (
-                <Chip key={m} compact label={`${m}`} accessibilityLabel={`${m} minutes`} selected={draft.minutes_pref === m} onPress={() => set({ minutes_pref: m })} />
-              ))}
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <FieldLabel>Days a week</FieldLabel>
+                <WheelPicker label="Days a week" values={DAYS} value={draft.days_per_week} unit="days" onChange={(d) => set({ days_per_week: d })} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <FieldLabel>Minutes each time</FieldLabel>
+                <WheelPicker label="Minutes each time" values={MINUTES} value={draft.minutes_pref} unit="min" onChange={(m) => set({ minutes_pref: m })} />
+              </View>
             </View>
           </Card>
           <Card>

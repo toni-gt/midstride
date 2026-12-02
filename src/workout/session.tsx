@@ -94,6 +94,31 @@ export function weightStep(v: number, units: 'metric' | 'imperial') {
   return v < 10 ? 0.5 : v < 30 ? 1 : 2.5;
 }
 
+/** Every weight the wheel offers, in the same steps as weightStep, always including `current`. */
+export function weightValues(units: 'metric' | 'imperial', current: number): number[] {
+  const out: number[] = [];
+  const max = units === 'imperial' ? 600 : 300;
+  for (let v = 0; v <= max; v = Math.round((v + weightStep(v, units)) * 10) / 10) out.push(v);
+  if (!out.includes(current)) {
+    out.push(current);
+    out.sort((a, b) => a - b);
+  }
+  return out;
+}
+
+/** Reps 1 to 50, or seconds 5 to 300 in 5s, always including `current`. */
+export function repValues(measure: 'reps' | 'seconds', current: number): number[] {
+  const out =
+    measure === 'seconds'
+      ? Array.from({ length: 60 }, (_, i) => (i + 1) * 5)
+      : Array.from({ length: 50 }, (_, i) => i + 1);
+  if (!out.includes(current) && current > 0) {
+    out.push(current);
+    out.sort((a, b) => a - b);
+  }
+  return out;
+}
+
 export function unitLabel(units: 'metric' | 'imperial') {
   return units === 'imperial' ? 'lb' : 'kg';
 }

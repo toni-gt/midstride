@@ -7,13 +7,13 @@ import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
 import { demoFor } from '@/content/demos';
-import { Stepper } from '@/components/Stepper';
+import { WheelPicker } from '@/components/WheelPicker';
 import { AppText, Button, Chip, ProgressBar, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { MUSCLE_LABEL } from '@/lib/library';
 import { VERSION_LABEL } from '@/lib/plan';
 import { applySwap, deleteSet, discardWorkout, isWorkSet, logSet, SessionItem, swapOptions, SwapOption } from '@/workout/api';
-import { ActiveSession, toDisplay, toKg, unitLabel, useSession, weightStep } from '@/workout/session';
+import { ActiveSession, repValues, toDisplay, toKg, unitLabel, useSession, weightValues } from '@/workout/session';
 import { colors, radius, space } from '@/theme';
 
 // "How many more could you have done?" → reps in reserve (RIR), which drives progression.
@@ -341,17 +341,33 @@ export default function Player() {
           <View style={{ gap: space.md }}>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               {item.uses_load && work ? (
-                <Stepper label="Weight" value={weight} unit={unitLabel(units)} step={weightStep(weight, units)} max={units === 'imperial' ? 1100 : 500} onChange={(v) => setDraftField({ weight: v })} />
+                <View style={styles.wheelBox}>
+                  <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+                    Weight
+                  </AppText>
+                  <WheelPicker
+                    label="Weight"
+                    rows={3}
+                    values={weightValues(units, weight)}
+                    value={weight}
+                    unit={unitLabel(units)}
+                    onChange={(v) => setDraftField({ weight: v })}
+                  />
+                </View>
               ) : null}
-              <Stepper
-                label={item.measure === 'seconds' ? 'Seconds' : 'Reps'}
-                value={reps}
-                unit={item.measure === 'seconds' ? 'sec' : 'reps'}
-                step={item.measure === 'seconds' ? 5 : 1}
-                min={1}
-                max={600}
-                onChange={(v) => setDraftField({ reps: v })}
-              />
+              <View style={styles.wheelBox}>
+                <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+                  {item.measure === 'seconds' ? 'Seconds' : 'Reps'}
+                </AppText>
+                <WheelPicker
+                  label={item.measure === 'seconds' ? 'Seconds' : 'Reps'}
+                  rows={3}
+                  values={repValues(item.measure === 'seconds' ? 'seconds' : 'reps', reps)}
+                  value={reps}
+                  unit={item.measure === 'seconds' ? 'sec' : 'reps'}
+                  onChange={(v) => setDraftField({ reps: v })}
+                />
+              </View>
             </View>
             {item.measure === 'seconds' ? (
               hold && hold.forKey === draftKey ? (
@@ -561,6 +577,7 @@ function ToolButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ion
 }
 
 const styles = StyleSheet.create({
+  wheelBox: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingTop: space.sm, paddingHorizontal: space.sm },
   screen: { flex: 1, backgroundColor: colors.blush },
   header: {
     flexDirection: 'row',

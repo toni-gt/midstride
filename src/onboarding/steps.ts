@@ -10,11 +10,13 @@ export interface Option {
   exclusive?: boolean; // in multi-select, picking this clears the others (e.g. "None")
 }
 
-/** A row of chips inside a screen that asks two short things at once (days + minutes). */
+/** A scroll wheel inside a screen that asks two short things at once (days + minutes). */
 export interface Section {
   key: AnswerKey;
   label: string;
   options: Option[];
+  unit: string; // shown beside the chosen value on the wheel
+  defaultValue: string; // where the wheel starts; counts as her answer if she doesn't scroll
 }
 
 export interface Step {
@@ -77,11 +79,15 @@ export const STEPS: Step[] = [
       {
         key: 'days',
         label: 'Days a week',
+        unit: 'days',
+        defaultValue: '3',
         options: ['2', '3', '4', '5', '6'].map((d) => ({ value: d, label: d, description: `${d} days a week` })),
       },
       {
         key: 'minutes',
-        label: 'Minutes per session',
+        label: 'Minutes each time',
+        unit: 'min',
+        defaultValue: '30',
         options: ['10', '20', '30', '45', '60'].map((m) => ({ value: m, label: m, description: `${m} minutes` })),
       },
     ],
@@ -128,7 +134,8 @@ export function countedSteps(answers: Answers): Step[] {
 
 export function isAnswered(step: Step, answers: Answers): boolean {
   if (step.optional) return true;
-  const keys = step.sections ? step.sections.map((s) => s.key) : [step.key];
+  if (step.sections) return true; // the wheels always hold a value (their default until she scrolls)
+  const keys = [step.key];
   return keys.every((k) => {
     const v = answers[k];
     return Array.isArray(v) ? v.length > 0 : !!v;
