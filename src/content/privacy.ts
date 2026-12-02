@@ -39,7 +39,7 @@ export const PRIVACY_SECTIONS: Section[] = [
           ['Training preferences', 'Goal, experience, days and minutes, equipment, units, country and time zone (from your phone)', 'Yes, to build your plan'],
           ['Health: joints and mobility', 'Joints that need care, whether floor exercises are comfortable', 'Optional, but your plan is less safe without it'],
           ['Health: safety check', 'Yes/no answers about heart, blood pressure, dizziness or bone/joint conditions', 'Yes'],
-          ['Health: about you', 'Menopause stage, GLP-1 medication (yes or no only), work schedule', 'Optional'],
+          ['Health: about you', 'Life stage (postpartum or menopause), GLP-1 medication (yes or no only), work schedule', 'Optional'],
           ['Health: daily check-in', 'Energy, sleep, and symptoms such as joint pain, hot flashes, nausea or brain fog', 'Optional'],
           ['Workouts', 'Sets, reps, weights, effort, ratings, records, badges, custom workouts, favourite and excluded exercises', 'Yes, to adjust your weights'],
           ['Health: body measurements', 'Weight and waist', 'Optional'],
@@ -138,7 +138,7 @@ export const PRIVACY_SECTIONS: Section[] = [
     title: '7. Consumer Health Data Privacy Policy',
     blocks: [
       'This is our consumer health data privacy policy under Washington’s My Health My Data Act and similar laws in Nevada, Connecticut and other states.',
-      'Consumer health data we collect: joints and mobility limits; safety-check answers; menopause stage; whether you take a GLP-1 medication (yes or no); daily check-ins (energy, sleep, symptoms); weight and waist; progress photos; and workout data that reflects your physical abilities.',
+      'Consumer health data we collect: joints and mobility limits; safety-check answers; life stage (postpartum or menopause); whether you take a GLP-1 medication (yes or no); daily check-ins (energy, sleep, symptoms); weight and waist; progress photos; and workout data that reflects your physical abilities.',
       'Why: only to provide the training service you ask for. Where it comes from: directly from you, and from your use of the app.',
       'Who we share it with: only our processors that store and run the app for us (Supabase). We do not share consumer health data with any third party or affiliate, and we do not sell it. If that ever changes, we will ask for your separate consent first, and for written authorization before any sale.',
       {

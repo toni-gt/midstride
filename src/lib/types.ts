@@ -3,7 +3,7 @@
 
 export type FitnessGoal = 'get_stronger' | 'tone_up' | 'lose_fat_keep_muscle' | 'maintain' | 'move_without_pain';
 export type Experience = 'new' | 'some' | 'experienced';
-export type LifeStage = 'pre' | 'peri' | 'post' | 'unsure';
+export type LifeStage = 'pre' | 'postpartum' | 'peri' | 'post' | 'unsure';
 export type ScheduleType = 'standard' | 'rotating' | 'nights' | 'on_call';
 export type TrainingSplit = 'full_body' | 'upper_lower' | 'push_pull_legs';
 export type VariationKind = 'standard' | 'seated' | 'standing' | 'low_impact' | 'harder';

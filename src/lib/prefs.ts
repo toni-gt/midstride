@@ -15,7 +15,8 @@ export interface Prefs {
 }
 
 export const LIFE_STAGES = [
-  { v: 'pre', label: 'Before menopause' },
+  { v: 'pre', label: 'None of these' },
+  { v: 'postpartum', label: 'Postpartum' },
   { v: 'peri', label: 'Perimenopause' },
   { v: 'post', label: 'After menopause' },
   { v: 'unsure', label: 'Not sure' },
@@ -30,6 +31,11 @@ export const MINUTES = [10, 20, 30, 45, 60];
 export const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
 
 const PLAN_KEYS: (keyof Prefs)[] = ['days_per_week', 'minutes_pref', 'equipment'];
+
+/** True when the saved plan no longer matches: days, minutes, equipment, or moving in or out of postpartum. */
+function needsRebuild(a: Prefs, b: Prefs): boolean {
+  return PLAN_KEYS.some((k) => !same(a[k], b[k])) || (a.life_stage === 'postpartum') !== (b.life_stage === 'postpartum');
+}
 
 function same(a: Prefs[keyof Prefs], b: Prefs[keyof Prefs]) {
   return Array.isArray(a) && Array.isArray(b) ? a.slice().sort().join() === b.slice().sort().join() : a === b;
@@ -76,15 +82,15 @@ export function usePrefs() {
   useFocusEffect(load);
 
   const dirtyKeys = saved && draft ? (Object.keys(draft) as (keyof Prefs)[]).filter((k) => !same(saved[k], draft[k])) : [];
-  const planChanged = dirtyKeys.some((k) => PLAN_KEYS.includes(k));
+  const planChanged = !!saved && !!draft && needsRebuild(saved, draft);
 
   const set = (patch: Partial<Prefs>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
-  /** Saves the draft (or `override`); rebuilds the plan from today when days, minutes or equipment changed. */
+  /** Saves the draft (or `override`); rebuilds the plan from today when needsRebuild says so. */
   const save = async (override?: Prefs): Promise<{ rebuilt: boolean }> => {
     const next = override ?? draft;
     if (!next || !saved) return { rebuilt: false };
-    const rebuild = PLAN_KEYS.some((k) => !same(saved[k], next[k]));
+    const rebuild = needsRebuild(saved, next);
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) throw new Error('Not signed in');
     const { error: pErr } = await supabase

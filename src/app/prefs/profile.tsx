@@ -3,10 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
 import { AppText, Button, Card, Chip, TextField } from '@/components/ui';
 import { LIFE_STAGES, SCHEDULES, usePrefs } from '@/lib/prefs';
+import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
 
 export default function ProfilePrefs() {
-  const { draft, set, save, dirty, error } = usePrefs();
+  const { draft, set, save, dirty, planChanged, error } = usePrefs();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -14,8 +15,9 @@ export default function ProfilePrefs() {
     setBusy(true);
     setMsg(null);
     try {
-      await save();
-      setMsg('Saved.');
+      const { rebuilt } = await save();
+      if (rebuilt) syncReminders().catch(() => {});
+      setMsg(rebuilt ? 'Saved. Your plan has been rebuilt from today.' : 'Saved.');
     } catch (e) {
       setMsg((e as { message?: string })?.message ?? 'Could not save');
     } finally {
@@ -32,7 +34,7 @@ export default function ProfilePrefs() {
       loading={!draft && !error}
       footer={
         <>
-          <Button label="Save changes" onPress={onSave} loading={busy} disabled={!dirty} />
+          <Button label={planChanged ? 'Save and rebuild my plan' : 'Save changes'} onPress={onSave} loading={busy} disabled={!dirty} />
           {msg ? (
             <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
               {msg}
@@ -49,7 +51,7 @@ export default function ProfilePrefs() {
           </Card>
           <Card>
             <AppText variant="heading">About you</AppText>
-            <FieldLabel>Menopause stage</FieldLabel>
+            <FieldLabel hint="Postpartum adds gentle pelvic floor work to every session. Get the all-clear from your doctor or midwife first.">Life stage</FieldLabel>
             <View style={styles.row}>
               {LIFE_STAGES.map((o) => (
                 <Chip key={o.v} label={o.label} selected={draft.life_stage === o.v} onPress={() => set({ life_stage: o.v })} />

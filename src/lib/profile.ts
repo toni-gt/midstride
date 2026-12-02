@@ -37,6 +37,8 @@ export function planHighlights(p: ProfileSummary, deloadWeek: number | null): st
   if (joints.length) out.push(`Gentler versions of exercises that load your ${joinList(joints)}`);
   if (p.mobility_limits.includes('no_floor')) out.push('No floor work: standing, wall and chair versions only');
   if (p.on_glp1) out.push('Strength in every session to protect your muscle on your GLP-1');
+  if (p.life_stage === 'postpartum')
+    out.push('Gentle pelvic floor work in every session while you rebuild after having a baby');
   if (p.life_stage === 'peri' || p.life_stage === 'post')
     out.push('Progressive strength training to support bone and muscle through menopause');
   if (p.schedule_type !== 'standard') out.push('Built around your shifts: add them anytime and your week re-plans');
