@@ -19,7 +19,7 @@ export default function Welcome() {
   return (
     <View style={styles.screen}>
       <ScrollView bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ height: heroHeight }}>
+        <View style={[styles.heroWrap, { height: heroHeight }]}>
           <Image
             source={hero}
             style={StyleSheet.absoluteFill}
@@ -69,6 +69,8 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
+  // On tablets and desktop the photo stays phone-width instead of zooming into her face.
+  heroWrap: { width: '100%', maxWidth: 560, alignSelf: 'center', overflow: 'hidden' },
   brandPill: {
     position: 'absolute',
     left: space.md,
