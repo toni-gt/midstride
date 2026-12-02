@@ -6,11 +6,12 @@ import { AppText, Button, Card, Screen } from '@/components/ui';
 import { formatDay, formatPrescription, formatWeight, loadPlanOverview, PlanOverview, VERSION_LABEL } from '@/lib/plan';
 import { loadProfile, planHighlights, ProfileSummary } from '@/lib/profile';
 import { useAuth } from '@/lib/auth';
-import { PLAN_CHOICE_KEY } from '@/onboarding/store';
+import { useAccess } from '@/lib/access';
 import { colors, radius, space } from '@/theme';
 
 export default function YourPlan() {
   const router = useRouter();
+  const access = useAccess();
   const { session } = useAuth();
   const guest = !!session?.user.is_anonymous;
   const [overview, setOverview] = useState<PlanOverview | null>(null);
@@ -57,7 +58,7 @@ export default function YourPlan() {
         ) : (
           <Button
             label="Continue"
-            onPress={() => (globalThis.localStorage?.getItem(PLAN_CHOICE_KEY) ? router.replace('/workout') : router.push('/paywall'))}
+            onPress={() => (access.status === 'active' ? router.replace('/workout') : router.push('/paywall'))}
           />
         )
       }

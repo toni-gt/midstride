@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AccessGuard } from '@/components/AccessGuard';
+import { AccessProvider } from '@/lib/access';
 import { AuthProvider } from '@/lib/auth';
 import { OnboardingProvider } from '@/onboarding/store';
 import { SessionProvider } from '@/workout/session';
@@ -10,9 +12,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <AccessProvider>
         <OnboardingProvider>
           <SessionProvider>
           <StatusBar style="dark" />
+          <AccessGuard>
           <Stack
             screenOptions={{
               headerShown: false,
@@ -25,8 +29,10 @@ export default function RootLayout() {
             <Stack.Screen name="session/player" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
             <Stack.Screen name="session/finish" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
+          </AccessGuard>
           </SessionProvider>
         </OnboardingProvider>
+        </AccessProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

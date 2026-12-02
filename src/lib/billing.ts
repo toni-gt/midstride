@@ -6,8 +6,9 @@ import { deviceCountry } from '@/onboarding/toProfile';
 // Subscriptions go through Apple / Google in-app purchase (required for digital subscriptions),
 // managed by RevenueCat. Development builds use RevenueCat's Test Store key; store builds need:
 //   EXPO_PUBLIC_REVENUECAT_IOS_KEY, EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
-// Without a key, or inside Expo Go, billing runs in TEST MODE: the app shows a clearly labelled
-// test confirmation and nothing is charged or written to the server.
+// Without a key, or inside Expo Go, a development build runs in TEST MODE: a clearly labelled stand-in
+// sheet, nothing charged, and the app stays locked (access only ever comes from our server).
+// A store build without a key refuses to sell rather than falling back to test mode.
 
 const IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
 const ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
@@ -18,7 +19,14 @@ const STORE_KEY = Platform.OS === 'ios' ? IOS_KEY : Platform.OS === 'android' ? 
 const KEY = __DEV__ && TEST_STORE_KEY ? TEST_STORE_KEY : STORE_KEY;
 const inExpoGo = Constants.appOwnership === 'expo';
 
-export const BILLING_TEST_MODE = !KEY || inExpoGo || Platform.OS === 'web';
+const NO_STORE = !KEY || inExpoGo || Platform.OS === 'web';
+/** Development only: a stand-in payment sheet. It never unlocks the app (the server decides that). */
+export const BILLING_TEST_MODE = __DEV__ && NO_STORE;
+/** A store build without its RevenueCat key: subscriptions are refused, never faked. */
+export const BILLING_UNAVAILABLE = !__DEV__ && NO_STORE;
+/** Real store billing through RevenueCat is set up in this build. */
+export const STORE_BILLING = !NO_STORE;
+const UNAVAILABLE_MSG = 'Subscriptions are not available in this version of the app. Please update it from the store.';
 
 /** RevenueCat entitlement that unlocks premium. */
 export const ENTITLEMENT = 'premium';
@@ -43,7 +51,7 @@ let configuredFor: string | null = null;
 
 /** Ties purchases to her Supabase user id (the same id before and after she confirms her email). */
 export async function configureBilling(userId: string) {
-  if (BILLING_TEST_MODE || configuredFor === userId) return;
+  if (NO_STORE || configuredFor === userId) return;
   if (!configuredFor) Purchases.configure({ apiKey: KEY!, appUserID: userId });
   else await Purchases.logIn(userId);
   configuredFor = userId;
@@ -51,6 +59,7 @@ export async function configureBilling(userId: string) {
 
 /** Prices to show: the store's real, local prices when available, otherwise our list prices. */
 export async function loadPlanOptions(): Promise<PlanOption[]> {
+  if (BILLING_UNAVAILABLE) throw new Error(UNAVAILABLE_MSG);
   if (!BILLING_TEST_MODE) {
     const offerings = await Purchases.getOfferings();
     const cur = offerings.current;
@@ -89,6 +98,7 @@ export type PurchaseResult = { ok: true; test: boolean } | { ok: false; cancelle
 
 /** Opens Apple's / Google's payment sheet. In test mode the caller shows its own test confirmation first. */
 export async function purchase(option: PlanOption): Promise<PurchaseResult> {
+  if (BILLING_UNAVAILABLE) return { ok: false, cancelled: false, message: UNAVAILABLE_MSG };
   if (BILLING_TEST_MODE) return { ok: true, test: true };
   try {
     const { customerInfo } = await Purchases.purchasePackage(option.pkg!);
@@ -103,7 +113,7 @@ export async function purchase(option: PlanOption): Promise<PurchaseResult> {
 
 /** Required by Apple: lets her recover a subscription bought earlier with the same Apple ID. */
 export async function restore(): Promise<boolean> {
-  if (BILLING_TEST_MODE) return false;
+  if (NO_STORE) return false;
   const info = await Purchases.restorePurchases();
   return !!info.entitlements.active[ENTITLEMENT];
 }

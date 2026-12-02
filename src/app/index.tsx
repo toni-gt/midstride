@@ -1,19 +1,22 @@
 import { Href, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { AccessStatus, useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { NEEDS_PASSWORD_KEY, PENDING_EMAIL_KEY, PLAN_CHOICE_KEY, storeGet, storeSet } from '@/onboarding/store';
+import { NEEDS_PASSWORD_KEY, PENDING_EMAIL_KEY, storeGet, storeSet } from '@/onboarding/store';
 import { colors } from '@/theme';
 
 // Decides where to send her when the app opens.
 //   no account                 → welcome
 //   no plan yet                → build it
-//   no trial / plan choice yet → paywall (no registration needed: Apple guideline 5.1.1)
+//   no active subscription or trial → paywall (no registration needed: Apple guideline 5.1.1)
 //   just confirmed her email   → set password
 //   otherwise                  → the app (guests included; saving to an email is optional)
+// Access is checked with our server every time; if it can't be reached she stays on the paywall.
 export default function Gate() {
   const { session, loading } = useAuth();
+  const access = useAccess();
   const [hasPlan, setHasPlan] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -32,19 +35,19 @@ export default function Gate() {
     })();
   }, [session]);
 
-  if (loading || (session && hasPlan === null)) {
+  if (loading || (session && (hasPlan === null || (hasPlan && access.status === 'loading')))) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush }}>
         <ActivityIndicator color={colors.salmonDeep} size="large" />
       </View>
     );
   }
-  return <Redirect href={nextStop(!!session, !!hasPlan)} />;
+  return <Redirect href={nextStop(!!session, !!hasPlan, access.status)} />;
 }
 
-function nextStop(signedIn: boolean, hasPlan: boolean): Href {
+function nextStop(signedIn: boolean, hasPlan: boolean, access: AccessStatus): Href {
   if (!signedIn) return '/welcome';
   if (!hasPlan) return '/building';
   if (storeGet(NEEDS_PASSWORD_KEY)) return '/set-password';
-  return storeGet(PLAN_CHOICE_KEY) ? '/workout' : '/paywall';
+  return access === 'active' ? '/workout' : '/paywall';
 }

@@ -3,9 +3,9 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen, shadow } from '@/components/ui';
+import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL } from '@/lib/billing';
-import { PLAN_CHOICE_KEY, storeSet } from '@/onboarding/store';
 import { colors, radius, space } from '@/theme';
 
 // Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
@@ -17,6 +17,7 @@ export default function Paywall() {
   const router = useRouter();
   const { session } = useAuth();
   const guest = !!session?.user.is_anonymous;
+  const access = useAccess();
   const [options, setOptions] = useState<PlanOption[] | null>(null);
   const [period, setPeriod] = useState<'yearly' | 'monthly'>('yearly');
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,21 @@ export default function Paywall() {
   const trialDays = option?.trialDays ?? 0;
   const thenText = option ? `${option.price} ${option.period === 'yearly' ? 'per year' : 'per month'}` : '';
   const next = () => router.replace(guest ? '/create-account' : '/workout');
+
+  // Already a member (e.g. restored on another screen): straight in.
+  useEffect(() => {
+    if (access.status === 'active') router.replace(guest ? '/create-account' : '/workout');
+  }, [access.status, guest, router]);
+
+  /** The store said yes; wait until our server confirms it too (a few seconds at most). */
+  const confirmWithServer = async (): Promise<boolean> => {
+    for (let i = 0; i < 6; i++) {
+      if ((await access.refresh({ sync: true })) === 'active') return true;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return false;
+  };
+  const stillConfirming = `Your purchase went through, but we couldn’t confirm it with ${STORE_NAME} yet. Check your connection, then tap Restore purchases.`;
 
   /** Test mode stands in for Apple's sheet so the flow can be tried in Expo Go. */
   const confirmTest = () => new Promise<boolean>((resolve) => setTestSheet(() => resolve));
@@ -60,8 +76,12 @@ export default function Paywall() {
         else setError(res.message ?? 'The purchase did not go through.');
         return;
       }
-      storeSet(PLAN_CHOICE_KEY, JSON.stringify({ choice: 'trial', period, test: res.test, at: new Date().toISOString() }));
-      next();
+      if (res.test) {
+        setNote('Test mode: nothing was bought, so the app stays locked. Testers can be given a pass instead.');
+        return;
+      }
+      if (await confirmWithServer()) next();
+      else setNote(stillConfirming);
     } finally {
       setBusy(false);
     }
@@ -76,8 +96,8 @@ export default function Paywall() {
     }
     try {
       if (await restore()) {
-        storeSet(PLAN_CHOICE_KEY, JSON.stringify({ choice: 'restored', at: new Date().toISOString() }));
-        next();
+        if (await confirmWithServer()) next();
+        else setNote(stillConfirming);
       } else setNote(`We couldn’t find a subscription on this ${Platform.OS === 'android' ? 'Google account' : 'Apple ID'}.`);
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not restore');
@@ -149,6 +169,12 @@ export default function Paywall() {
         })}
       </View>
 
+      {access.status === 'error' ? (
+        <Card tone="pink">
+          <AppText color={colors.danger}>We couldn’t check your membership. Connect to the internet and try again.</AppText>
+          <Button label="Try again" variant="quiet" onPress={() => access.refresh()} />
+        </Card>
+      ) : null}
       {error ? (
         <Card tone="pink">
           <AppText color={colors.danger}>{error}</AppText>
@@ -164,6 +190,7 @@ export default function Paywall() {
         <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
         <Button label="Terms of Use" variant="quiet" onPress={() => Linking.openURL(TERMS_URL)} />
         <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
+        {session && !guest ? <Button label="My account" variant="quiet" onPress={() => router.push('/prefs/account')} /> : null}
       </View>
 
       <Modal visible={!!testSheet} transparent animationType="slide" onRequestClose={() => closeTest(false)}>

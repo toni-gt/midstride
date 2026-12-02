@@ -15,6 +15,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   $PSQL -f "$f"
 done
 for f in "$ROOT"/supabase/pending/*.sql; do [ -e "$f" ] && $PSQL -f "$f"; done
+$PSQL -f "$ROOT/supabase/tests/01_test_access.sql"
 echo "Schema built. Running tests..."
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/engine_test.sql" 2>&1 | grep -E "==|want|avoided|true|false|refused|badges|moved|ERROR" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
@@ -28,6 +29,8 @@ psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/feedback_test.sql" 2>&1 | grep -o 'FEEDBACK.*' || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/calories_test.sql" 2>&1 | grep -o 'KCAL.*' || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/subscription_test.sql" 2>&1 | grep -o "SUBSCRIPTION.*\|ERROR.*" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/postpartum_test.sql" 2>&1 | grep -o "POSTPARTUM.*\|ERROR.*" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"

@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { friendlyAuthError, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { NEEDS_PASSWORD_KEY, PLAN_CHOICE_KEY, storeGet, storeSet } from '@/onboarding/store';
+import { useAccess } from '@/lib/access';
+import { NEEDS_PASSWORD_KEY, storeSet } from '@/onboarding/store';
 import { colors, space } from '@/theme';
 
 // Last step of saving a guest plan: her email is confirmed, now she picks a password
 // so she can sign in on another phone.
 export default function SetPassword() {
   const router = useRouter();
+  const access = useAccess();
   const { session } = useAuth();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,8 +27,7 @@ export default function SetPassword() {
       return;
     }
     storeSet(NEEDS_PASSWORD_KEY, null);
-    router.replace(storeGet(PLAN_CHOICE_KEY) ? '/workout' : '/paywall');
-    // (A guest who saved her account has already started her trial, so this is the app.)
+    router.replace(access.status === 'active' ? '/workout' : '/paywall');
   };
 
   return (
