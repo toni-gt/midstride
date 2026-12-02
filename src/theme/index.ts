@@ -30,19 +30,19 @@ export const gradients = {
   ] as const,
 };
 
-export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 36 } as const;
 
 export const radius = { md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
-// Large, readable type. Users' system text size still scales these.
+// Compact, clean type. Users' system text size still scales these.
 export const type = {
-  display: { fontSize: 32, lineHeight: 40, fontWeight: '700' as const },
-  title: { fontSize: 26, lineHeight: 34, fontWeight: '700' as const },
-  heading: { fontSize: 20, lineHeight: 28, fontWeight: '600' as const },
-  body: { fontSize: 17, lineHeight: 26, fontWeight: '400' as const },
-  bodyStrong: { fontSize: 17, lineHeight: 26, fontWeight: '600' as const },
-  small: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const },
+  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const },
+  title: { fontSize: 23, lineHeight: 29, fontWeight: '700' as const },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: '600' as const },
+  body: { fontSize: 15, lineHeight: 21, fontWeight: '400' as const },
+  bodyStrong: { fontSize: 15, lineHeight: 21, fontWeight: '600' as const },
+  small: { fontSize: 13, lineHeight: 18, fontWeight: '400' as const },
 } as const;
 
-// Minimum comfortable tap target.
-export const TAP = 56;
+// Minimum comfortable tap target (above the 44pt / 48dp platform minimums).
+export const TAP = 48;

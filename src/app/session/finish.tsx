@@ -83,7 +83,7 @@ export default function Finish() {
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content}>
           <ArtBanner seed="finish-celebration" height={170} style={{ padding: space.lg, justifyContent: 'flex-end', marginBottom: space.lg }}>
-            <AppText style={{ fontSize: 34, lineHeight: 40, fontWeight: '900', fontStyle: 'italic' }} accessibilityRole="header">
+            <AppText style={{ fontSize: 28, lineHeight: 34, fontWeight: '900', fontStyle: 'italic' }} accessibilityRole="header">
               Workout done!
             </AppText>
             <AppText>That’s strength in the bank.</AppText>
@@ -147,7 +147,7 @@ export default function Finish() {
           </Card>
         </ScrollView>
         <View style={styles.footer}>
-          <Button label="Done" onPress={done} style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }} />
+          <Button label="Done" onPress={done} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
         </View>
       </SafeAreaView>
     );
@@ -191,7 +191,7 @@ export default function Finish() {
         {error ? <AppText color={colors.danger}>{error}</AppText> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Save workout" onPress={submit} loading={busy} disabled={!rating} style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }} />
+        <Button label="Save workout" onPress={submit} loading={busy} disabled={!rating} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
         <Button label="Back to workout" variant="quiet" onPress={() => router.replace('/session/player')} disabled={busy} style={{ width: '100%', maxWidth: 512 }} />
       </View>
     </SafeAreaView>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: space.md,
     marginBottom: space.sm,
-    minHeight: 72,
+    minHeight: 60,
   },
   rateIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: space.xl, alignItems: 'center', gap: space.xs },

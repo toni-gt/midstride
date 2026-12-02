@@ -33,8 +33,20 @@ export function artGradient(seed: string) {
  * Square thumbnail for an exercise: a small photo of the move when one exists,
  * otherwise a soft gradient with the category icon. `seed` only varies the fallback colours.
  */
-export function ExerciseArt({ name, category, size = 64, seed }: { name: string; category: string; size?: number; seed?: string }) {
-  const demo = demoFor(name);
+export function ExerciseArt({
+  name,
+  category,
+  size = 64,
+  seed,
+  kind,
+}: {
+  name: string;
+  category: string;
+  size?: number;
+  seed?: string;
+  kind?: string | null;
+}) {
+  const demo = demoFor(name, kind);
   return (
     <LinearGradient
       colors={artGradient(seed ?? name)}
@@ -60,8 +72,8 @@ export function ExerciseArt({ name, category, size = 64, seed }: { name: string;
 }
 
 /** Start and finish positions side by side, as two equal squares. Returns null if the exercise has no photos. */
-export function DemoPair({ name, style }: { name: string; style?: ViewStyle }) {
-  const demo = demoFor(name);
+export function DemoPair({ name, kind, style }: { name: string; kind?: string | null; style?: ViewStyle }) {
+  const demo = demoFor(name, kind);
   if (!demo) return null;
   return (
     <View style={[styles.pair, style]} accessible accessibilityRole="image" accessibilityLabel={`${name}: start and finish positions`}>

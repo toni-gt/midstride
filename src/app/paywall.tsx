@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
     padding: space.md,
-    minHeight: 72,
+    minHeight: 60,
   },
   planOn: { borderColor: colors.salmonDeep, backgroundColor: colors.pinkSoft },
   badge: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },

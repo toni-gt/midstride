@@ -82,7 +82,7 @@ export default function WorkoutDetailScreen() {
                   style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.pinkSoft }]}
                 >
                   <View style={styles.head}>
-                    <ExerciseArt name={g.name} category={g.category} size={44} />
+                    <ExerciseArt name={g.name} kind={g.kind} category={g.category} size={44} />
                     <AppText variant="bodyStrong" style={{ flex: 1 }}>
                       {g.name}
                       {VERSION_LABEL[g.kind] ? ` · ${VERSION_LABEL[g.kind]}` : ''}

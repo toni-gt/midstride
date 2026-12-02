@@ -51,7 +51,7 @@ export function Stepper({
           <Ionicons name="remove" size={26} color={colors.salmonDeep} />
         </Pressable>
         <View style={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-          <AppText style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{shown}</AppText>
+          <AppText style={{ fontSize: 24, lineHeight: 30, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{shown}</AppText>
           <AppText variant="small" color={colors.inkSoft}>
             {unit}
           </AppText>

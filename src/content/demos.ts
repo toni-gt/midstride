@@ -3,7 +3,7 @@ import { supabaseUrl } from '@/lib/supabase';
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
 //   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 2;
+const DEMO_VERSION = 3;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
 // Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
@@ -56,6 +56,39 @@ const AVAILABLE = new Set([
   'wall-sit',
 ]);
 
+// Versions that move differently from the standard exercise get their own photos, in
+// <slug>--<kind>/ (e.g. goblet-squat--seated is a sit-to-stand from a bench holding a dumbbell).
+// Any seat or support is a gym bench, never a chair.
+const VARIANTS = new Set([
+  'band-pull-apart--seated',
+  'banded-overhead-press--seated',
+  'banded-side-step--seated',
+  'banded-standing-kickback--seated',
+  'bird-dog--standing',
+  'calf-raise--seated',
+  'cat-cow--seated',
+  'dead-bug--seated',
+  'dumbbell-biceps-curl--seated',
+  'dumbbell-lateral-raise--seated',
+  'glute-bridge--standing',
+  'goblet-squat--seated',
+  'hip-circles--seated',
+  'incline-plank--low_impact',
+  'marching-with-arm-swings--seated',
+  'overhead-triceps-extension--seated',
+  'pallof-press--seated',
+  'prone-y-t-raise--standing',
+  'reverse-lunge--low_impact',
+  'thoracic-open-book--seated',
+  'wall-push-up--seated',
+]);
+
+// Versions that are really another exercise's movement and reuse its photos.
+const ALIASES: Record<string, string> = {
+  'one-arm-dumbbell-row--seated': 'banded-seated-row',
+  'sit-to-stand--harder': 'goblet-squat--seated',
+};
+
 export function demoSlug(name: string) {
   return name
     .toLowerCase()
@@ -65,11 +98,16 @@ export function demoSlug(name: string) {
 
 export type Demo = { thumb: string; start: string; end: string };
 
-/** Demo image URLs for an exercise, or null when it has none yet. */
-export function demoFor(name: string): Demo | null {
-  const slug = demoSlug(name);
-  if (!AVAILABLE.has(slug)) return null;
-  const url = (file: string) => `${BASE}/${slug}/${file}.jpg?v=${DEMO_VERSION}`;
+/**
+ * Demo image URLs for an exercise, or null when it has none yet. Pass the version (`kind`)
+ * when known: versions that move differently show their own photos, the rest show the standard ones.
+ */
+export function demoFor(name: string, kind?: string | null): Demo | null {
+  const base = demoSlug(name);
+  const key = kind ? `${base}--${kind}` : '';
+  const folder = key && VARIANTS.has(key) ? key : key && ALIASES[key] ? ALIASES[key] : AVAILABLE.has(base) ? base : null;
+  if (!folder) return null;
+  const url = (file: string) => `${BASE}/${folder}/${file}.jpg?v=${DEMO_VERSION}`;
   return { thumb: url('thumb'), start: url('start'), end: url('end') };
 }
 

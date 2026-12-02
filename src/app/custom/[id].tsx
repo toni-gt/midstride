@@ -175,7 +175,7 @@ export default function CustomEditor() {
                 onPress={() => setOpen(expanded ? null : i)}
                 style={styles.rowHead}
               >
-                <ExerciseArt name={r.name} category={r.category} size={48} />
+                <ExerciseArt name={r.name} kind={r.kind} category={r.category} size={48} />
                 <View style={{ flex: 1 }}>
                   <AppText variant="bodyStrong">
                     {r.name}
@@ -253,7 +253,7 @@ export default function CustomEditor() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Save and start" onPress={saveAndStart} loading={starting} disabled={!valid || busy} style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }} />
+        <Button label="Save and start" onPress={saveAndStart} loading={starting} disabled={!valid || busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
       </View>
 
       <ExercisePicker visible={picking} onClose={() => setPicking(false)} onPick={add} />
@@ -363,7 +363,7 @@ function ExercisePicker({
                 placeholder="Search by name or muscle"
                 placeholderTextColor={colors.inkSoft}
                 accessibilityLabel="Search exercises"
-                style={[{ flex: 1, fontSize: 17, color: colors.ink, minHeight: 48 }, { outlineStyle: 'none' } as object]}
+                style={[{ flex: 1, fontSize: 16, color: colors.ink, minHeight: 44 }, { outlineStyle: 'none' } as object]}
               />
             </View>
             <View style={[styles.chips, { marginBottom: space.md }]}>
@@ -401,12 +401,12 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.lg, paddingBottom: 140, maxWidth: 560, width: '100%', alignSelf: 'center' },
   rowCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 2, borderColor: colors.border, padding: space.sm, marginBottom: space.sm },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   rowTools: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
   smallTool: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   confirm: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.md, marginTop: space.lg, borderWidth: 1, borderColor: colors.border },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: space.xl, alignItems: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, minHeight: 52, marginBottom: space.md },
-  pickRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.sm, paddingRight: space.md, marginBottom: space.sm, minHeight: 64 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, minHeight: 44, marginBottom: space.md },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.sm, paddingRight: space.md, marginBottom: space.sm, minHeight: 56 },
 });

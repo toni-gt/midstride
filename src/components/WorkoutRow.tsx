@@ -26,7 +26,7 @@ export function WorkoutRow({ w, units }: { w: WorkoutSummary; units: Units }) {
         <AppText style={{ fontSize: 12, lineHeight: 14, fontWeight: '700' }} color={colors.salmonDeep}>
           {d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
         </AppText>
-        <AppText style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{d.getDate()}</AppText>
+        <AppText style={{ fontSize: 17, lineHeight: 21, fontWeight: '800' }}>{d.getDate()}</AppText>
       </View>
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong">{w.title ?? 'Workout'}</AppText>
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     padding: space.sm,
     paddingRight: space.md,
     marginBottom: space.sm,
-    minHeight: 64,
+    minHeight: 56,
   },
-  dateBox: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  dateBox: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
 });

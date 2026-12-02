@@ -279,7 +279,7 @@ function StrengthPanel({ data, units }: { data: { rows: StrengthRow[]; prCounts:
             onPress={() => router.push({ pathname: '/history/exercise/[id]', params: { id: r.variation_id } })}
             style={({ pressed }) => [styles.wRow, pressed && { backgroundColor: colors.pinkSoft }]}
           >
-            <ExerciseArt name={v.exercises.name} category={v.exercises.category} size={48} />
+            <ExerciseArt name={v.exercises.name} kind={v.kind} category={v.exercises.category} size={48} />
             <View style={{ flex: 1 }}>
               <AppText variant="bodyStrong">
                 {v.exercises.name}
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.pill,
     paddingHorizontal: space.md,
-    fontSize: 17,
+    fontSize: 16,
     color: colors.ink,
     backgroundColor: colors.surface,
   },

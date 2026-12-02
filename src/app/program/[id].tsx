@@ -115,7 +115,7 @@ export default function ProgramDetail() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Start this plan" onPress={start} loading={busy} style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }} />
+        <Button label="Start this plan" onPress={start} loading={busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
       </View>
     </SafeAreaView>
   );
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  goal: { fontSize: 34, lineHeight: 40, fontWeight: '900', fontStyle: 'italic', color: colors.ink },
+  goal: { fontSize: 28, lineHeight: 34, fontWeight: '900', fontStyle: 'italic', color: colors.ink },
   stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, paddingVertical: space.md, marginBottom: space.lg },
   footer: { position: 'absolute', left: 0, right: 0, bottom: space.lg, paddingHorizontal: space.lg, alignItems: 'center' },
 });

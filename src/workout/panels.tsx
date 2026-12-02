@@ -28,7 +28,7 @@ export function ItemRow({ item, units }: { item: SessionItem; units: 'metric' | 
   const w = item.uses_load && item.target_weight_kg != null ? ` · ${toDisplay(item.target_weight_kg, units)} ${unitLabel(units)}` : '';
   return (
     <View style={styles.row}>
-      <ExerciseArt name={item.name} category={item.category} size={52} />
+      <ExerciseArt name={item.name} kind={item.kind} category={item.category} size={52} />
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong">
           {item.name}

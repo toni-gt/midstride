@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  item: { flex: 1, alignItems: 'center', gap: 2, minHeight: 56, justifyContent: 'center' },
+  item: { flex: 1, alignItems: 'center', gap: 2, minHeight: 50, justifyContent: 'center' },
   iconPill: { width: 48, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

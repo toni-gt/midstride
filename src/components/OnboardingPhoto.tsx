@@ -10,7 +10,7 @@ export function OnboardingPhoto({ scene }: { scene: string }) {
   const { height } = useWindowDimensions();
   if (!uri) return null;
   // Shorter on small phones so the question and answers still fit.
-  const h = Math.round(Math.min(Math.max(height * 0.24, 140), 230));
+  const h = Math.round(Math.min(Math.max(height * 0.2, 130), 190));
   return (
     <View
       style={[styles.frame, { height: h }]}

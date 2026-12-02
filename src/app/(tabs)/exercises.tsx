@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     marginTop: space.lg,
     marginBottom: space.md,
   },
-  searchInput: { flex: 1, fontSize: 17, color: colors.ink, minHeight: 48 },
+  searchInput: { flex: 1, fontSize: 16, color: colors.ink, minHeight: 44 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   row: {
     flexDirection: 'row',

@@ -241,9 +241,9 @@ export default function Player() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {demoFor(item.name) ? (
+        {demoFor(item.name, item.kind) ? (
           <View style={[styles.banner, { alignItems: 'stretch' }]}>
-            <DemoPair name={item.name} />
+            <DemoPair name={item.name} kind={item.kind} />
             <View style={styles.counter}>
               <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
                 {s.index + 1} / {s.items.length}
@@ -407,13 +407,13 @@ export default function Player() {
           </AppText>
         ) : null}
         {done ? (
-          <Button label={isLast ? 'Finish workout' : 'Next exercise'} onPress={next} style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }} />
+          <Button label={isLast ? 'Finish workout' : 'Next exercise'} onPress={next} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
         ) : (
           <Button
             label={work ? `Log set ${setNo}` : item.sets > 1 ? `Done · round ${setNo}` : 'Done'}
             onPress={log}
             loading={busy}
-            style={{ ...shadow, minHeight: 60, width: '100%', maxWidth: 512 }}
+            style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }}
           />
         )}
       </View>
@@ -466,7 +466,7 @@ export default function Player() {
                       }}
                       style={[styles.listRow, i === s.index && { backgroundColor: colors.pinkSoft }]}
                     >
-                      <ExerciseArt name={it.name} category={it.category} size={44} />
+                      <ExerciseArt name={it.name} kind={it.kind} category={it.category} size={44} />
                       <View style={{ flex: 1 }}>
                         <AppText variant="bodyStrong">{it.name}</AppText>
                         <AppText variant="small" color={colors.inkSoft}>
@@ -500,7 +500,7 @@ export default function Player() {
                       onPress={() => chooseSwap(o)}
                       style={styles.listRow}
                     >
-                      <ExerciseArt name={o.exercise} category={o.category} size={44} />
+                      <ExerciseArt name={o.exercise} kind={o.kind} category={o.category} size={44} />
                       <View style={{ flex: 1 }}>
                         <AppText variant="bodyStrong">
                           {o.exercise}

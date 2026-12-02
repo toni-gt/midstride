@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, marginBottom: space.md },
   banner: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: space.md, justifyContent: 'space-between' },
-  goal: { fontSize: 28, lineHeight: 34, fontWeight: '900', fontStyle: 'italic', color: colors.ink },
+  goal: { fontSize: 24, lineHeight: 30, fontWeight: '900', fontStyle: 'italic', color: colors.ink },
   badges: { flexDirection: 'row', gap: space.sm },
   badge: {
     flexDirection: 'row',

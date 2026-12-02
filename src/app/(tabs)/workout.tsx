@@ -295,7 +295,7 @@ export default function WorkoutTab() {
                   onPress={() => v.exercises.id && router.push({ pathname: '/exercise/[id]', params: { id: v.exercises.id } })}
                   style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pinkSoft }]}
                 >
-                  <ExerciseArt name={v.exercises.name} category={v.exercises.category} />
+                  <ExerciseArt name={v.exercises.name} kind={v.kind} category={v.exercises.category} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <AppText variant="bodyStrong">
                       {v.exercises.name}
