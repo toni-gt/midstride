@@ -4,17 +4,18 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 
 import { AppText } from '@/components/ui';
 import { colors } from '@/theme';
 
-const SIZE = 148;
 const NATIVE = Platform.OS !== 'web';
-const RING = 8;
-const ICON = 52;
+const ICON = 84; // the glyph's box; turned level, the dumbbell is wider than this
+const WIDTH = 112; // room for the level dumbbell
+const HEIGHT = ICON; // tall enough that the plates are never clipped
+const TURN = '-45deg'; // the icon is drawn on a diagonal: turn it level
 
 /**
- * The "building your plan" animation: a spinning ring around a gently pulsing dumbbell, with a
- * percentage that counts up toward `progress` (0 to 1). Respects the phone's reduce-motion setting.
+ * The "building your plan" animation: a level dumbbell that fills with colour from left to right
+ * as the percentage counts up toward `progress` (0 to 1), with a gentle pulse while it works.
+ * Respects the phone's reduce-motion setting (no pulse; the fill still shows progress).
  */
 export function PlanLoader({ progress }: { progress: number }) {
-  const [spin] = useState(() => new Animated.Value(0));
   const [pulse] = useState(() => new Animated.Value(0));
   const [shown] = useState(() => new Animated.Value(0));
   const [pct, setPct] = useState(0);
@@ -26,20 +27,15 @@ export function PlanLoader({ progress }: { progress: number }) {
 
   useEffect(() => {
     if (still) return;
-    const s = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: NATIVE }));
     const p = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
         Animated.timing(pulse, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
       ]),
     );
-    s.start();
     p.start();
-    return () => {
-      s.stop();
-      p.stop();
-    };
-  }, [spin, pulse, still]);
+    return () => p.stop();
+  }, [pulse, still]);
 
   // Count up smoothly to the current stage.
   useEffect(() => {
@@ -48,53 +44,34 @@ export function PlanLoader({ progress }: { progress: number }) {
     return () => shown.removeListener(id);
   }, [progress, shown]);
 
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
-  const fillHeight = shown.interpolate({ inputRange: [0, 1], outputRange: [0, ICON], extrapolate: 'clamp' });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
+  const fillWidth = shown.interpolate({ inputRange: [0, 1], outputRange: [0, WIDTH], extrapolate: 'clamp' });
 
   return (
     <View style={styles.wrap} accessible accessibilityRole="progressbar" accessibilityLabel="Building your plan" accessibilityValue={{ min: 0, max: 100, now: pct }}>
-      <View style={styles.track} />
-      <Animated.View style={[styles.arc, { transform: [{ rotate }] }]} />
-      <Animated.View style={[styles.center, { transform: [{ scale }] }]}>
-        {/* The dumbbell fills with colour from the bottom up as the plan is built. */}
-        <View style={styles.icon}>
-          <MaterialCommunityIcons name="dumbbell" size={ICON} color="#F6C9BF" />
-          <Animated.View style={[styles.fill, { height: fillHeight }]}>
-            <MaterialCommunityIcons name="dumbbell" size={ICON} color={colors.salmonDeep} style={styles.fillIcon} />
-          </Animated.View>
-        </View>
-        <AppText style={styles.pct}>{pct}%</AppText>
+      <Animated.View style={[styles.bell, { transform: [{ scale }] }]}>
+        <MaterialCommunityIcons name="dumbbell" size={ICON} color="#F6C9BF" style={styles.glyph} />
+        <Animated.View style={[styles.fill, { width: fillWidth }]}>
+          <MaterialCommunityIcons name="dumbbell" size={ICON} color={colors.salmonDeep} style={styles.glyph} />
+        </Animated.View>
       </Animated.View>
+      <AppText style={styles.pct}>{pct}%</AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: SIZE, height: SIZE, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
-  track: { position: 'absolute', width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: RING, borderColor: 'rgba(253,226,220,0.9)' },
-  // A quarter-and-a-bit of the ring in salmon; spinning it reads as a loader.
-  arc: {
+  wrap: { alignSelf: 'center', alignItems: 'center', gap: 4 },
+  bell: { width: WIDTH, height: HEIGHT },
+  // Both copies sit in exactly the same place; the coloured one is cut off at the fill line.
+  glyph: {
     position: 'absolute',
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
-    borderWidth: RING,
-    borderColor: 'transparent',
-    borderTopColor: colors.salmonDeep,
-    borderRightColor: colors.salmonDeep,
+    left: (WIDTH - ICON) / 2,
+    top: (HEIGHT - ICON) / 2,
+    width: ICON,
+    height: ICON,
+    transform: [{ rotate: TURN }],
   },
-  center: {
-    width: SIZE - RING * 2 - 16,
-    height: SIZE - RING * 2 - 16,
-    borderRadius: SIZE,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  icon: { width: ICON, height: ICON },
-  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  fillIcon: { position: 'absolute', left: 0, bottom: 0 },
-  pct: { fontSize: 18, lineHeight: 22, fontWeight: '800', color: colors.ink },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
+  pct: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: colors.ink },
 });
