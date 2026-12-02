@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner } from '@/components/art';
+import { HeartRating } from '@/components/HeartRating';
 import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
+import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
 import { saveWorkoutToHealth } from '@/lib/healthSync';
 import { syncReminders } from '@/lib/reminders';
@@ -34,6 +36,8 @@ export default function Finish() {
   const [rating, setRating] = useState<Rating | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [askFeedback, setAskFeedback] = useState(false);
+  const [feedbackRating, setFeedbackRating] = useState<number | null>(null);
   const [result, setResult] = useState<
     | (FinishResult & {
         badgeNames: string[];
@@ -46,6 +50,17 @@ export default function Finish() {
       })
     | null
   >(null);
+
+  const finished = !!result;
+  useEffect(() => {
+    if (finished) shouldPromptFeedback().then(setAskFeedback).catch(() => {});
+  }, [finished]);
+
+  const rate = (n: number) => {
+    setFeedbackRating(n);
+    markFeedbackPrompted();
+    sendFeedback({ kind: 'prompt', rating: n, source: 'after_workout' }).catch(() => {});
+  };
 
   const done = () => {
     clear();
@@ -148,6 +163,63 @@ export default function Finish() {
                 </View>
               ) : null}
             </View>
+          ) : null}
+
+          {askFeedback ? (
+            <Card tone="pink" style={{ alignItems: 'center' }}>
+              {feedbackRating == null ? (
+                <>
+                  <AppText variant="heading" style={{ textAlign: 'center' }}>
+                    How are you enjoying Allbody Plus?
+                  </AppText>
+                  <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.sm }}>
+                    You’ve finished a few workouts now. We’d love to know.
+                  </AppText>
+                  <HeartRating value={null} onChange={rate} size={32} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      markFeedbackPrompted();
+                      setAskFeedback(false);
+                    }}
+                    hitSlop={8}
+                    style={{ minHeight: 40, justifyContent: 'center' }}
+                  >
+                    <AppText variant="small" color={colors.inkSoft} style={{ textDecorationLine: 'underline' }}>
+                      Not now
+                    </AppText>
+                  </Pressable>
+                </>
+              ) : feedbackRating === 5 ? (
+                <>
+                  <AppText variant="heading" style={{ textAlign: 'center' }}>
+                    That makes our day! 💕
+                  </AppText>
+                  <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginVertical: space.sm }}>
+                    Would you leave a quick review? It helps other women find Allbody.
+                  </AppText>
+                  <Button label="Leave a review" onPress={askForStoreReview} style={{ alignSelf: 'stretch' }} />
+                </>
+              ) : (
+                <>
+                  <AppText variant="heading" style={{ textAlign: 'center' }}>
+                    Thank you for telling us
+                  </AppText>
+                  <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginVertical: space.sm }}>
+                    {feedbackRating >= 4 ? 'What would make it a five?' : 'What could we do better? We read every message.'}
+                  </AppText>
+                  <Button
+                    label="Tell us more"
+                    variant="secondary"
+                    onPress={() => {
+                      done();
+                      router.push('/prefs/feedback');
+                    }}
+                    style={{ alignSelf: 'stretch' }}
+                  />
+                </>
+              )}
+            </Card>
           ) : null}
 
           {result.badgeNames.length ? (

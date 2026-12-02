@@ -46,6 +46,7 @@ export const PRIVACY_SECTIONS: Section[] = [
           ['Health: estimated calories', 'Calories burned per workout, estimated from your workout and body weight', 'Worked out automatically when you log a workout'],
           ['Health: Apple Health / Health Connect', 'Only if you connect it: we read your most recent body weight, and save your finished workouts and calories', 'Optional, off unless you turn it on'],
           ['Health: progress photos', 'Front, side and back photos from your camera or library', 'Optional'],
+          ['Feedback', 'Messages and ratings you choose to send us, with your app version and phone type. Your email only if you tick “You can email me”', 'Optional'],
           ['Subscription', 'Plan, trial and renewal status, an anonymous purchase ID (from Apple or Google, through RevenueCat)', 'Yes, if you subscribe'],
           ['Technical', 'Sign-in tokens, and server logs of requests (IP address, time, device type) kept by our hosting provider', 'Yes, to keep the app working'],
         ],

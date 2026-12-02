@@ -164,6 +164,7 @@ export default function SettingsTab() {
           </SettingsGroup>
 
           <SettingsGroup title="More">
+            <SettingsRow icon="email-heart-outline" tint="rose" label="Send feedback" sub="Ideas, problems or things you love" onPress={() => router.push('/prefs/feedback')} />
             <SettingsRow icon="gift-outline" tint="blossom" label="Share with friends" onPress={share} />
             <SettingsRow icon="shield-lock-outline" tint="sky" label="Privacy Policy" onPress={() => router.push('/privacy')} />
             <SettingsRow icon="file-document-outline" tint="lilac" label="Terms of Use" external onPress={() => Linking.openURL(TERMS_URL)} last />
