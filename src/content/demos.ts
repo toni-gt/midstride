@@ -74,10 +74,11 @@ export function demoFor(name: string): Demo | null {
 }
 
 /** Gym photos of the same model shown at the top of each onboarding screen. */
-export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'days' | 'equipment' | 'safety' | 'building' | 'ready';
+// The days/minutes screen has no photo (the walking photo was dropped).
+export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'equipment' | 'safety' | 'building' | 'ready';
 
 export function onboardingPhoto(scene: string): string | null {
-  const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'days', 'equipment', 'safety', 'building', 'ready'];
+  const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'equipment', 'safety', 'building', 'ready'];
   if (!known.includes(scene as OnboardingScene)) return null;
   return `${BASE}/ob-${scene}/photo.jpg?v=${DEMO_VERSION}`;
 }
