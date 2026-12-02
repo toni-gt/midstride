@@ -266,9 +266,12 @@ export default function Paywall() {
         <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} />
         {option && trialDays ? (
           <AppText variant="small" color={colors.ink} style={{ textAlign: 'center', fontWeight: '600' }}>
-            No charge today · Cancel anytime
+            No charge today
           </AppText>
         ) : null}
+        <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+          No commitment, cancel anytime.
+        </AppText>
       </SafeAreaView>
 
       <Modal visible={!!testSheet} transparent animationType="slide" onRequestClose={() => closeTest(false)}>

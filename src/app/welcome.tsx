@@ -43,7 +43,7 @@ export default function Welcome() {
 
         <View style={styles.body}>
           <AppText variant="display" accessibilityRole="header">
-            Gain back your confidence in 90 days.
+            Your confidence.{'\n'}Back in 90 days.
           </AppText>
           <AppText color={colors.inkSoft}>
             Strength training made for plus-size women: moves that fit your body, joint-friendly options and short
