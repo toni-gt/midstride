@@ -30,6 +30,7 @@ const UNAVAILABLE_MSG = 'Subscriptions are not available in this version of the 
 
 /** RevenueCat entitlement that unlocks premium. */
 export const ENTITLEMENT = 'premium';
+/** The free trial comes with the yearly plan only (set the same way in both stores). */
 export const TRIAL_DAYS = 14;
 
 export type Period = 'yearly' | 'monthly';
@@ -86,7 +87,7 @@ export async function loadPlanOptions(): Promise<PlanOption[]> {
   const t = TEST_PRICES[deviceCountry()];
   return [
     { period: 'yearly', price: t.yearly, perMonth: t.perMonth, amount: t.yearlyAmount, trialDays: TRIAL_DAYS },
-    { period: 'monthly', price: t.monthly, amount: t.monthlyAmount, trialDays: TRIAL_DAYS },
+    { period: 'monthly', price: t.monthly, amount: t.monthlyAmount, trialDays: 0 }, // the free trial is yearly only
   ];
 }
 

@@ -45,6 +45,8 @@ export default function Paywall() {
 
   const option = options?.find((o) => o.period === period) ?? options?.[0];
   const trialDays = option?.trialDays ?? 0;
+  // The headline talks about the trial whichever plan is selected; the button and fine print follow the selection.
+  const yearlyTrial = options?.find((o) => o.period === 'yearly')?.trialDays ?? 0;
   const thenText = option ? `${option.price} ${option.period === 'yearly' ? 'per year' : 'per month'}` : '';
   const next = () => router.replace(guest ? '/create-account' : '/workout');
 
@@ -137,11 +139,21 @@ export default function Paywall() {
         </View>
 
         <View style={styles.body}>
+          <View style={styles.hearts} accessible accessibilityLabel="Made for plus-size women">
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <MaterialCommunityIcons key={i} name="heart" size={22} color={colors.salmonDeep} />
+              ))}
+            </View>
+            <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '600' }}>
+              Made for plus-size women
+            </AppText>
+          </View>
           <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center' }}>
-            {trialDays ? 'Try Allbody+ free' : 'Join Allbody+'}
+            {yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+'}
           </AppText>
           <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.lg }}>
-            {trialDays ? `Your 90-day plan is ready. ${trialDays} days free.` : 'Your 90-day plan is ready.'}
+            {yearlyTrial ? `Your 90-day plan is ready. ${yearlyTrial} days free with the yearly plan.` : 'Your 90-day plan is ready.'}
           </AppText>
 
           <View style={{ gap: space.md, marginBottom: space.xl }}>
@@ -313,6 +325,7 @@ const styles = StyleSheet.create({
   hero: { width: '100%', maxWidth: 560, alignSelf: 'center', overflow: 'hidden', backgroundColor: colors.pinkSoft },
   body: { paddingHorizontal: space.lg, marginTop: -space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  hearts: { alignItems: 'center', gap: 4, marginBottom: space.sm },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
