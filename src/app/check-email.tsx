@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Brand, Button, Card, Screen } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { NEEDS_PASSWORD_KEY, PENDING_EMAIL_KEY, storeGet, storeSet } from '@/onboarding/store';
-import { colors, space } from '@/theme';
+import { colors, space, type } from '@/theme';
 
 // mode=link: a guest saving her plan; confirming the email makes the account hers.
 // mode=signup: classic sign-up (only when guest accounts are off); confirm, then sign in.
@@ -75,7 +75,7 @@ export default function CheckEmail() {
         Confirm your email
       </AppText>
       <AppText color={colors.inkSoft} style={{ marginTop: space.sm, marginBottom: space.lg }}>
-        We sent a link to <AppText variant="bodyStrong">{email || 'your inbox'}</AppText>. Tap it to confirm it’s you, then come back to Allbody Plus.
+        We sent a link to <AppText variant="bodyStrong">{email || 'your inbox'}</AppText>. Tap it to confirm it’s you, then come back to <Brand name="Allbody Plus" size={type.body.fontSize} />.
       </AppText>
       <Card tone="pink">
         <AppText variant="bodyStrong">{mode === 'link' ? 'Almost saved' : 'Your answers are saved on this phone'}</AppText>

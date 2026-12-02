@@ -4,10 +4,10 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { HeartRating } from '@/components/HeartRating';
 import { FieldLabel, PrefsScreen } from '@/components/PrefsScreen';
 import { IconName, SettingsGroup, SettingsSwitch, TINTS, Tint } from '@/components/SettingsRow';
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Brand, Button, Card } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { askForStoreReview, FeedbackKind, sendFeedback } from '@/lib/feedback';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 const KINDS: { v: FeedbackKind; label: string; icon: IconName; tint: Tint; placeholder: string }[] = [
   { v: 'idea', label: 'An idea', icon: 'lightbulb-on-outline', tint: 'gold', placeholder: 'What would make Allbody better for you?' },
@@ -86,7 +86,7 @@ export default function FeedbackPage() {
     >
       <Card>
         <AppText variant="bodyStrong" style={{ textAlign: 'center', marginBottom: space.sm }}>
-          How are you enjoying Allbody Plus?
+          How are you enjoying <Brand name="Allbody Plus" size={type.bodyStrong.fontSize} />?
         </AppText>
         <HeartRating value={rating} onChange={setRating} />
       </Card>

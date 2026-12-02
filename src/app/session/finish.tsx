@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner } from '@/components/art';
 import { HeartRating } from '@/components/HeartRating';
-import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
+import { AppText, Brand, Button, Card, shadow, Stat } from '@/components/ui';
 import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
 import { saveWorkoutToHealth } from '@/lib/healthSync';
@@ -13,7 +13,7 @@ import { syncReminders } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import { FinishResult, finishWorkout } from '@/workout/api';
 import { toDisplay, unitLabel, useSession } from '@/workout/session';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 type Rating = 'too_easy' | 'just_right' | 'too_hard';
 
@@ -170,7 +170,7 @@ export default function Finish() {
               {feedbackRating == null ? (
                 <>
                   <AppText variant="heading" style={{ textAlign: 'center' }}>
-                    How are you enjoying Allbody Plus?
+                    How are you enjoying <Brand name="Allbody Plus" size={type.heading.fontSize} />?
                   </AppText>
                   <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.sm }}>
                     You’ve finished a few workouts now. We’d love to know.

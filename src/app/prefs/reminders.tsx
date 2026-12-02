@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { PrefsScreen } from '@/components/PrefsScreen';
 import { SettingsGroup, SettingsSwitch } from '@/components/SettingsRow';
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Brand, Button, Card } from '@/components/ui';
 import { WheelPicker } from '@/components/WheelPicker';
 import { ensureNotificationPermission, loadReminderPrefs, MOTIVATION_HOUR, motivationFor, ReminderPrefs, saveReminderPrefs, syncReminders, timeLabel } from '@/lib/reminders';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 // 5:00 AM to 11:00 PM in 15-minute steps, as minutes after midnight.
 const TIMES = Array.from({ length: (23 - 5) * 4 + 1 }, (_, i) => 5 * 60 + i * 15);
@@ -53,7 +53,7 @@ export default function RemindersPrefs() {
       ) : null}
       {blocked ? (
         <Card tone="pink">
-          <AppText style={{ marginBottom: space.sm }}>Notifications are turned off for Allbody Plus. Turn them on in your phone’s settings to get reminders.</AppText>
+          <AppText style={{ marginBottom: space.sm }}>Notifications are turned off for <Brand name="Allbody Plus" size={type.body.fontSize} />. Turn them on in your phone’s settings to get reminders.</AppText>
           <Button label="Open settings" variant="secondary" onPress={() => Linking.openSettings()} />
         </Card>
       ) : null}

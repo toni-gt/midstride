@@ -61,18 +61,22 @@ export function AppText({
 }
 
 /**
- * The name "Allbody+" in small capitals, for use inside a line of text: capitals at 80% of the
- * surrounding size, so they sit at about the height of lowercase letters. `size` is the
- * surrounding text's font size. Screen readers still hear "Allbody+".
+ * The app's name ("Allbody+" or "Allbody Plus") in small capitals, for use inside a line of text:
+ * capitals at 80% of the surrounding size, so they sit at about the height of lowercase letters.
+ * `size` is the surrounding text's font size. Screen readers still hear the normal words.
  */
-export function Brand({ size }: { size: number }) {
-  return <Text style={{ fontSize: Math.round(size * 0.8), letterSpacing: size * 0.04 }}>ALLBODY+</Text>;
+export function Brand({ name = 'Allbody+', size }: { name?: string; size: number }) {
+  return <Text style={{ fontSize: Math.round(size * 0.8), letterSpacing: size * 0.04 }}>{name.toUpperCase()}</Text>;
 }
 
-/** Text with every "Allbody+" shown in small capitals (see Brand). */
-export function withBrand(text: string, size: number) {
-  const parts = text.split('Allbody+');
-  return parts.flatMap((part, i) => (i === 0 ? [part] : [<Brand key={i} size={size} />, part]));
+const BRAND_NAMES = /(Allbody\+|Allbody Plus)/;
+
+/** Text with every "Allbody+" and "Allbody Plus" shown in small capitals (see Brand). */
+export function withBrand(text: string, size: number = type.body.fontSize) {
+  return text
+    .split(BRAND_NAMES)
+    .map((part, i) => (i % 2 ? <Brand key={i} name={part} size={size} /> : part))
+    .filter((part) => part !== '');
 }
 
 // ---------- Buttons ----------

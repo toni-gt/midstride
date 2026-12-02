@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { PrefsScreen } from '@/components/PrefsScreen';
 import { SettingsGroup, SettingsRow, SettingsSwitch } from '@/components/SettingsRow';
-import { AppText, Card } from '@/components/ui';
+import { AppText, Card, withBrand } from '@/components/ui';
 import { health } from '@/lib/health';
 import { healthConnected, importWeightFromHealth, setHealthConnected } from '@/lib/healthSync';
-import { colors, space } from '@/theme';
+import { colors, space, type } from '@/theme';
 
 export default function HealthPrefs() {
   const name = health.name ?? (Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect');
@@ -89,7 +89,7 @@ export default function HealthPrefs() {
 
       {msg ? (
         <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.sm }}>
-          {msg}
+          {withBrand(msg, type.small.fontSize)}
         </AppText>
       ) : null}
     </PrefsScreen>

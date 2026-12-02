@@ -1,9 +1,9 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
-import { AppText } from '@/components/ui';
+import { AppText, withBrand } from '@/components/ui';
 import { PRIVACY_SECTIONS } from '@/content/privacy';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 // Readable without an account (Apple guideline 5.1.1(i)): linked from the paywall, sign-up and Settings.
 export default function PrivacyPolicy() {
@@ -18,19 +18,19 @@ export default function PrivacyPolicy() {
         {PRIVACY_SECTIONS.map((s) => (
           <View key={s.title} style={{ marginBottom: space.lg }}>
             <AppText variant="heading" accessibilityRole="header" style={{ marginBottom: space.sm }}>
-              {s.title}
+              {withBrand(s.title, type.heading.fontSize)}
             </AppText>
             {s.blocks.map((b, i) =>
               typeof b === 'string' ? (
                 <AppText key={i} style={styles.para}>
-                  {b}
+                  {withBrand(b)}
                 </AppText>
               ) : 'list' in b ? (
                 <View key={i} style={styles.para}>
                   {b.list.map((li) => (
                     <View key={li} style={{ flexDirection: 'row', gap: space.sm, marginBottom: 4 }}>
                       <AppText>•</AppText>
-                      <AppText style={{ flex: 1 }}>{li}</AppText>
+                      <AppText style={{ flex: 1 }}>{withBrand(li)}</AppText>
                     </View>
                   ))}
                 </View>
@@ -41,7 +41,7 @@ export default function PrivacyPolicy() {
                       <AppText variant="bodyStrong">{row[0]}</AppText>
                       {row.slice(1).map((cell, c) => (
                         <AppText key={c} variant="small" color={c === 0 ? colors.ink : colors.inkSoft}>
-                          {b.table[0][c + 1]}: {cell}
+                          {b.table[0][c + 1]}: {withBrand(cell, type.small.fontSize)}
                         </AppText>
                       ))}
                     </View>
