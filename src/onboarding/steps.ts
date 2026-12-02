@@ -41,7 +41,7 @@ export const STEPS: Step[] = [
       { value: 'tone_up', label: 'Tone up', description: 'Firmer, more defined muscles' },
       { value: 'lose_fat_keep_muscle', label: 'Lose fat, keep muscle', description: 'Great if you are on a GLP-1 or cutting back' },
       { value: 'move_without_pain', label: 'Move without pain', description: 'Ease stiff joints and aches' },
-      { value: 'maintain', label: 'Stay where I am', description: 'Keep what I have as I age' },
+      { value: 'maintain', label: 'Stay where I am', description: 'Keep my strength and keep showing up' },
     ],
   },
   {

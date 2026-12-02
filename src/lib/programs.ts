@@ -35,8 +35,8 @@ export const PROGRAMS: Program[] = [
     days: 3,
     minutes: 30,
     weeks: 8,
-    blurb: 'Steady, progressive lifting that supports bone density through menopause.',
-    forWho: ['Peri- and post-menopause', 'Building real strength', 'Full body each session'],
+    blurb: 'Steady, progressive lifting that builds strong bones and muscle for life.',
+    forWho: ['Building real strength', 'Full body each session', 'Long-term bone health'],
   },
   {
     id: 'muscle-keeper',
