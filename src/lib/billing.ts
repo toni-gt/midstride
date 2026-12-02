@@ -38,13 +38,14 @@ export interface PlanOption {
   period: Period;
   price: string; // e.g. "CA$99.00"
   perMonth?: string; // yearly only, for comparison
+  amount?: number; // numeric price in the same currency, to work out the yearly saving
   trialDays: number;
   pkg?: PurchasesPackage; // real store package (not in test mode)
 }
 
 const TEST_PRICES = {
-  CA: { yearly: 'CA$99', monthly: 'CA$14.99', perMonth: 'CA$8.25' },
-  US: { yearly: 'US$79', monthly: 'US$11.99', perMonth: 'US$6.58' },
+  CA: { yearly: 'CA$99', monthly: 'CA$14.99', perMonth: 'CA$8.25', yearlyAmount: 99, monthlyAmount: 14.99 },
+  US: { yearly: 'US$79', monthly: 'US$11.99', perMonth: 'US$6.58', yearlyAmount: 79, monthlyAmount: 11.99 },
 };
 
 let configuredFor: string | null = null;
@@ -70,21 +71,22 @@ export async function loadPlanOptions(): Promise<PlanOption[]> {
         period: 'yearly',
         price: p.priceString,
         perMonth: p.pricePerMonthString ?? undefined,
+        amount: p.price,
         trialDays: trialDaysOf(p.introPrice),
         pkg: cur.annual,
       });
     }
     if (cur?.monthly) {
       const p = cur.monthly.product;
-      out.push({ period: 'monthly', price: p.priceString, trialDays: trialDaysOf(p.introPrice), pkg: cur.monthly });
+      out.push({ period: 'monthly', price: p.priceString, amount: p.price, trialDays: trialDaysOf(p.introPrice), pkg: cur.monthly });
     }
     if (out.length) return out;
     throw new Error('Subscriptions are not available right now. Please try again later.');
   }
   const t = TEST_PRICES[deviceCountry()];
   return [
-    { period: 'yearly', price: t.yearly, perMonth: t.perMonth, trialDays: TRIAL_DAYS },
-    { period: 'monthly', price: t.monthly, trialDays: TRIAL_DAYS },
+    { period: 'yearly', price: t.yearly, perMonth: t.perMonth, amount: t.yearlyAmount, trialDays: TRIAL_DAYS },
+    { period: 'monthly', price: t.monthly, amount: t.monthlyAmount, trialDays: TRIAL_DAYS },
   ];
 }
 
@@ -121,3 +123,12 @@ export async function restore(): Promise<boolean> {
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 // Allbody's own privacy policy. Required by Apple before submission; the link is hidden until set.
 export const PRIVACY_URL: string | null = process.env.EXPO_PUBLIC_PRIVACY_URL || null;
+
+/** How much cheaper yearly is than 12 months of monthly, as a whole percent (null if unknown or no saving). */
+export function yearlySavingPct(options: PlanOption[]): number | null {
+  const y = options.find((o) => o.period === 'yearly')?.amount;
+  const m = options.find((o) => o.period === 'monthly')?.amount;
+  if (!y || !m) return null;
+  const pct = Math.floor((1 - y / (m * 12)) * 100);
+  return pct >= 5 ? pct : null;
+}

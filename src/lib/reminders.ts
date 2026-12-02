@@ -131,9 +131,12 @@ export function cancelAllReminders() {
 export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()): Promise<number> {
   if (!supported) return 0;
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!prefs.workouts && !prefs.motivation) return 0;
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return 0;
+  // The paywall promises a reminder before a free trial turns paid, so this one ignores her
+  // reminder settings. The end date comes from our server, so it stays right on every phone.
+  const trial = await scheduleTrialEndReminder();
+  if (!prefs.workouts && !prefs.motivation) return trial;
 
   const now = new Date();
   const until = new Date(now.getTime() + DAYS_AHEAD * 86400000);
@@ -166,7 +169,33 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
       },
     });
   }
-  return planned.length;
+  return planned.length + trial;
+}
+
+/** Days before a trial turns paid that she gets a heads-up (the paywall's timeline says so). */
+export const TRIAL_REMINDER_DAYS = 2;
+
+async function scheduleTrialEndReminder(): Promise<number> {
+  const { data } = await supabase.rpc('my_access');
+  const a = data as { active?: boolean; until?: string | null; period_type?: string | null; status?: string | null } | null;
+  if (!a?.active || a.period_type !== 'trial' || a.status === 'cancelled' || !a.until) return 0;
+  const ends = Date.parse(a.until);
+  const when = new Date(ends - TRIAL_REMINDER_DAYS * 86400000);
+  if (!Number.isFinite(ends) || when.getTime() < Date.now() + 60000) return 0;
+  const day = new Date(ends).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Your free trial ends in 2 days',
+      body: `Your membership starts on ${day}. Nothing to do if you're staying. To cancel, use your store's subscription settings.`,
+      data: { url: '/prefs/account' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: when,
+      ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+    },
+  });
+  return 1;
 }
 
 export interface PlannedNotification {

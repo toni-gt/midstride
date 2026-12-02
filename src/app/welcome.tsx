@@ -43,10 +43,10 @@ export default function Welcome() {
 
         <View style={styles.body}>
           <AppText variant="display" accessibilityRole="header">
-            Strong looks like you.
+            Gain back your confidence in 90 days.
           </AppText>
           <AppText color={colors.inkSoft}>
-            Strength training made for plus-size women. Moves that fit your body, joint-friendly options and short
+            Strength training made for plus-size women: moves that fit your body, joint-friendly options and short
             sessions that grow with you.
           </AppText>
           <View style={styles.note}>

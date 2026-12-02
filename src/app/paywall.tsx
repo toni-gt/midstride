@@ -1,11 +1,18 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Button, Card, Screen, shadow } from '@/components/ui';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { IconBubble, IconName, Tint } from '@/components/SettingsRow';
+import { AppText, Button, Card, shadow } from '@/components/ui';
+import { onboardingPhoto } from '@/content/demos';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
-import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL } from '@/lib/billing';
+import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, TERMS_URL, yearlySavingPct } from '@/lib/billing';
+import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
 import { colors, radius, space } from '@/theme';
 
 // Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
@@ -18,6 +25,9 @@ export default function Paywall() {
   const { session } = useAuth();
   const guest = !!session?.user.is_anonymous;
   const access = useAccess();
+  const { height } = useWindowDimensions();
+  const heroHeight = Math.round(Math.min(Math.max(height * 0.3, 200), 320));
+  const heroPhoto = onboardingPhoto('ready');
   const [options, setOptions] = useState<PlanOption[] | null>(null);
   const [period, setPeriod] = useState<'yearly' | 'monthly'>('yearly');
   const [busy, setBusy] = useState(false);
@@ -80,8 +90,11 @@ export default function Paywall() {
         setNote('Test mode: nothing was bought, so the app stays locked. Testers can be given a pass instead.');
         return;
       }
-      if (await confirmWithServer()) next();
-      else setNote(stillConfirming);
+      if (await confirmWithServer()) {
+        // The trial timeline promises a reminder before it ends: ask now, right when it makes sense.
+        if (trialDays) await ensureNotificationPermission().catch(() => false);
+        next();
+      } else setNote(stillConfirming);
     } finally {
       setBusy(false);
     }
@@ -104,94 +117,159 @@ export default function Paywall() {
     }
   };
 
-  return (
-    <Screen
-      footer={
-        <>
-          <Button label={trialDays ? `Start my ${trialDays}-day free trial` : 'Subscribe'} onPress={start} disabled={!option} loading={busy} />
-          {option ? (
-            <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs }}>
-              {trialDays ? `Free for ${trialDays} days, then ${thenText}. ` : `${thenText}. `}
-              Renews automatically until cancelled. Cancel anytime in your {STORE_ACCOUNT} settings at least 24 hours before the trial ends.
-            </AppText>
-          ) : null}
-        </>
-      }
-    >
-      <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
-        ALLBODY MEMBERSHIP
-      </AppText>
-      <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.md }}>
-        Train with a plan that adapts to you
-      </AppText>
-      <Card tone="pink">
-        {[
-          'Your full plan, adjusted after every workout',
-          'Gentler versions for sore joints, no floor work if you prefer',
-          'Single and custom workouts, history, records and photos',
-          'Lighter sessions on low-energy days',
-        ].map((t) => (
-          <View key={t} style={{ flexDirection: 'row', gap: space.sm, marginBottom: 6 }}>
-            <AppText color={colors.salmonDeep} style={{ fontWeight: '800' }}>
-              ✓
-            </AppText>
-            <AppText style={{ flex: 1 }}>{t}</AppText>
-          </View>
-        ))}
-      </Card>
+  const saving = options ? yearlySavingPct(options) : null;
+  const ctaLabel = trialDays ? `Start my free ${trialDays} days` : 'Subscribe';
 
-      {!options && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginVertical: space.lg }} /> : null}
-      <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.sm, marginBottom: space.md }}>
-        {(options ?? []).map((o) => {
-          const on = o.period === period;
-          return (
-            <Pressable key={o.period} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPeriod(o.period)} style={[styles.plan, on && styles.planOn]}>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                  <AppText variant="bodyStrong">{o.period === 'yearly' ? 'Yearly' : 'Monthly'}</AppText>
-                  {o.period === 'yearly' ? (
+  return (
+    <View style={styles.screen}>
+      <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: space.lg }}>
+        <View style={[styles.hero, { height: heroHeight }]}>
+          <Image
+            source={heroPhoto ? { uri: heroPhoto } : undefined}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition="top"
+            transition={200}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+          <LinearGradient colors={['rgba(255,244,241,0)', colors.blush]} locations={[0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        </View>
+
+        <View style={styles.body}>
+          <AppText variant="display" accessibilityRole="header" style={{ textAlign: 'center' }}>
+            {trialDays ? 'Try Allbody+ free' : 'Join Allbody+'}
+          </AppText>
+          <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.lg }}>
+            {trialDays ? `Your plan is ready. ${trialDays} days free.` : 'Your plan is ready.'}
+          </AppText>
+
+          <View style={{ gap: space.md, marginBottom: space.xl }}>
+            {BENEFITS.map((b) => (
+              <View key={b.title} style={styles.benefit}>
+                <IconBubble icon={b.icon} tint={b.tint} size={40} />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="bodyStrong">{b.title}</AppText>
+                  <AppText variant="small" color={colors.inkSoft}>
+                    {b.line}
+                  </AppText>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {!options && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginVertical: space.lg }} /> : null}
+          <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.lg, marginBottom: space.xl }}>
+            {(options ?? []).map((o) => {
+              const on = o.period === period;
+              const yearly = o.period === 'yearly';
+              return (
+                <Pressable
+                  key={o.period}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${yearly ? 'Yearly' : 'Monthly'}${yearly && saving ? `, save ${saving} percent` : ''}`}
+                  onPress={() => setPeriod(o.period)}
+                  style={[styles.plan, on && styles.planOn]}
+                >
+                  {yearly && saving ? (
                     <View style={styles.badge}>
-                      <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '700' }} color={colors.white}>
-                        BEST VALUE
+                      <AppText style={styles.badgeText} color={colors.white}>
+                        SAVE {saving}%
                       </AppText>
                     </View>
                   ) : null}
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="bodyStrong">{yearly ? 'Yearly' : 'Monthly'}</AppText>
+                    <AppText variant="small" color={colors.inkSoft}>
+                      {o.trialDays ? `${o.trialDays} days free, then ` : ''}
+                      {o.price}/{yearly ? 'yr' : 'mo'}
+                    </AppText>
+                  </View>
+                  {yearly && o.perMonth ? (
+                    <AppText variant="small" style={{ fontWeight: '700' }} color={on ? colors.salmonDeep : colors.inkSoft}>
+                      {o.perMonth}/mo
+                    </AppText>
+                  ) : null}
+                  <View style={[styles.radio, on && { borderColor: colors.salmonDeep }]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {trialDays ? (
+            <View style={{ marginBottom: space.lg }}>
+              <AppText variant="heading" style={{ marginBottom: space.md }}>
+                How your free trial works
+              </AppText>
+              {[
+                { icon: 'lock-open-variant-outline' as const, when: 'Today', what: 'Full access to your plan and every workout.' },
+                {
+                  icon: 'bell-ring-outline' as const,
+                  when: `Day ${trialDays - TRIAL_REMINDER_DAYS}`,
+                  what: 'We send you a reminder that your trial ends soon.',
+                },
+                { icon: 'star-outline' as const, when: `Day ${trialDays}`, what: `Your membership starts at ${thenText}. Cancel anytime before.` },
+              ].map((step, i, all) => (
+                <View key={step.when} style={styles.step}>
+                  <View style={{ alignItems: 'center' }}>
+                    <View style={[styles.stepDot, i === 0 && { backgroundColor: colors.salmonDeep }]}>
+                      <MaterialCommunityIcons name={step.icon} size={18} color={i === 0 ? colors.white : colors.salmonDeep} />
+                    </View>
+                    {i < all.length - 1 ? <View style={styles.stepLine} /> : null}
+                  </View>
+                  <View style={{ flex: 1, paddingBottom: space.md }}>
+                    <AppText variant="bodyStrong">{step.when}</AppText>
+                    <AppText variant="small" color={colors.inkSoft}>
+                      {step.what}
+                    </AppText>
+                  </View>
                 </View>
-                <AppText variant="small" color={colors.inkSoft}>
-                  {o.trialDays ? `${o.trialDays} days free, then ` : ''}
-                  {o.price} / {o.period === 'yearly' ? 'year' : 'month'}
-                  {o.perMonth ? ` (${o.perMonth} / month)` : ''}
-                </AppText>
-              </View>
-              <View style={[styles.radio, on && { borderColor: colors.salmonDeep }]}>{on ? <View style={styles.radioDot} /> : null}</View>
-            </Pressable>
-          );
-        })}
-      </View>
+              ))}
+            </View>
+          ) : null}
 
-      {access.status === 'error' ? (
-        <Card tone="pink">
-          <AppText color={colors.danger}>We couldn’t check your membership. Connect to the internet and try again.</AppText>
-          <Button label="Try again" variant="quiet" onPress={() => access.refresh()} />
-        </Card>
-      ) : null}
-      {error ? (
-        <Card tone="pink">
-          <AppText color={colors.danger}>{error}</AppText>
-        </Card>
-      ) : null}
-      {note ? (
-        <AppText color={colors.inkSoft} style={{ marginBottom: space.md }} accessibilityLiveRegion="polite">
-          {note}
-        </AppText>
-      ) : null}
+          {access.status === 'error' ? (
+            <Card tone="pink">
+              <AppText color={colors.danger}>We couldn’t check your membership. Connect to the internet and try again.</AppText>
+              <Button label="Try again" variant="quiet" onPress={() => access.refresh()} />
+            </Card>
+          ) : null}
+          {error ? (
+            <Card tone="pink">
+              <AppText color={colors.danger}>{error}</AppText>
+            </Card>
+          ) : null}
+          {note ? (
+            <AppText color={colors.inkSoft} style={{ marginBottom: space.md }} accessibilityLiveRegion="polite">
+              {note}
+            </AppText>
+          ) : null}
 
-      <View style={styles.links}>
-        <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
-        <Button label="Terms of Use" variant="quiet" onPress={() => Linking.openURL(TERMS_URL)} />
-        <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
-        {session && !guest ? <Button label="My account" variant="quiet" onPress={() => router.push('/prefs/account')} /> : null}
-      </View>
+          {option ? (
+            <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.sm }}>
+              {trialDays ? `Free for ${trialDays} days, then ${thenText}. ` : `${thenText}. `}
+              Renews automatically until cancelled. Cancel anytime in your {STORE_ACCOUNT} settings at least 24 hours before the
+              {trialDays ? ' trial ends' : ' renewal date'}.
+            </AppText>
+          ) : null}
+          <View style={styles.links}>
+            <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
+            <Button label="Terms of Use" variant="quiet" onPress={() => Linking.openURL(TERMS_URL)} />
+            <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
+            {session && !guest ? <Button label="My account" variant="quiet" onPress={() => router.push('/prefs/account')} /> : null}
+          </View>
+        </View>
+      </ScrollView>
+
+      <SafeAreaView edges={['bottom']} style={[styles.footer, shadow]}>
+        <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} />
+        {option && trialDays ? (
+          <AppText variant="small" color={colors.ink} style={{ textAlign: 'center', fontWeight: '600' }}>
+            No charge today · Cancel anytime
+          </AppText>
+        ) : null}
+      </SafeAreaView>
 
       <Modal visible={!!testSheet} transparent animationType="slide" onRequestClose={() => closeTest(false)}>
         <Pressable style={styles.scrim} onPress={() => closeTest(false)} accessibilityLabel="Cancel" />
@@ -213,11 +291,22 @@ export default function Paywall() {
           <Button label="Cancel" variant="quiet" onPress={() => closeTest(false)} />
         </View>
       </Modal>
-    </Screen>
+    </View>
   );
 }
 
+const BENEFITS: { icon: IconName; tint: Tint; title: string; line: string }[] = [
+  { icon: 'dumbbell', tint: 'rose', title: 'A plan made for your body', line: 'It adjusts after every workout you log.' },
+  { icon: 'human-handsup', tint: 'lilac', title: 'Joint-friendly moves', line: 'Gentler swaps, and no floor work if you prefer.' },
+  { icon: 'battery-heart-variant', tint: 'peach', title: 'Low-energy days covered', line: 'Shorter, lighter sessions when you need them.' },
+  { icon: 'chart-line', tint: 'mint', title: 'See yourself get stronger', line: 'History, records, photos and calories.' },
+];
+
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.blush },
+  hero: { width: '100%', maxWidth: 560, alignSelf: 'center', overflow: 'hidden', backgroundColor: colors.pinkSoft },
+  body: { paddingHorizontal: space.lg, marginTop: -space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -226,14 +315,38 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 2,
     borderColor: colors.border,
-    padding: space.md,
-    minHeight: 60,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md + 2,
+    minHeight: 64,
   },
   planOn: { borderColor: colors.salmonDeep, backgroundColor: colors.pinkSoft },
-  badge: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: {
+    position: 'absolute',
+    top: -12,
+    left: '50%',
+    marginLeft: -52,
+    width: 104,
+    alignItems: 'center',
+    backgroundColor: colors.salmonDeep,
+    borderRadius: radius.pill,
+    paddingVertical: 3,
+  },
+  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.4 },
   radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.salmonDeep },
+  step: { flexDirection: 'row', gap: space.md },
+  stepDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  stepLine: { width: 2, flex: 1, minHeight: 14, backgroundColor: colors.border, marginVertical: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  footer: {
+    backgroundColor: colors.blush,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    gap: space.xs,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
   scrim: { flex: 1, backgroundColor: 'rgba(59,37,34,0.35)' },
   sheet: { backgroundColor: colors.blush, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.lg, paddingBottom: space.xl },
   testTag: { alignSelf: 'flex-start', backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, marginBottom: space.sm },
