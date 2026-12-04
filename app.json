@@ -1,0 +1,82 @@
+{
+  "expo": {
+    "name": "Allbody Plus",
+    "slug": "allbody",
+    "scheme": "allbody",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFF4F1",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.allbody.app"
+    },
+    "android": {
+      "package": "com.allbody.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FDE2DC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.health.WRITE_EXERCISE",
+        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_WEIGHT"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allbody Plus uses your photo library so you can add private progress photos. Only you can see them.",
+          "cameraPermission": "Allbody Plus uses your camera so you can take private progress photos. Only you can see them.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-image",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#B9472F"
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Allbody Plus reads your body weight so it can estimate the calories you burn in each workout.",
+          "NSHealthUpdateUsageDescription": "Allbody Plus saves your finished workouts and calories burned to Apple Health.",
+          "background": false
+        }
+      ],
+      "react-native-health-connect"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "tonicapital",
+    "extra": {
+      "eas": {
+        "projectId": "bbaf75d9-51ba-4521-85a0-05b4f5ab5b31"
+      }
+    }
+  }
+}

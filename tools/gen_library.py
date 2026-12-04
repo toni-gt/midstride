@@ -1,4 +1,4 @@
-"""Generate the Midstride starter exercise library + split templates as SQL (migration 07)."""
+"""Generate the Allbody starter exercise library + split templates as SQL (migration 07)."""
 
 # (name, pattern, category, muscles, equipment, joints_loaded, is_floor, impact, unilateral, measure, start_kg,
 #  instructions, standard_cue, (easier_kind, easier_cue) or None, harder_cue or None)

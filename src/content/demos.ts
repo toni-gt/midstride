@@ -1,0 +1,130 @@
+import { supabaseUrl } from '@/lib/supabase';
+
+// Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
+//   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
+// Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
+const DEMO_VERSION = 3;
+const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
+
+// Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
+// dumbbell-romanian-deadlift, banded-good-morning, bodyweight-hip-hinge. They show the icon meanwhile.
+const AVAILABLE = new Set([
+  'band-pull-apart',
+  'banded-overhead-press',
+  'banded-pulldown',
+  'banded-seated-row',
+  'banded-side-step',
+  'banded-standing-kickback',
+  'bird-dog',
+  'calf-raise',
+  'cat-cow',
+  'chest-press-machine',
+  'dead-bug',
+  'doorway-chest-stretch',
+  'dumbbell-biceps-curl',
+  'dumbbell-chest-press',
+  'dumbbell-floor-press',
+  'dumbbell-lateral-raise',
+  'farmer-carry',
+  'glute-bridge',
+  'goblet-squat',
+  'heel-drops',
+  'heel-to-toe-walk',
+  'hip-circles',
+  'hip-thrust',
+  'incline-plank',
+  'incline-push-up',
+  'kettlebell-deadlift',
+  'lat-pulldown',
+  'leg-press',
+  'marching-with-arm-swings',
+  'one-arm-dumbbell-row',
+  'overhead-triceps-extension',
+  'pallof-press',
+  'pelvic-floor-breathing',
+  'prone-y-t-raise',
+  'reverse-lunge',
+  'seated-cable-row',
+  'seated-dumbbell-shoulder-press',
+  'seated-hamstring-stretch',
+  'single-leg-stand',
+  'sit-to-stand',
+  'step-up',
+  'supported-split-squat',
+  'thoracic-open-book',
+  'wall-push-up',
+  'wall-sit',
+]);
+
+// Versions that move differently from the standard exercise get their own photos, in
+// <slug>--<kind>/ (e.g. goblet-squat--seated is a sit-to-stand from a bench holding a dumbbell).
+// Any seat or support is a gym bench, never a chair.
+const VARIANTS = new Set([
+  'band-pull-apart--seated',
+  'banded-overhead-press--seated',
+  'banded-side-step--seated',
+  'banded-standing-kickback--seated',
+  'bird-dog--standing',
+  'calf-raise--seated',
+  'cat-cow--seated',
+  'dead-bug--seated',
+  'dumbbell-biceps-curl--seated',
+  'dumbbell-lateral-raise--seated',
+  'glute-bridge--standing',
+  'goblet-squat--seated',
+  'hip-circles--seated',
+  'incline-plank--low_impact',
+  'marching-with-arm-swings--seated',
+  'overhead-triceps-extension--seated',
+  'pallof-press--seated',
+  'prone-y-t-raise--standing',
+  'reverse-lunge--low_impact',
+  'thoracic-open-book--seated',
+  'wall-push-up--seated',
+]);
+
+// Versions that are really another exercise's movement and reuse its photos.
+const ALIASES: Record<string, string> = {
+  'one-arm-dumbbell-row--seated': 'banded-seated-row',
+  'sit-to-stand--harder': 'goblet-squat--seated',
+};
+
+export function demoSlug(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export type Demo = { thumb: string; start: string; end: string };
+
+/**
+ * Demo image URLs for an exercise, or null when it has none yet. Pass the version (`kind`)
+ * when known: versions that move differently show their own photos, the rest show the standard ones.
+ */
+export function demoFor(name: string, kind?: string | null): Demo | null {
+  const base = demoSlug(name);
+  const key = kind ? `${base}--${kind}` : '';
+  const folder = key && VARIANTS.has(key) ? key : key && ALIASES[key] ? ALIASES[key] : AVAILABLE.has(base) ? base : null;
+  if (!folder) return null;
+  const url = (file: string) => `${BASE}/${folder}/${file}.jpg?v=${DEMO_VERSION}`;
+  return { thumb: url('thumb'), start: url('start'), end: url('end') };
+}
+
+/** Gym photos of the same model shown at the top of each onboarding screen. */
+// The days/minutes screen has no photo (the walking photo was dropped).
+export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'equipment' | 'safety' | 'building' | 'ready';
+
+// v5: four different women (no one more than twice), each on different gym equipment; bump to refresh phone caches.
+const OB_VERSION = 7;
+
+export function onboardingPhoto(scene: string): string | null {
+  const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'equipment', 'safety', 'building', 'ready'];
+  if (!known.includes(scene as OnboardingScene)) return null;
+  return `${BASE}/ob-${scene}/photo.jpg?v=${OB_VERSION}`;
+}
+
+/** Photo of the model meditating, shown on rest days. */
+export function restPhoto(): string {
+  return `${BASE}/ob-rest/photo.jpg?v=${DEMO_VERSION}`;
+}
