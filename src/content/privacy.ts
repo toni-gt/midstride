@@ -3,12 +3,12 @@
 export const POLICY = {
   company: 'Toni Capital Inc.',
   /** City only: no street address is published. Swap in a PO box or virtual mailbox if one is set up. */
-  address: 'Toronto, Ontario, Canada',
+  address: 'Edmonton, Alberta, Canada',
   email: 'support@allbodyplus.com',
   emailProvider: '[Email delivery provider]',
   emailProviderWhere: '[Country]',
   /** Province whose laws govern the Terms of Use (where the company is based). */
-  province: 'Ontario',
+  province: 'Alberta',
   effective: '[effective date]',
   updated: '[date]',
 };
@@ -26,7 +26,7 @@ export const PRIVACY_SECTIONS: Section[] = [
     title: '1. Who we are',
     blocks: [
       `Allbody Plus is a strength-training app for plus-size women, operated by ${P.company}, ${P.address} ("Allbody Plus", "we", "us"). This policy explains what personal information the Allbody Plus app collects, why, who we share it with, and the choices and rights you have. It applies to everyone who uses the app, in Canada, the United States or elsewhere.`,
-      `Allbody Plus (also Allbody+ and a+) is a digital fitness and wellness platform owned and operated by ${P.company}, based in ${P.address}. Our privacy officer is responsible for how we protect personal information: contact them at ${P.email}.`,
+      `Allbody Plus (also Allbody+ and a+) is a digital fitness and wellness platform owned and operated by ${P.company}, an Ontario corporation based in ${P.address}. Our privacy officer is responsible for how we protect personal information: contact them at ${P.email}.`,
       `Effective date: ${P.effective}. Last updated: ${P.updated}.`,
     ],
   },
