@@ -35,6 +35,9 @@ export const TRIAL_DAYS = 14;
 
 export type Period = 'yearly' | 'monthly';
 
+/** The plans' names on the paywall (same names as the RevenueCat products). */
+export const PLAN_NAMES: Record<Period, string> = { yearly: 'The Strong Era', monthly: 'The Glow Club' };
+
 export interface PlanOption {
   period: Period;
   price: string; // e.g. "CA$99.00"

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { loadPlanOverview, type PlanOverview } from '@/lib/plan';
 import { loadProfile, type ProfileSummary } from '@/lib/profile';
 import { minutesLabel } from '@/lib/time';
-import { BILLING_TEST_MODE, configureBilling, loadPlanOptions, PlanOption, purchase, restore, yearlySavingPct } from '@/lib/billing';
+import { BILLING_TEST_MODE, configureBilling, PLAN_NAMES, loadPlanOptions, PlanOption, purchase, restore, yearlySavingPct } from '@/lib/billing';
 import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
 import { colors, radius, space, type } from '@/theme';
 
@@ -194,7 +194,7 @@ export default function Paywall() {
                   key={o.period}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${yearly ? 'Yearly' : 'Monthly'}${yearly && saving ? `, save ${saving} percent` : ''}`}
+                  accessibilityLabel={`${PLAN_NAMES[o.period]}, ${yearly ? 'yearly' : 'monthly'}${yearly && saving ? `, save ${saving} percent` : ''}`}
                   onPress={() => setPeriod(o.period)}
                   style={[styles.plan, on && styles.planOn]}
                 >
@@ -206,9 +206,9 @@ export default function Paywall() {
                     </View>
                   ) : null}
                   <View style={{ flex: 1 }}>
-                    <AppText variant="bodyStrong">{yearly ? 'Yearly' : 'Monthly'}</AppText>
+                    <AppText variant="bodyStrong">{PLAN_NAMES[o.period]}</AppText>
                     <AppText variant="small" color={colors.inkSoft}>
-                      {o.trialDays ? `${o.trialDays} days free, then ` : ''}
+                      {yearly ? 'Yearly' : 'Monthly'} · {o.trialDays ? `${o.trialDays} days free, then ` : ''}
                       {o.price}/{yearly ? 'yr' : 'mo'}
                     </AppText>
                   </View>
@@ -314,7 +314,7 @@ export default function Paywall() {
           </View>
           <AppText variant="heading">Confirm subscription</AppText>
           <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-            Allbody Membership, {period === 'yearly' ? 'yearly' : 'monthly'}: {trialDays ? `${trialDays} days free, then ` : ''}
+            {PLAN_NAMES[period]} ({period === 'yearly' ? 'yearly' : 'monthly'}): {trialDays ? `${trialDays} days free, then ` : ''}
             {thenText}.
           </AppText>
           <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>
