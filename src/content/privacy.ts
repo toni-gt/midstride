@@ -3,12 +3,12 @@
 export const POLICY = {
   company: 'Toni Capital Inc.',
   /** City only: no street address is published. Swap in a PO box or virtual mailbox if one is set up. */
-  address: 'Edmonton, Alberta, Canada',
+  address: 'Toronto (North York), Ontario, Canada',
   email: 'support@allbodyplus.com',
   emailProvider: '[Email delivery provider]',
   emailProviderWhere: '[Country]',
   /** Province whose laws govern the Terms of Use (where the company is based). */
-  province: 'Alberta',
+  province: 'Ontario',
   effective: '[effective date]',
   updated: '[date]',
 };
@@ -26,7 +26,7 @@ export const PRIVACY_SECTIONS: Section[] = [
     title: '1. Who we are',
     blocks: [
       `Allbody Plus is a strength-training app for plus-size women, operated by ${P.company}, ${P.address} ("Allbody Plus", "we", "us"). This policy explains what personal information the Allbody Plus app collects, why, who we share it with, and the choices and rights you have. It applies to everyone who uses the app, in Canada, the United States or elsewhere.`,
-      `Allbody Plus (also Allbody+, AllbodyPlus, allbodyplus and a+) is a digital fitness and wellness platform owned and operated by ${P.company}, an Ontario corporation based in ${P.address}. Our privacy officer is responsible for how we protect personal information: contact them at ${P.email}.`,
+      `Allbody Plus (also Allbody+, AllbodyPlus, allbodyplus and a+) is a digital fitness and wellness platform owned and operated by ${P.company}, a Canadian federal corporation, ${P.address}. Allbody Plus is an operating name of ${P.company}. Our privacy officer is responsible for how we protect personal information: contact them at ${P.email}.`,
       `Effective date: ${P.effective}. Last updated: ${P.updated}.`,
     ],
   },
@@ -161,7 +161,7 @@ export const PRIVACY_SECTIONS: Section[] = [
       `Allbody Plus is for adults aged 18 and over. We do not knowingly collect information from anyone under 18. If you believe a minor has created an account, contact ${P.email} and we will delete it.`,
       'Allbody Plus provides fitness coaching, not medical care. It is not a medical device and does not diagnose or treat any condition. If the safety check flags a concern, please talk to your doctor before training. Allbody Plus is not covered by HIPAA.',
       'We will post any change to this policy here and update the date. If a change affects how we use your health information or anything you consented to, we will tell you in the app first and ask for your consent where required.',
-      `Questions about this policy, your personal information, your data protection rights or our services: ${P.company} (operating as Allbody+), ${P.address}. Privacy inquiries and customer support: ${P.email}.`,
+      `Questions about this policy, your personal information, your data protection rights or our services: ${P.company}, a Canadian federal corporation, ${P.address}. Allbody Plus is an operating name of ${P.company}. Privacy inquiries and customer support: ${P.email}.`,
     ],
   },
 ];

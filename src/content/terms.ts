@@ -123,7 +123,7 @@ export const TERMS_SECTIONS: Section[] = [
     blocks: [
       'We may update these terms as the app or the law changes. We will post the new version here with a new date, and tell you in the app before a significant change takes effect. If you do not agree, you can cancel and delete your account before then; continuing after the change means you accept it.',
       'If any part of these terms cannot be enforced, the rest still applies. We may transfer these terms as part of a sale or reorganization of the business; your rights will not be reduced as a result.',
-      `Contact: ${P.company} (operating as Allbody+), ${P.address}. Customer support: ${P.email}.`,
+      `Contact: ${P.company}, a Canadian federal corporation, ${P.address}. Allbody Plus is an operating name of ${P.company}. Customer support: ${P.email}.`,
     ],
   },
 ];
