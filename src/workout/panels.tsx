@@ -14,6 +14,8 @@ const FOCUSES: { v: Focus; label: string; blurb: string; icon: keyof typeof Ioni
   { v: 'full_body', label: 'Full body', blurb: 'A bit of everything', icon: 'body-outline' },
   { v: 'upper', label: 'Upper body', blurb: 'Arms, back, chest, shoulders', icon: 'barbell-outline' },
   { v: 'lower', label: 'Lower body', blurb: 'Legs, glutes, hips', icon: 'walk-outline' },
+  { v: 'glutes', label: 'Glutes & legs', blurb: 'Hip thrusts, hinges and hip work', icon: 'flame-outline' },
+  { v: 'gym', label: 'Gym machines', blurb: 'Machines and cables, head to toe', icon: 'fitness-outline' },
   { v: 'core_balance', label: 'Core & balance', blurb: 'Steadiness and a strong middle', icon: 'footsteps-outline' },
   { v: 'gentle', label: 'Gentle mobility', blurb: 'Loosen up on a low day', icon: 'leaf-outline' },
 ];

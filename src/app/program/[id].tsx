@@ -8,6 +8,7 @@ import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { phaseList } from '@/lib/plan';
 import { programById } from '@/lib/programs';
+import { GYM_EQUIPMENT } from '@/onboarding/toProfile';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
 import { syncReminders } from '@/lib/reminders';
@@ -19,13 +20,40 @@ export default function ProgramDetail() {
   const p = programById(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gymAsk, setGymAsk] = useState(false);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
-  const start = async () => {
+  // Gym programs: if her equipment has no machines, ask before building.
+  const onStart = async () => {
+    if (!p || !session) return;
+    if (p.needsGym && !gymAsk) {
+      const { data } = await supabase.from('gym_profiles').select('equipment').eq('is_default', true).maybeSingle();
+      const eq: string[] = data?.equipment ?? [];
+      if (!eq.includes('machine')) {
+        setGymAsk(true);
+        return;
+      }
+    }
+    start(false);
+  };
+
+  const start = async (switchToGym: boolean) => {
     if (!p || !session) return;
     setBusy(true);
     setError(null);
+    if (switchToGym) {
+      const { error: gErr } = await supabase
+        .from('gym_profiles')
+        .update({ name: 'Gym', equipment: GYM_EQUIPMENT })
+        .eq('user_id', session.user.id)
+        .eq('is_default', true);
+      if (gErr) {
+        setBusy(false);
+        setError(gErr.message);
+        return;
+      }
+    }
     const { error: pErr } = await supabase
       .from('profiles')
       .update({ days_per_week: p.days, weekly_target: p.days, minutes_pref: p.minutes, goal: p.goal })
@@ -35,7 +63,7 @@ export default function ProgramDetail() {
       setError(pErr.message);
       return;
     }
-    const { error: gErr } = await supabase.rpc('generate_plan', { p_weeks: p.weeks });
+    const { error: gErr } = await supabase.rpc('generate_plan', { p_weeks: p.weeks, p_program: p.id });
     setBusy(false);
     if (gErr) {
       setError(gErr.message);
@@ -108,6 +136,18 @@ export default function ProgramDetail() {
           Exercises are picked for your joints, equipment and experience. Starting this replaces your current plan; your workout
           history and records stay.
         </AppText>
+        {gymAsk ? (
+          <Card style={{ marginTop: space.md }}>
+            <AppText variant="bodyStrong" style={{ marginBottom: 4 }}>
+              This plan is built around gym machines
+            </AppText>
+            <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.md }}>
+              Your equipment is set to home. Do you train at a gym?
+            </AppText>
+            <Button label="Yes, I train at a gym" onPress={() => start(true)} loading={busy} />
+            <Button label="Keep my home equipment" variant="secondary" onPress={() => start(false)} disabled={busy} style={{ marginTop: space.sm }} />
+          </Card>
+        ) : null}
         {error ? (
           <AppText color={colors.danger} style={{ marginTop: space.sm }}>
             {error}
@@ -115,7 +155,7 @@ export default function ProgramDetail() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Start this plan" onPress={start} loading={busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
+        <Button label="Start this plan" onPress={onStart} loading={busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
       </View>
     </SafeAreaView>
   );

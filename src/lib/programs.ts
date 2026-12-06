@@ -1,8 +1,9 @@
 import type { FitnessGoal } from './types';
 
 // Ready-made plans in the Library. Choosing one updates her profile
-// (days, minutes, goal) and rebuilds the plan with generate_plan, so it still
-// respects her joints, equipment and life stage.
+// (days, minutes, goal) and rebuilds the plan with generate_plan(p_program = id).
+// The id matches program_styles.key in the database, which gives each program its
+// own sessions, split and settings; it still respects her joints, equipment and life stage.
 export interface Program {
   id: string;
   name: string;
@@ -13,6 +14,8 @@ export interface Program {
   weeks: number;
   blurb: string;
   forWho: string[];
+  /** Built around gym machines and cables. */
+  needsGym?: boolean;
 }
 
 export const PROGRAMS: Program[] = [
@@ -92,6 +95,43 @@ export const PROGRAMS: Program[] = [
     weeks: 8,
     blurb: 'A classic five-day split for women who love being in the gym.',
     forWho: ['Experienced lifters', 'Full gym access', 'Five days a week'],
+    needsGym: true,
+  },
+  {
+    id: 'machine-starter',
+    name: 'Machine Confidence',
+    goalLabel: 'Gym, made easy',
+    goal: 'get_stronger',
+    days: 3,
+    minutes: 30,
+    weeks: 8,
+    blurb: 'Learn the gym one machine at a time: leg press, chest press, pulldown and more, with simple settings to follow.',
+    forWho: ['New to the gym', 'Prefer machines to free weights', 'Three days a week'],
+    needsGym: true,
+  },
+  {
+    id: 'gym-glutes',
+    name: 'Glutes & Legs',
+    goalLabel: 'Lift & shape',
+    goal: 'tone_up',
+    days: 4,
+    minutes: 45,
+    weeks: 10,
+    blurb: 'Two lower-body days built around hip thrusts, hip machines and leg curls, plus two upper-body days for balance.',
+    forWho: ['Glute and leg focus', 'Gym access', 'Four days a week'],
+    needsGym: true,
+  },
+  {
+    id: 'gym-strength',
+    name: 'Gym Strength',
+    goalLabel: 'Lift heavier',
+    goal: 'get_stronger',
+    days: 3,
+    minutes: 45,
+    weeks: 12,
+    blurb: 'Lower reps and longer rests on the big lifts, three full-body sessions a week, to build real strength.',
+    forWho: ['Some lifting experience', 'Gym access', 'Strength over sweat'],
+    needsGym: true,
   },
 ];
 

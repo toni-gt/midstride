@@ -93,7 +93,7 @@ export async function loadPlannedItems(plannedWorkoutId: string): Promise<Sessio
   }));
 }
 
-export type Focus = 'full_body' | 'upper' | 'lower' | 'core_balance' | 'gentle';
+export type Focus = 'full_body' | 'upper' | 'lower' | 'glutes' | 'gym' | 'core_balance' | 'gentle';
 
 export async function buildSingle(focus: Focus, minutes: number): Promise<{ title: string; items: SessionItem[] }> {
   const { data, error } = await supabase.rpc('build_single_workout', { p_focus: focus, p_minutes: minutes });

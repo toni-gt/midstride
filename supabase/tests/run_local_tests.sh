@@ -39,3 +39,5 @@ psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/streak_test.sql" 2>&1 | grep -o "STREAK.*\|ERROR.*" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -f "$ROOT/supabase/tests/account_deletion_test.sql" 2>&1 | grep -E "NOTICE|ERROR" | sed 's/^.*NOTICE: */  /' || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/variety_test.sql" 2>&1 | grep -o "VARIETY.*\|COVERAGE.*\|ERROR.*" || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"

@@ -33,7 +33,8 @@ export function answersToProfile(a: Answers, displayName: string) {
   return { profile, gym: { name: gymName, equipment } };
 }
 
-const GYM = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
+export const GYM_EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
+const GYM = GYM_EQUIPMENT;
 const HOME = ['dumbbells', 'bands'];
 
 /** Where she trains → the equipment her plan can use (a chair and a wall are always assumed). */
