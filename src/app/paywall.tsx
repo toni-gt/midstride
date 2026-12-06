@@ -2,16 +2,16 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppText, Button, Card, shadow, withBrand } from '@/components/ui';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
+import { AppText, Button, Card, shadow } from '@/components/ui';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { loadPlanOverview, type PlanOverview } from '@/lib/plan';
 import { loadProfile, type ProfileSummary } from '@/lib/profile';
-import { minutesLabel } from '@/lib/time';
 import { BILLING_TEST_MODE, configureBilling, PLAN_NAMES, loadPlanOptions, PlanOption, purchase, restore, yearlySavingPct } from '@/lib/billing';
-import { ensureNotificationPermission, TRIAL_REMINDER_DAYS } from '@/lib/reminders';
-import { colors, radius, space, type } from '@/theme';
+import { ensureNotificationPermission } from '@/lib/reminders';
+import { colors, radius, space } from '@/theme';
 
 // Apple-compliant paywall: she can start the trial without registering (guideline 5.1.1).
 // Saving her plan to an email is offered right after, and stays optional.
@@ -29,6 +29,18 @@ export default function Paywall() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [testSheet, setTestSheet] = useState<null | ((ok: boolean) => void)>(null);
+  const [overview, setOverview] = useState<PlanOverview | null>(null);
+  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    Promise.all([loadPlanOverview(), loadProfile()])
+      .then(([o, p]) => {
+        setOverview(o);
+        setProfile(p);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!session) return;
@@ -115,77 +127,66 @@ export default function Paywall() {
   };
 
   const saving = options ? yearlySavingPct(options) : null;
-  const ctaLabel = trialDays ? 'Start for free today' : 'Join Allbody+ today';
+  const ctaLabel = trialDays ? 'Start feeling strong, free' : 'Join Allbody+ today';
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <View style={styles.screen}>
       <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: space.lg }}>
-        <View style={styles.body}>
-          <View style={styles.hearts} accessible accessibilityLabel="Made for plus-size women">
-            <View style={{ flexDirection: 'row', gap: 3 }}>
-              {[0, 1, 2, 3, 4].map((i) => (
-                <MaterialCommunityIcons key={i} name="heart" size={18} color={colors.salmonDeep} />
-              ))}
-            </View>
-            <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '600' }}>
-              Made for plus-size women
-            </AppText>
-          </View>
-          <AppText
-            variant="display"
-            accessibilityRole="header"
-            accessibilityLabel={yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+'}
-            style={{ textAlign: 'center', marginBottom: space.md }}
+        <View style={styles.hero}>
+          <Image
+            source={hero}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition={{ top: '22%', left: '50%' }}
+            accessibilityLabel="Four plus-size women laughing together at the gym"
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={doRestore}
+            hitSlop={8}
+            style={[styles.restore, { top: insets.top + space.sm }]}
           >
-            {withBrand(yearlyTrial ? 'Try Allbody+ free' : 'Join Allbody+', type.display.fontSize)}
+            <AppText variant="small" style={{ fontWeight: '700' }}>
+              Restore
+            </AppText>
+          </Pressable>
+        </View>
+
+        <View style={styles.body}>
+          <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.xs }}>
+            {feelHeadline(profile?.feeling_goals)}
+          </AppText>
+          <AppText color={colors.inkSoft} style={{ marginBottom: space.md }}>
+            {yearlyTrial
+              ? `Your plan is built around that. Start free and feel the difference in ${yearlyTrial === 14 ? 'two weeks' : `${yearlyTrial} days`}.`
+              : 'Your plan is built around that.'}
           </AppText>
 
-          <PlanReady />
-
-          {/* What she gets free (her plan, to look at) against everything Allbody+ unlocks */}
-          <View style={styles.table}>
-            <View pointerEvents="none" style={styles.plusColumn} />
-            <View style={[styles.tRow, { borderTopWidth: 0, paddingVertical: space.sm }]}>
-              <View style={{ flex: 1 }} />
-              <View style={styles.tCell}>
-                <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '700' }}>
-                  Free
+          <View style={styles.chips}>
+            {feelingChips(profile?.feeling_goals).map((label) => (
+              <View key={label} style={styles.chip}>
+                <AppText variant="small" style={{ fontWeight: '700' }}>
+                  {label}
                 </AppText>
-              </View>
-              <View style={styles.tCell}>
-                <View style={styles.plusPill}>
-                  <AppText style={styles.plusPillText} color={colors.white} accessibilityLabel="Allbody+">
-                    ALLBODY+
-                  </AppText>
-                </View>
-              </View>
-            </View>
-            {COMPARE.map((row) => (
-              <View
-                key={row.label}
-                style={styles.tRow}
-                accessible
-                accessibilityLabel={`${row.label}: ${row.free ? 'free' : 'not included free'}, included with Allbody+`}
-              >
-                <AppText style={{ flex: 1, paddingRight: space.sm }} color={colors.ink}>
-                  {row.label}
-                </AppText>
-                <View style={styles.tCell}>
-                  {row.free ? (
-                    <MaterialCommunityIcons name="check-circle" size={22} color={colors.inkSoft} />
-                  ) : (
-                    <MaterialCommunityIcons name="lock-outline" size={20} color={colors.inkSoft} style={{ opacity: 0.45 }} />
-                  )}
-                </View>
-                <View style={styles.tCell}>
-                  <MaterialCommunityIcons name="check-circle" size={22} color={colors.salmonDeep} />
-                </View>
               </View>
             ))}
+            {overview ? (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/plan-overview')} style={[styles.chip, styles.chipPlan]}>
+                <MaterialCommunityIcons name="check-decagram" size={14} color={colors.salmonDeep} />
+                <AppText variant="small" style={{ fontWeight: '600' }} color={colors.inkSoft}>
+                  {overview.plan.weeks === 13 ? '90-day' : `${overview.plan.weeks}-week`} plan ready
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
+          {profile?.screening_flagged ? (
+            <AppText variant="small" color={colors.warning} style={{ marginBottom: space.md, fontWeight: '600' }}>
+              You mentioned a health concern: please check with your doctor before training hard.
+            </AppText>
+          ) : null}
 
           {!options && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginVertical: space.lg }} /> : null}
-          <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={{ gap: space.md, marginBottom: space.xl }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Choose a plan" style={styles.plans}>
             {(options ?? []).map((o) => {
               const on = o.period === period;
               const yearly = o.period === 'yearly';
@@ -194,66 +195,35 @@ export default function Paywall() {
                   key={o.period}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${PLAN_NAMES[o.period]}, ${yearly ? 'yearly' : 'monthly'}${yearly && saving ? `, save ${saving} percent` : ''}`}
+                  accessibilityLabel={`${PLAN_NAMES[o.period]}, ${o.price} per ${yearly ? 'year' : 'month'}${o.trialDays ? `, ${o.trialDays} days free` : ''}${yearly && saving ? `, save ${saving} percent` : ''}`}
                   onPress={() => setPeriod(o.period)}
                   style={[styles.plan, on && styles.planOn]}
                 >
-                  {yearly && saving ? (
+                  {yearly ? (
                     <View style={styles.badge}>
                       <AppText style={styles.badgeText} color={colors.white}>
-                        SAVE {saving}%
+                        {saving ? `SAVE ${saving}%` : 'BEST VALUE'}
                       </AppText>
                     </View>
                   ) : null}
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="bodyStrong">{PLAN_NAMES[o.period]}</AppText>
-                    <AppText variant="small" color={colors.inkSoft}>
-                      {yearly ? 'Yearly' : 'Monthly'} · {o.trialDays ? `${o.trialDays} days free, then ` : ''}
-                      {o.price}/{yearly ? 'yr' : 'mo'}
+                  <AppText variant="bodyStrong" numberOfLines={1}>
+                    {PLAN_NAMES[o.period]}
+                  </AppText>
+                  <AppText style={styles.price} color={on ? colors.salmonDeep : colors.ink}>
+                    {o.price}
+                    <AppText variant="small" style={{ fontWeight: '600' }} color={on ? colors.salmonDeep : colors.ink}>
+                      {yearly ? '/yr' : '/mo'}
                     </AppText>
-                  </View>
-                  {yearly && o.perMonth ? (
-                    <AppText variant="small" style={{ fontWeight: '700' }} color={on ? colors.salmonDeep : colors.inkSoft}>
-                      {o.perMonth}/mo
-                    </AppText>
-                  ) : null}
-                  <View style={[styles.radio, on && { borderColor: colors.salmonDeep }]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                  </AppText>
+                  <AppText variant="small" color={colors.inkSoft}>
+                    {yearly
+                      ? `${o.perMonth ? `${o.perMonth}/mo · ` : ''}${o.trialDays ? `${o.trialDays} days free` : 'Yearly'}`
+                      : 'Monthly'}
+                  </AppText>
                 </Pressable>
               );
             })}
           </View>
-
-          {trialDays ? (
-            <View style={{ marginBottom: space.lg }}>
-              <AppText variant="heading" style={{ marginBottom: space.md }}>
-                How your free trial works
-              </AppText>
-              {[
-                { icon: 'lock-open-variant-outline' as const, when: 'Today', what: 'Full access to your plan and every workout.' },
-                {
-                  icon: 'bell-ring-outline' as const,
-                  when: `Day ${trialDays - TRIAL_REMINDER_DAYS}`,
-                  what: 'We send you a reminder that your trial ends soon.',
-                },
-                { icon: 'star-outline' as const, when: `Day ${trialDays}`, what: `Your membership starts at ${thenText}. Cancel anytime before.` },
-              ].map((step, i, all) => (
-                <View key={step.when} style={styles.step}>
-                  <View style={{ alignItems: 'center' }}>
-                    <View style={[styles.stepDot, i === 0 && { backgroundColor: colors.salmonDeep }]}>
-                      <MaterialCommunityIcons name={step.icon} size={18} color={i === 0 ? colors.white : colors.salmonDeep} />
-                    </View>
-                    {i < all.length - 1 ? <View style={styles.stepLine} /> : null}
-                  </View>
-                  <View style={{ flex: 1, paddingBottom: space.md }}>
-                    <AppText variant="bodyStrong">{step.when}</AppText>
-                    <AppText variant="small" color={colors.inkSoft}>
-                      {step.what}
-                    </AppText>
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : null}
 
           {access.status === 'error' ? (
             <Card tone="pink">
@@ -281,7 +251,6 @@ export default function Paywall() {
             </AppText>
           ) : null}
           <View style={styles.links}>
-            <Button label="Restore purchases" variant="quiet" onPress={doRestore} />
             <Button label="Terms of Use" variant="quiet" onPress={() => router.push('/terms')} />
             <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
             {session && !guest ? <Button label="My account" variant="quiet" onPress={() => router.push('/prefs/account')} /> : null}
@@ -324,105 +293,83 @@ export default function Paywall() {
           <Button label="Cancel" variant="quiet" onPress={() => closeTest(false)} />
         </View>
       </Modal>
-    </SafeAreaView>
-  );
-}
-
-// Free = what she has without subscribing: her plan to look at. Everything else needs Allbody+
-// (the server enforces the same split).
-const COMPARE: { label: string; free: boolean }[] = [
-  { label: 'Your 90-day plan', free: true },
-  { label: 'Start and log workouts', free: false },
-  { label: 'Weights that adjust after every workout', free: false },
-  { label: 'Joint-friendly swaps, no floor work', free: false },
-  { label: 'Progress, records and photos', free: false },
-];
-
-/** "Your plan is ready": the plan she just built, in one card, with a link to see all of it. */
-function PlanReady() {
-  const router = useRouter();
-  const [overview, setOverview] = useState<PlanOverview | null>(null);
-  const [profile, setProfile] = useState<ProfileSummary | null>(null);
-  useEffect(() => {
-    Promise.all([loadPlanOverview(), loadProfile()])
-      .then(([o, p]) => {
-        setOverview(o);
-        setProfile(p);
-      })
-      .catch(() => {});
-  }, []);
-  if (!overview) return null;
-  const { plan, workouts } = overview;
-  const name = profile?.display_name ? `${profile.display_name}, your` : 'Your';
-  const length = plan.weeks === 13 ? '90-day' : `${plan.weeks}-week`;
-  return (
-    <View style={styles.ready}>
-      <View style={styles.readyHead}>
-        <MaterialCommunityIcons name="check-decagram" size={20} color={colors.salmonDeep} />
-        <AppText variant="bodyStrong" style={{ flex: 1 }}>
-          {name} {length} plan is ready
-        </AppText>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/plan-overview')} hitSlop={10}>
-          <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700' }}>
-            See plan
-          </AppText>
-        </Pressable>
-      </View>
-      <AppText variant="small" color={colors.inkSoft}>
-        {plan.days_per_week} days a week · {minutesLabel(plan.minutes)} each · {workouts.length} sessions
-      </AppText>
-      {profile?.screening_flagged ? (
-        <AppText variant="small" color={colors.warning} style={{ marginTop: 4, fontWeight: '600' }}>
-          You mentioned a health concern: please check with your doctor before training hard.
-        </AppText>
-      ) : null}
     </View>
   );
 }
 
+const hero = require('../../assets/hero.jpg');
+
+const FEEL_WORDS: Record<string, string> = {
+  confident: 'confident',
+  strong: 'strong',
+  calm: 'calm',
+  energized: 'energized',
+  proud: 'proud of yourself',
+  clothes: 'at home in your clothes',
+};
+const CHIP_WORDS: Record<string, string> = {
+  confident: 'Confident',
+  strong: 'Strong',
+  calm: 'Calm',
+  energized: 'Energized',
+  proud: 'Proud',
+  clothes: 'At home in my clothes',
+};
+
+/** "You said you want to feel strong and confident", from the feelings she picked in onboarding. */
+function feelHeadline(goals?: string[] | null): string {
+  const words = (goals ?? []).map((g) => FEEL_WORDS[g]).filter(Boolean);
+  if (!words.length) return 'Feel strong and confident in your body';
+  return `You said you want to feel ${words.slice(0, 2).join(' and ')}`;
+}
+
+function feelingChips(goals?: string[] | null): string[] {
+  return (goals ?? []).map((g) => CHIP_WORDS[g]).filter(Boolean).slice(0, 2);
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
-  body: { paddingHorizontal: space.lg, paddingTop: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  table: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, marginBottom: space.md, overflow: 'hidden' },
-  // The Allbody+ column's tint runs the full height of the table, behind the rows.
-  plusColumn: { position: 'absolute', top: 0, bottom: 0, right: space.md, width: 76, backgroundColor: colors.pinkSoft },
-  ready: { backgroundColor: colors.pinkSoft, borderRadius: radius.xl, padding: space.md, marginBottom: space.md },
-  readyHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 2 },
-  tRow: { flexDirection: 'row', alignItems: 'center', minHeight: 42, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.blush },
-  tCell: { width: 76, alignItems: 'center', justifyContent: 'center' },
-  plusPill: { backgroundColor: colors.salmonDeep, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  plusPillText: { fontSize: 10, lineHeight: 16, fontWeight: '800', letterSpacing: 0.6 },
-  hearts: { alignItems: 'center', gap: 4, marginBottom: space.sm },
+  hero: { height: 300, backgroundColor: colors.pinkSoft },
+  restore: { position: 'absolute', right: space.lg, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  body: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    marginTop: -28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: colors.blush,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.pinkSoft, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 7 },
+  chipPlan: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  plans: { flexDirection: 'row', gap: space.md, marginTop: space.sm, marginBottom: space.lg },
+  price: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
   plan: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
+    flex: 1,
+    gap: 2,
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderWidth: 2,
     borderColor: colors.border,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md + 2,
-    minHeight: 64,
+    paddingHorizontal: space.md,
+    paddingTop: space.lg,
+    paddingBottom: space.md,
   },
-  planOn: { borderColor: colors.salmonDeep, backgroundColor: colors.pinkSoft },
+  planOn: { borderColor: colors.salmonDeep },
   badge: {
     position: 'absolute',
     top: -12,
-    left: '50%',
-    marginLeft: -52,
-    width: 104,
+    left: space.md,
+    paddingHorizontal: 10,
     alignItems: 'center',
     backgroundColor: colors.salmonDeep,
     borderRadius: radius.pill,
     paddingVertical: 3,
   },
   badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.4 },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.salmonDeep },
-  step: { flexDirection: 'row', gap: space.md },
-  stepDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
-  stepLine: { width: 2, flex: 1, minHeight: 14, backgroundColor: colors.border, marginVertical: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   commit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   footer: {

@@ -12,12 +12,13 @@ export interface ProfileSummary {
   screening_flagged: boolean;
   goal: string;
   country: string | null;
+  feeling_goals: string[] | null;
 }
 
 export async function loadProfile(): Promise<ProfileSummary | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('display_name, units, mobility_limits, on_glp1, schedule_type, life_stage, screening_flagged, goal, country')
+    .select('display_name, units, mobility_limits, on_glp1, schedule_type, life_stage, screening_flagged, goal, country, feeling_goals')
     .maybeSingle();
   if (error) throw error;
   return data as ProfileSummary | null;
