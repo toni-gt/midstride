@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { TAB_BAR_SPACE } from '@/components/TabBar';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, tabBarBottom } from '@/components/TabBar';
 import { AppText } from '@/components/ui';
 import { colors, gradients, space } from '@/theme';
 
@@ -24,12 +24,15 @@ export function TabScreen({
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  // Floating buttons sit clear above the tab bar, with a gap, whatever the phone's bottom inset.
+  const floatBottom = TAB_BAR_HEIGHT + tabBarBottom(insets.bottom) + space.md;
   return (
     <View style={{ flex: 1, backgroundColor: colors.blush }}>
       <LinearGradient colors={gradients.header} style={styles.wash} pointerEvents="none" />
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + (floating ? 80 : space.lg) }]}
+          contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + (floating ? 100 : space.lg) }]}
           refreshControl={
             onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.salmonDeep} /> : undefined
           }
@@ -50,7 +53,7 @@ export function TabScreen({
           {children}
         </ScrollView>
         {floating ? (
-          <View pointerEvents="box-none" style={[styles.floating, { bottom: TAB_BAR_SPACE - 8 }]}>
+          <View pointerEvents="box-none" style={[styles.floating, { bottom: floatBottom }]}>
             {floating}
           </View>
         ) : null}

@@ -140,18 +140,33 @@ export default function WorkoutTab() {
       }}
       floating={
         canStart ? (
-          <View style={{ width: '100%', maxWidth: 512 }}>
+          <View style={{ alignItems: 'center', width: '100%', maxWidth: 512 }}>
             {startError ? (
               <AppText variant="small" color={colors.danger} style={styles.notice}>
                 {startError}
               </AppText>
             ) : null}
-            <Button
-              label={session?.scheduled_on === todayIso ? 'Start workout' : 'Start early'}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={session?.scheduled_on === todayIso ? 'Start workout' : 'Start early'}
+              accessibilityState={{ busy: starting, disabled: starting }}
               onPress={startPlan}
-              loading={starting}
-              style={{ ...shadow, minHeight: 60 }}
-            />
+              disabled={starting}
+              style={({ pressed }) => [styles.startBtn, shadow, pressed && { backgroundColor: colors.salmonPressed, transform: [{ scale: 0.98 }] }]}
+            >
+              {starting ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <>
+                  <View style={styles.startIcon}>
+                    <Ionicons name="play" size={18} color={colors.salmonDeep} />
+                  </View>
+                  <AppText style={styles.startText} color={colors.white}>
+                    {session?.scheduled_on === todayIso ? 'START' : 'START EARLY'}
+                  </AppText>
+                </>
+              )}
+            </Pressable>
           </View>
         ) : null
       }
@@ -388,6 +403,18 @@ export default function WorkoutTab() {
 const styles = StyleSheet.create({
   rest: { alignItems: 'center', marginTop: space.sm },
   restPhoto: { width: '100%', aspectRatio: 1, maxHeight: 340, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.pinkSoft },
+  startBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 60,
+    paddingLeft: space.sm,
+    paddingRight: space.xl,
+    borderRadius: radius.pill,
+    backgroundColor: colors.salmonDeep,
+  },
+  startIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  startText: { fontSize: 18, lineHeight: 24, fontWeight: '800', letterSpacing: 1 },
   restFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 90 },
   restTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontStyle: 'italic', color: colors.salmonDeep, marginTop: -space.lg },
   restIdeas: { flexDirection: 'row', gap: space.sm, marginTop: space.md, flexWrap: 'wrap', justifyContent: 'center' },

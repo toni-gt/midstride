@@ -17,10 +17,16 @@ export const TAB_ICONS: Record<string, [IconName, IconName]> = {
 /** Space screens leave at the bottom so content can scroll above the floating bar. */
 export const TAB_BAR_SPACE = 112;
 
+/** The bar's own height (padding + item + border), without the safe-area space under it. */
+export const TAB_BAR_HEIGHT = 68;
+
+/** Gap between the tab bar's bottom edge and the screen edge. */
+export const tabBarBottom = (insetBottom: number) => Math.max(insetBottom, space.md);
+
 // Floating pill tab bar. Labels stay visible: icons alone are harder to read at 45+.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: tabBarBottom(insets.bottom) }]}>
       <View style={[styles.bar, shadow]} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const focused = index === state.index;
