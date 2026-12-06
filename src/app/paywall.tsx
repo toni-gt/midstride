@@ -293,7 +293,7 @@ export default function Paywall() {
         <View style={styles.commit}>
           <MaterialCommunityIcons name="shield-check-outline" size={18} color={colors.success} />
           <AppText variant="small" color={colors.ink} style={{ fontWeight: '700' }}>
-            No commitment, cancel anytime
+            {trialDays ? 'No commitment during your free trial. Cancel anytime.' : 'No commitment. Cancel anytime.'}
           </AppText>
         </View>
         <Button label={ctaLabel} onPress={start} disabled={!option} loading={busy} chevron caps />
