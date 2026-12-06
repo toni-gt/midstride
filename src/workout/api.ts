@@ -257,6 +257,12 @@ export async function logSet(
   return data.id as string;
 }
 
+/** Fix a logged set (she tapped it and changed the numbers). */
+export async function updateSet(id: string, patch: { reps?: number; weight_kg?: number | null; rir?: number | null }) {
+  const { error } = await supabase.from('set_logs').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
 export async function deleteSet(id: string) {
   const { error } = await supabase.from('set_logs').delete().eq('id', id);
   if (error) throw error;

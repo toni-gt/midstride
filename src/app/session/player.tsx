@@ -2,30 +2,57 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
 import { demoFor } from '@/content/demos';
-import { WheelPicker } from '@/components/WheelPicker';
-import { AppText, Button, Chip, ProgressBar, shadow } from '@/components/ui';
+import { AppText, Button, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { MUSCLE_LABEL } from '@/lib/library';
 import { supabase } from '@/lib/supabase';
 import { VERSION_LABEL } from '@/lib/plan';
-import { applySwap, deleteSet, discardWorkout, isWorkSet, logSet, SessionItem, swapOptions, SwapOption } from '@/workout/api';
-import { ActiveSession, repValues, toDisplay, toKg, unitLabel, useSession, weightValues } from '@/workout/session';
+import {
+  applySwap,
+  deleteSet,
+  discardWorkout,
+  isWorkSet,
+  LoggedSet,
+  logSet,
+  SessionItem,
+  swapOptions,
+  SwapOption,
+  updateSet,
+} from '@/workout/api';
+import { ActiveSession, toDisplay, toKg, unitLabel, useSession } from '@/workout/session';
 import { colors, radius, space } from '@/theme';
 
-// "How many more could you have done?" → reps in reserve (RIR), which drives progression.
+// The whole workout on one scrolling page. Each exercise: its demo, a big row per set with the
+// suggested numbers (tap a number to change it) and a "Did it" button, then one effort question
+// once its sets are done, then a peek at the next exercise. A round rest timer floats on top.
+
+/** "How many more reps could you do?" → reps in reserve, which drives progression. */
 const EFFORT = [
-  { rir: 0, label: 'That was my max' },
-  { rir: 1, label: '1–2 more' },
-  { rir: 3, label: '3–4 more' },
-  { rir: 5, label: '5 or more' },
+  { rir: 0, label: '0' },
+  { rir: 1, label: '1' },
+  { rir: 2, label: '2' },
+  { rir: 4, label: '3+' },
 ];
 
 const LEVEL_WORD: Record<string, string> = { seated: 'Seated', standing: 'Standing', low_impact: 'Gentler', harder: 'Harder' };
+const REST_STEP = 15;
+const REST_MAX = 600;
 
 function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -36,18 +63,37 @@ function useNow(ms: number) {
   return now;
 }
 
-function clock(totalSeconds: number) {
+function clock(totalSeconds: number, hours = false) {
   const s = Math.max(0, Math.round(totalSeconds));
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, '0')}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return hours ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${Math.floor(s / 60)}:${ss}`;
 }
 
-function target(item: SessionItem, units: 'metric' | 'imperial') {
-  const range = item.reps_min === item.reps_max ? `${item.reps_min}` : `${item.reps_min}–${item.reps_max}`;
-  const unit = item.measure === 'seconds' ? 'sec' : 'reps';
-  const w = item.uses_load && item.target_weight_kg != null ? ` · ${toDisplay(item.target_weight_kg, units)} ${unitLabel(units)}` : '';
-  return `${range} ${unit}${w}`;
+function restLabel(sec: number) {
+  if (sec <= 0) return 'No rest';
+  return sec < 60 ? `${sec} sec` : `${clock(sec)} min`;
 }
+
+function range(item: SessionItem) {
+  return item.reps_min === item.reps_max ? `${item.reps_min}` : `${item.reps_min}–${item.reps_max}`;
+}
+
+/** What she typed, as a number: commas count as decimal points, blank or junk is null. */
+function num(text: string | undefined): number | null {
+  if (text == null) return null;
+  const v = parseFloat(text.replace(',', '.'));
+  return Number.isFinite(v) ? v : null;
+}
+
+/** Clock time for timers (outside render, so the lint rule on impure calls is satisfied). */
+const nowMs = () => Date.now();
+
+const fmt = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
+const thousands = (v: number) => Math.round(v).toLocaleString('en-US');
+
+type Draft = { w?: string; r?: string };
 
 export default function Player() {
   useKeepAwake();
@@ -55,15 +101,20 @@ export default function Player() {
   const { session: auth } = useAuth();
   const { session, update, clear } = useSession();
   const now = useNow(250);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sectionY = useRef<Record<string, number>>({});
 
-  const [draft, setDraft] = useState<{ forKey: string; weight?: number; reps?: number; rir?: number }>({ forKey: '' });
-  const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
-  const [hold, setHold] = useState<{ endsAt: number; seconds: number; forKey: string } | null>(null);
-  const [showHow, setShowHow] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'list' | 'swap' | 'end'>('none');
+  // Typed values, by row: `${itemKey}:${setNo}` for sets not yet done, `id:${setId}` for done ones.
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [rest, setRest] = useState<{ endsAt: number; total: number; itemKey: string } | null>(null);
+  const [hold, setHold] = useState<{ endsAt: number; seconds: number; row: string } | null>(null);
+  const [noteOpen, setNoteOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'none' | 'edit' | 'swap' | 'end'>('none');
+  const [editFor, setEditFor] = useState<string | null>(null);
   const [swaps, setSwaps] = useState<SwapOption[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [visible, setVisible] = useState(0);
 
   // Rest and hold timers end on their own, with a buzz.
   useEffect(() => {
@@ -78,7 +129,7 @@ export default function Player() {
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const h = hold;
       const t = setTimeout(() => {
-        setDraft((d) => (d.forKey === h.forKey ? { ...d, reps: h.seconds } : { forKey: h.forKey, reps: h.seconds }));
+        setDrafts((d) => ({ ...d, [h.row]: { ...d[h.row], r: String(h.seconds) } }));
         setHold(null);
       }, 0);
       return () => clearTimeout(t);
@@ -98,29 +149,51 @@ export default function Player() {
 
   const s: ActiveSession = session;
   const units = s.units;
-  const item = s.items[s.index];
-  const logged = s.logged[item.key] ?? [];
-  const setNo = logged.length + 1;
-  const done = logged.length >= item.sets;
-  const work = isWorkSet(item);
-  const draftKey = `${item.key}:${setNo}`;
-  const last = logged[logged.length - 1];
+  const allLogged = Object.values(s.logged).flat();
+  const loggedSets = allLogged.length;
+  const volumeKg = allLogged.reduce((n, l) => n + (l.weight_kg ?? 0) * l.reps, 0);
+  const totalReps = s.items.reduce((n, i) => (i.measure === 'seconds' ? n : n + (s.logged[i.key] ?? []).reduce((m, l) => m + l.reps, 0)), 0);
+  const allDone = s.items.every((i) => (s.logged[i.key]?.length ?? 0) >= i.sets || s.skipped.includes(i.key));
+  const editItem = s.items.find((i) => i.key === editFor) ?? null;
 
-  const defWeight =
-    item.uses_load && (last?.weight_kg ?? item.target_weight_kg) != null ? toDisplay((last?.weight_kg ?? item.target_weight_kg)!, units) : 0;
-  const defReps = last?.reps ?? item.reps_max;
-  const weight = draft.forKey === draftKey && draft.weight != null ? draft.weight : defWeight;
-  const reps = draft.forKey === draftKey && draft.reps != null ? draft.reps : defReps;
-  const rir = draft.forKey === draftKey ? draft.rir : undefined;
-  const setDraftField = (patch: Partial<{ weight: number; reps: number; rir: number }>) =>
-    setDraft((d) => (d.forKey === draftKey ? { ...d, ...patch } : { forKey: draftKey, ...patch }));
+  const setDraft = (row: string, patch: Draft) => setDrafts((d) => ({ ...d, [row]: { ...d[row], ...patch } }));
 
-  /** kg ↔ lb from the weight wheel: converts what's on the wheel and saves it as her setting. */
+  /** What a not-yet-done row suggests: what she did last set, else the plan's target. */
+  const suggested = (item: SessionItem) => {
+    const last = (s.logged[item.key] ?? []).at(-1);
+    const kg = last?.weight_kg ?? item.target_weight_kg;
+    return {
+      w: item.uses_load && kg != null ? fmt(toDisplay(kg, units)) : '',
+      r: last ? String(last.reps) : '',
+    };
+  };
+
+  const scrollTo = (key: string) => {
+    const y = sectionY.current[key];
+    if (y != null) scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+  };
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y + 160;
+    let idx = 0;
+    s.items.forEach((it, i) => {
+      if ((sectionY.current[it.key] ?? Infinity) <= y) idx = i;
+    });
+    if (idx !== visible) setVisible(idx);
+  };
+
+  /** kg ↔ lb: converts every typed weight and saves it as her setting. */
   const switchUnits = (to: 'metric' | 'imperial') => {
     if (to === units) return;
-    const converted = toDisplay(toKg(weight, units), to);
+    setDrafts((d) => {
+      const out: Record<string, Draft> = {};
+      for (const [k, v] of Object.entries(d)) {
+        const w = num(v.w);
+        out[k] = w == null ? v : { ...v, w: fmt(toDisplay(toKg(w, units), to)) };
+      }
+      return out;
+    });
     update((x) => ({ ...x, units: to }));
-    setDraft((d) => ({ ...(d.forKey === draftKey ? d : { forKey: draftKey }), weight: converted }));
     supabase
       .from('profiles')
       .update({ units: to })
@@ -130,69 +203,170 @@ export default function Player() {
       });
   };
 
-  const totalSets = s.items.reduce((n, i) => n + i.sets, 0);
-  const loggedSets = Object.values(s.logged).reduce((n, l) => n + l.length, 0);
-  const allDone = s.items.every((i) => (s.logged[i.key]?.length ?? 0) >= i.sets || s.skipped.includes(i.key));
-  const isLast = s.index === s.items.length - 1;
-
-  const goTo = (i: number) => {
-    setShowHow(false);
-    setHold(null);
-    setError(null);
-    update((x) => ({ ...x, index: Math.max(0, Math.min(x.items.length - 1, i)) }));
-  };
-
-  const next = () => {
-    if (isLast) {
-      // Jump to the first unfinished exercise, if any, before finishing.
-      const firstOpen = s.items.findIndex((i) => (s.logged[i.key]?.length ?? 0) < i.sets && !s.skipped.includes(i.key));
-      if (firstOpen >= 0 && firstOpen !== s.index) return goTo(firstOpen);
-      return router.replace('/session/finish');
+  /** Save the next set of `item`: what she typed, else the suggestion, else the top of the rep range. */
+  const doSet = async (item: SessionItem, idx: number): Promise<boolean> => {
+    if (!auth) return false;
+    const logged = s.logged[item.key] ?? [];
+    const setNo = logged.length + 1;
+    const row = `${item.key}:${setNo}`;
+    const sug = suggested(item);
+    const d = drafts[row] ?? {};
+    const reps = num(d.r ?? sug.r) ?? item.reps_max;
+    const weight = item.uses_load && isWorkSet(item) ? num(d.w ?? sug.w) : null;
+    if (reps <= 0) {
+      setError(`Type how many ${item.measure === 'seconds' ? 'seconds' : 'reps'} you did.`);
+      return false;
     }
-    goTo(s.index + 1);
-  };
-
-  const log = async () => {
-    if (!auth) return;
-    if (work && rir == null) {
-      setError('Tap how many more you could have done.');
-      return;
-    }
-    setBusy(true);
+    setBusy(row);
     setError(null);
     try {
-      const kg = item.uses_load && weight > 0 ? toKg(weight, units) : null;
-      const id = await logSet(auth.user.id, s.workoutId, item, setNo, reps, kg, work ? (rir ?? null) : null);
+      const kg = weight != null && weight > 0 ? toKg(weight, units) : null;
+      const r = Math.round(reps);
+      const id = await logSet(auth.user.id, s.workoutId, item, setNo, r, kg, null);
       update((x) => ({
         ...x,
-        logged: { ...x.logged, [item.key]: [...(x.logged[item.key] ?? []), { id, set_no: setNo, reps, weight_kg: kg, rir: work ? (rir ?? null) : null }] },
+        index: idx,
+        logged: { ...x.logged, [item.key]: [...(x.logged[item.key] ?? []), { id, set_no: setNo, reps: r, weight_kg: kg, rir: null }] },
         skipped: x.skipped.filter((k) => k !== item.key),
       }));
-      const finishedExercise = setNo >= item.sets;
-      if (item.rest_seconds > 0 && !(finishedExercise && isLast)) {
-        setRest({ endsAt: Date.now() + item.rest_seconds * 1000, total: item.rest_seconds });
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      const lastOfWorkout = setNo >= item.sets && !s.items.slice(idx + 1).some((i) => !s.skipped.includes(i.key));
+      if (item.rest_seconds > 0 && !lastOfWorkout) {
+        setRest({ endsAt: nowMs() + item.rest_seconds * 1000, total: item.rest_seconds, itemKey: item.key });
       }
-      if (finishedExercise && item.rest_seconds === 0 && !isLast) goTo(s.index + 1);
+      // Warm-ups and stretches have no effort question: move on when they're done.
+      if (setNo >= item.sets && !isWorkSet(item)) {
+        const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
+        if (after) setTimeout(() => scrollTo(after.key), 300);
+      }
+      return true;
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not save that set');
+      return false;
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
-  const undo = async (setId: string) => {
+  /** "Log all sets": save every remaining set of this exercise as shown on screen. */
+  const logAll = async (item: SessionItem, idx: number) => {
+    if (!auth) return;
+    const done = s.logged[item.key] ?? [];
+    const sug = suggested(item);
+    let prev = { w: sug.w, r: sug.r || String(item.reps_max) };
+    const saved: LoggedSet[] = [];
+    setBusy(`all:${item.key}`);
+    setError(null);
     try {
-      await deleteSet(setId);
+      for (let setNo = done.length + 1; setNo <= item.sets; setNo++) {
+        const d = drafts[`${item.key}:${setNo}`] ?? {};
+        const w = d.w ?? prev.w;
+        const r = d.r ?? prev.r;
+        prev = { w, r };
+        const reps = Math.round(num(r) ?? item.reps_max);
+        const weight = item.uses_load && isWorkSet(item) ? num(w) : null;
+        const kg = weight != null && weight > 0 ? toKg(weight, units) : null;
+        const id = await logSet(auth.user.id, s.workoutId, item, setNo, reps, kg, null);
+        saved.push({ id, set_no: setNo, reps, weight_kg: kg, rir: null });
+      }
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not save those sets');
+    } finally {
+      setBusy(null);
+      if (saved.length) {
+        update((x) => ({
+          ...x,
+          index: idx,
+          logged: { ...x.logged, [item.key]: [...(x.logged[item.key] ?? []), ...saved] },
+          skipped: x.skipped.filter((k) => k !== item.key),
+        }));
+      }
+    }
+  };
+
+  /** One answer per exercise, saved on each of its sets (progression reads the average). */
+  const answerEffort = async (item: SessionItem, idx: number, rir: number) => {
+    const sets = s.logged[item.key] ?? [];
+    setBusy(`effort:${item.key}`);
+    try {
+      await Promise.all(sets.map((l) => updateSet(l.id, { rir })));
+      update((x) => ({ ...x, logged: { ...x.logged, [item.key]: (x.logged[item.key] ?? []).map((l) => ({ ...l, rir })) } }));
+      const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
+      if (after) setTimeout(() => scrollTo(after.key), 250);
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not save that');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** She changed a done set's numbers: save the fix. */
+  const saveEdit = async (item: SessionItem, l: LoggedSet) => {
+    const d = drafts[`id:${l.id}`];
+    if (!d) return;
+    const reps = d.r != null ? num(d.r) : l.reps;
+    const w = d.w != null ? num(d.w) : null;
+    const kg = d.w != null ? (w != null && w > 0 ? toKg(w, units) : null) : l.weight_kg;
+    if (reps == null || reps <= 0) {
+      setError('That set needs a number.');
+      return;
+    }
+    if (Math.round(reps) === l.reps && kg === l.weight_kg) return;
+    try {
+      await updateSet(l.id, { reps: Math.round(reps), weight_kg: kg });
       update((x) => ({
         ...x,
-        logged: { ...x.logged, [item.key]: (x.logged[item.key] ?? []).filter((l) => l.id !== setId).map((l, i) => ({ ...l, set_no: i + 1 })) },
+        logged: {
+          ...x.logged,
+          [item.key]: (x.logged[item.key] ?? []).map((v) => (v.id === l.id ? { ...v, reps: Math.round(reps), weight_kg: kg } : v)),
+        },
       }));
     } catch (e) {
-      setError((e as { message?: string })?.message ?? 'Could not remove that set');
+      setError((e as { message?: string })?.message ?? 'Could not update that set');
     }
   };
 
-  const openSwap = async () => {
+  /** "Redo": takes the set back off (only the last done set of an exercise). */
+  const redo = async (item: SessionItem, l: LoggedSet) => {
+    try {
+      await deleteSet(l.id);
+      setDrafts((d) => ({ ...d, [`${item.key}:${l.set_no}`]: { w: l.weight_kg != null ? fmt(toDisplay(l.weight_kg, units)) : undefined, r: String(l.reps) } }));
+      update((x) => ({
+        ...x,
+        logged: { ...x.logged, [item.key]: (x.logged[item.key] ?? []).filter((v) => v.id !== l.id).map((v, i) => ({ ...v, set_no: i + 1 })) },
+      }));
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not undo that set');
+    }
+  };
+
+  const changeSets = (item: SessionItem, by: number) =>
+    update((x) => ({
+      ...x,
+      items: x.items.map((i) =>
+        i.key === item.key ? { ...i, sets: Math.max(Math.max(1, x.logged[i.key]?.length ?? 0), Math.min(10, i.sets + by)) } : i,
+      ),
+    }));
+
+  const changeRest = (key: string, by: number) =>
+    update((x) => ({
+      ...x,
+      items: x.items.map((i) => (i.key === key ? { ...i, rest_seconds: Math.max(0, Math.min(REST_MAX, i.rest_seconds + by)) } : i)),
+    }));
+
+  /** Rest running now: add or take off time. */
+  const nudgeRest = (by: number) =>
+    setRest((r) => {
+      if (!r) return r;
+      const endsAt = r.endsAt + by * 1000;
+      return endsAt <= Date.now() ? null : { ...r, endsAt, total: Math.max(1, r.total + by) };
+    });
+
+  const toggleSkip = (item: SessionItem) =>
+    update((x) => ({ ...x, skipped: x.skipped.includes(item.key) ? x.skipped.filter((k) => k !== item.key) : [...x.skipped, item.key] }));
+
+  const openSwap = async (item: SessionItem) => {
+    setEditFor(item.key);
     setSheet('swap');
     setSwaps(null);
     try {
@@ -206,20 +380,22 @@ export default function Player() {
   };
 
   const chooseSwap = async (opt: SwapOption) => {
-    setBusy(true);
+    if (!editItem) return;
+    setBusy('swap');
     try {
-      const nextItem = await applySwap(item, opt);
-      update((x) => ({ ...x, items: x.items.map((i) => (i.key === item.key ? nextItem : i)) }));
+      const nextItem = await applySwap(editItem, opt);
+      update((x) => ({ ...x, items: x.items.map((i) => (i.key === editItem.key ? nextItem : i)) }));
+      setEditFor(nextItem.key);
       setSheet('none');
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not swap');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const discard = async () => {
-    setBusy(true);
+    setBusy('discard');
     try {
       await discardWorkout(s.workoutId);
     } catch {
@@ -229,270 +405,415 @@ export default function Player() {
     router.replace('/workout');
   };
 
-  const version = LEVEL_WORD[item.kind];
   const restLeft = rest ? (rest.endsAt - now) / 1000 : 0;
   const holdLeft = hold ? (hold.endsAt - now) / 1000 : 0;
+  const restItem = rest ? s.items.find((i) => i.key === rest.itemKey) : null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="End or pause workout" onPress={() => setSheet('end')} style={styles.iconBtn} hitSlop={8}>
-          <Ionicons name="close" size={24} color={colors.ink} />
+      {/* Top bar */}
+      <View style={styles.top}>
+        <Pressable accessibilityRole="button" onPress={() => setSheet('end')} style={styles.pill} hitSlop={6}>
+          <AppText variant="bodyStrong">Exit</AppText>
         </Pressable>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {s.title}
-          </AppText>
-          <AppText variant="small" color={colors.inkSoft} accessibilityLabel={`Time ${clock((now - s.startedAt) / 1000)}`}>
-            {clock((now - s.startedAt) / 1000)} · {loggedSets} of {totalSets} sets
-          </AppText>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="All exercises" onPress={() => setSheet('list')} style={styles.iconBtn} hitSlop={8}>
-          <Ionicons name="list" size={22} color={colors.ink} />
-        </Pressable>
-      </View>
-      <View style={{ paddingHorizontal: space.lg, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-        <ProgressBar value={loggedSets / Math.max(1, totalSets)} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        {demoFor(item.name, item.kind) ? (
-          <View style={[styles.banner, { alignItems: 'stretch' }]}>
-            <DemoPair name={item.name} kind={item.kind} />
-            <View style={styles.counter}>
-              <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
-                {s.index + 1} / {s.items.length}
-              </AppText>
-            </View>
-          </View>
-        ) : (
-          <ArtBanner seed={item.name} height={150} style={styles.banner}>
-            <ExerciseArt name={item.name} seed={item.name + 'x'} category={item.category} size={84} />
-            <View style={styles.counter}>
-              <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700' }}>
-                {s.index + 1} / {s.items.length}
-              </AppText>
-            </View>
-          </ArtBanner>
-        )}
-
-        <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
-          {item.category === 'warmup' ? 'WARM-UP' : item.category === 'stretch' ? 'COOL-DOWN' : item.category === 'mobility' ? 'MOBILITY' : `${item.sets} SETS`}
-        </AppText>
-        <AppText variant="title" accessibilityRole="header">
-          {item.name}
-          {version ? <AppText variant="title" color={colors.inkSoft}>{` · ${version}`}</AppText> : null}
-        </AppText>
-        <AppText color={colors.inkSoft}>Target: {target(item, units)}</AppText>
-        {item.muscle_groups.length ? (
-          <View style={styles.tags}>
-            {item.muscle_groups.map((m) => (
-              <View key={m} style={styles.tag}>
-                <AppText style={{ fontSize: 13, lineHeight: 18 }} color={colors.salmonPressed}>
-                  {MUSCLE_LABEL[m] ?? m}
-                </AppText>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {item.cue ? (
-          <View style={styles.cue}>
-            <Ionicons name="bulb-outline" size={20} color={colors.salmonDeep} />
-            <AppText style={{ flex: 1 }}>{item.cue}</AppText>
-          </View>
-        ) : null}
-
-        {item.instructions?.length ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHow }} onPress={() => setShowHow((v) => !v)} style={styles.how}>
-            <AppText variant="bodyStrong" color={colors.salmonDeep}>
-              {showHow ? 'Hide how to do it' : 'How to do it'}
-            </AppText>
-            <Ionicons name={showHow ? 'chevron-up' : 'chevron-down'} size={18} color={colors.salmonDeep} />
-          </Pressable>
-        ) : null}
-        {showHow
-          ? item.instructions?.map((step, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.xs }}>
-                <AppText variant="bodyStrong" color={colors.salmonDeep}>
-                  {i + 1}.
-                </AppText>
-                <AppText style={{ flex: 1 }}>{step}</AppText>
-              </View>
-            ))
-          : null}
-
-        {/* Sets */}
-        <View style={styles.sets}>
-          {Array.from({ length: item.sets }, (_, i) => {
-            const l = logged[i];
-            const current = i === logged.length;
+        <View style={styles.unitToggle} accessibilityRole="radiogroup" accessibilityLabel="Weight units">
+          {(['metric', 'imperial'] as const).map((u) => {
+            const on = units === u;
             return (
-              <View key={i} style={[styles.setRow, current && styles.setRowCurrent]}>
-                <View style={[styles.setNum, l && { backgroundColor: colors.success, borderColor: colors.success }, current && { borderColor: colors.salmonDeep }]}>
-                  {l ? <Ionicons name="checkmark" size={16} color={colors.white} /> : <AppText variant="small" style={{ fontWeight: '700' }}>{i + 1}</AppText>}
-                </View>
-                <AppText style={{ flex: 1 }} color={l ? colors.ink : colors.inkSoft}>
-                  {l
-                    ? `${l.reps} ${item.measure === 'seconds' ? 'sec' : 'reps'}${l.weight_kg != null ? ` · ${toDisplay(l.weight_kg, units)} ${unitLabel(units)}` : ''}${
-                        l.rir != null ? ` · ${EFFORT.find((e) => e.rir === l.rir)?.label.toLowerCase()}` : ''
-                      }`
-                    : current
-                      ? 'Up next'
-                      : `Set ${i + 1}`}
+              <Pressable
+                key={u}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={u === 'metric' ? 'Kilograms' : 'Pounds'}
+                onPress={() => switchUnits(u)}
+                hitSlop={6}
+                style={[styles.unitOpt, on && styles.unitOptOn]}
+              >
+                <AppText style={styles.unitText} color={on ? colors.white : colors.inkSoft}>
+                  {unitLabel(u)}
                 </AppText>
-                {l && i === logged.length - 1 ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Undo set ${i + 1}`} onPress={() => undo(l.id)} hitSlop={10} style={{ padding: 4 }}>
-                    <Ionicons name="arrow-undo-outline" size={20} color={colors.inkSoft} />
-                  </Pressable>
-                ) : null}
-              </View>
+              </Pressable>
             );
           })}
         </View>
-
-        {/* Input for the next set */}
-        {!done ? (
-          <View style={{ gap: space.md }}>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              {item.uses_load && work ? (
-                <View style={styles.wheelBox}>
-                  <View style={styles.weightHead}>
-                    <AppText variant="small" color={colors.inkSoft}>
-                      Weight
-                    </AppText>
-                    <View style={styles.unitToggle} accessibilityRole="radiogroup" accessibilityLabel="Weight units">
-                      {(['metric', 'imperial'] as const).map((u) => {
-                        const on = units === u;
-                        return (
-                          <Pressable
-                            key={u}
-                            accessibilityRole="radio"
-                            accessibilityState={{ selected: on }}
-                            accessibilityLabel={u === 'metric' ? 'Kilograms' : 'Pounds'}
-                            onPress={() => switchUnits(u)}
-                            hitSlop={6}
-                            style={[styles.unitOpt, on && styles.unitOptOn]}
-                          >
-                            <AppText style={styles.unitText} color={on ? colors.white : colors.inkSoft}>
-                              {unitLabel(u)}
-                            </AppText>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                  <WheelPicker
-                    label="Weight"
-                    rows={3}
-                    values={weightValues(units, weight)}
-                    value={weight}
-                    unit={unitLabel(units)}
-                    onChange={(v) => setDraftField({ weight: v })}
-                  />
-                </View>
-              ) : null}
-              <View style={styles.wheelBox}>
-                <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
-                  {item.measure === 'seconds' ? 'Seconds' : 'Reps'}
-                </AppText>
-                <WheelPicker
-                  label={item.measure === 'seconds' ? 'Seconds' : 'Reps'}
-                  rows={3}
-                  values={repValues(item.measure === 'seconds' ? 'seconds' : 'reps', reps)}
-                  value={reps}
-                  unit={item.measure === 'seconds' ? 'sec' : 'reps'}
-                  onChange={(v) => setDraftField({ reps: v })}
-                />
-              </View>
-            </View>
-            {item.measure === 'seconds' ? (
-              hold && hold.forKey === draftKey ? (
-                <Button label={`Holding… ${Math.ceil(holdLeft)}s · tap to stop`} variant="secondary" onPress={() => {
-                  const held = Math.max(1, Math.round(hold.seconds - holdLeft));
-                  setDraftField({ reps: held });
-                  setHold(null);
-                }} />
-              ) : (
-                <Button label={`Start ${reps}-second timer`} variant="secondary" onPress={() => setHold({ endsAt: Date.now() + reps * 1000, seconds: reps, forKey: draftKey })} />
-              )
-            ) : null}
-            {work ? (
-              <View>
-                <AppText variant="bodyStrong" style={{ marginBottom: space.sm }}>
-                  How many more could you have done?
-                </AppText>
-                <View style={styles.effort}>
-                  {EFFORT.map((e) => (
-                    <Chip key={e.rir} label={e.label} selected={rir === e.rir} onPress={() => { setError(null); setDraftField({ rir: e.rir }); }} />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.doneBox}>
-            <Ionicons name="checkmark-circle" size={28} color={colors.success} />
-            <AppText variant="bodyStrong" style={{ flex: 1 }}>
-              {isLast && allDone ? 'All exercises done. Lovely work.' : 'Exercise done.'}
-            </AppText>
-          </View>
-        )}
-        <View style={styles.tools}>
-          <ToolButton icon="chevron-back" label="Back" onPress={() => goTo(s.index - 1)} disabled={s.index === 0} />
-          <ToolButton icon="swap-horizontal" label="Swap" onPress={openSwap} disabled={logged.length > 0} />
-          <ToolButton
-            icon="play-skip-forward"
-            label="Skip"
-            onPress={() => {
-              update((x) => ({ ...x, skipped: x.skipped.includes(item.key) ? x.skipped : [...x.skipped, item.key] }));
-              next();
-            }}
-            disabled={done}
-          />
-        </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        {error ? (
-          <AppText color={colors.danger} style={styles.footerError} accessibilityLiveRegion="polite">
-            {error}
+        <View style={styles.pill} accessibilityLabel={`Exercise ${visible + 1} of ${s.items.length}`}>
+          <AppText variant="bodyStrong">
+            Exercise {visible + 1}/{s.items.length}
           </AppText>
-        ) : null}
-        {done ? (
-          <Button label={isLast ? 'Finish workout' : 'Next exercise'} onPress={next} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
-        ) : (
-          <Button
-            label={work ? `Log set ${setNo}` : item.sets > 1 ? `Done · round ${setNo}` : 'Done'}
-            onPress={log}
-            loading={busy}
-            style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }}
-          />
-        )}
+        </View>
       </View>
 
-      {/* Rest timer */}
+      {/* Stats */}
+      <View style={styles.stats}>
+        <Stat label="Time" value={clock((now - s.startedAt) / 1000, true)} />
+        <View style={styles.dot} />
+        <Stat label="Volume" value={`${thousands(toDisplay(volumeKg, units))} ${unitLabel(units)}`} />
+        <View style={styles.dot} />
+        <Stat label="Reps" value={String(totalReps)} />
+      </View>
+
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onScroll={onScroll}
+          scrollEventThrottle={64}
+        >
+          {s.items.map((item, idx) => {
+            const logged = s.logged[item.key] ?? [];
+            const skipped = s.skipped.includes(item.key);
+            const work = isWorkSet(item);
+            const version = LEVEL_WORD[item.kind];
+            const done = logged.length >= item.sets;
+            const unitWord = item.measure === 'seconds' ? 'sec' : 'reps';
+            const sug = suggested(item);
+            const showWeight = item.uses_load && work;
+            const needsEffort = work && done && logged.some((l) => l.rir == null);
+            const effortDone = work && done && !needsEffort;
+            const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
+            const tag = item.category === 'warmup' ? 'WARM-UP' : item.category === 'stretch' ? 'COOL-DOWN' : item.category === 'mobility' ? 'MOBILITY' : null;
+            return (
+              <View
+                key={item.key}
+                onLayout={(e) => {
+                  sectionY.current[item.key] = e.nativeEvent.layout.y;
+                }}
+                style={{ gap: space.sm }}
+              >
+                {/* Demo with name and Edit */}
+                <View style={styles.media}>
+                  {demoFor(item.name, item.kind) ? (
+                    <DemoPair name={item.name} kind={item.kind} />
+                  ) : (
+                    <ArtBanner seed={item.name} height={170} style={{ alignItems: 'center', justifyContent: 'center' }}>
+                      <ExerciseArt name={item.name} seed={item.name + 'x'} category={item.category} size={96} />
+                    </ArtBanner>
+                  )}
+                  <View style={styles.mediaHead} pointerEvents="box-none">
+                    <View style={styles.namePill}>
+                      {tag ? (
+                        <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', letterSpacing: 0.6 }} color={colors.salmonDeep}>
+                          {tag}
+                        </AppText>
+                      ) : null}
+                      <AppText variant="bodyStrong" accessibilityRole="header" numberOfLines={2}>
+                        {item.name}
+                        {version ? <AppText variant="bodyStrong" color={colors.inkSoft}>{` · ${version}`}</AppText> : null}
+                      </AppText>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${item.name}`}
+                      onPress={() => {
+                        setEditFor(item.key);
+                        setSheet('edit');
+                      }}
+                      style={styles.editPill}
+                      hitSlop={6}
+                    >
+                      <AppText variant="bodyStrong" color={colors.white}>
+                        Edit
+                      </AppText>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {skipped ? (
+                  <View style={styles.skippedBox}>
+                    <AppText color={colors.inkSoft} style={{ flex: 1 }}>
+                      Skipped
+                    </AppText>
+                    <Pressable accessibilityRole="button" onPress={() => toggleSkip(item)} hitSlop={8}>
+                      <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                        Undo
+                      </AppText>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    {Array.from({ length: item.sets }, (_, i) => {
+                      const l = logged[i];
+                      const setNo = i + 1;
+                      const isNext = i === logged.length;
+                      const row = l ? `id:${l.id}` : `${item.key}:${setNo}`;
+                      const d = drafts[row] ?? {};
+                      const wText = d.w ?? (l ? (l.weight_kg != null ? fmt(toDisplay(l.weight_kg, units)) : '') : sug.w);
+                      const rText = d.r ?? (l ? String(l.reps) : sug.r);
+                      const holding = hold?.row === row;
+                      const tone = l ? 'done' : isNext ? 'next' : 'later';
+                      const ink = tone === 'next' ? colors.white : colors.ink;
+                      const soft = tone === 'next' ? 'rgba(255,255,255,0.82)' : colors.inkSoft;
+                      return (
+                        <View key={row} style={[styles.setCard, tone === 'next' && styles.setNext, tone === 'done' && styles.setDone]}>
+                          <View style={{ flex: 1 }}>
+                            <View style={styles.setValues}>
+                              {showWeight ? (
+                                <>
+                                  <View style={styles.valueCell}>
+                                    {!l ? (
+                                      <AppText style={styles.suggested} color={soft}>
+                                        Suggested
+                                      </AppText>
+                                    ) : null}
+                                    <View style={styles.valueLine}>
+                                      <TextInput
+                                        value={wText}
+                                        onChangeText={(t) => setDraft(row, { w: t })}
+                                        onEndEditing={() => (l ? saveEdit(item, l) : undefined)}
+                                        keyboardType="decimal-pad"
+                                        inputMode="decimal"
+                                        selectTextOnFocus
+                                        maxLength={6}
+                                        placeholder="--"
+                                        placeholderTextColor={soft}
+                                        accessibilityLabel={`Set ${setNo} weight in ${unitLabel(units)}`}
+                                        style={[styles.bigInput, { color: ink }]}
+                                      />
+                                      <AppText style={styles.unit} color={soft}>
+                                        {unitLabel(units)}
+                                      </AppText>
+                                    </View>
+                                  </View>
+                                  <View style={[styles.divider, { backgroundColor: tone === 'next' ? 'rgba(255,255,255,0.35)' : colors.border }]} />
+                                </>
+                              ) : null}
+                              <View style={styles.valueCell}>
+                                {!l && showWeight ? <View style={{ height: 18 }} /> : null}
+                                <View style={styles.valueLine}>
+                                  <TextInput
+                                    value={holding ? String(Math.ceil(holdLeft)) : rText}
+                                    onChangeText={(t) => setDraft(row, { r: t })}
+                                    onEndEditing={() => (l ? saveEdit(item, l) : undefined)}
+                                    editable={!holding}
+                                    keyboardType="number-pad"
+                                    inputMode="numeric"
+                                    selectTextOnFocus
+                                    maxLength={3}
+                                    placeholder={l ? '--' : range(item)}
+                                    placeholderTextColor={ink}
+                                    accessibilityLabel={`Set ${setNo} ${unitWord}`}
+                                    style={[styles.bigInput, { color: ink }]}
+                                  />
+                                  <AppText style={styles.unit} color={soft}>
+                                    {unitWord}
+                                  </AppText>
+                                  {item.measure === 'seconds' && !l && isNext ? (
+                                    <Pressable
+                                      accessibilityRole="button"
+                                      accessibilityLabel={holding ? 'Stop hold timer' : 'Start hold timer'}
+                                      onPress={() => {
+                                        if (holding && hold) {
+                                          setDraft(row, { r: String(Math.max(1, Math.round(hold.seconds - holdLeft))) });
+                                          setHold(null);
+                                        } else {
+                                          const secs = Math.max(1, Math.round(num(rText) ?? item.reps_max));
+                                          setHold({ endsAt: Date.now() + secs * 1000, seconds: secs, row });
+                                        }
+                                      }}
+                                      hitSlop={6}
+                                      style={styles.holdBtn}
+                                    >
+                                      <Ionicons name={holding ? 'stop' : 'timer-outline'} size={18} color={colors.salmonDeep} />
+                                    </Pressable>
+                                  ) : null}
+                                </View>
+                              </View>
+                            </View>
+                            {isNext ? (
+                              <AppText style={styles.aim} color={colors.white}>
+                                {item.measure === 'seconds' ? `Aim to hold for ${range(item)} seconds.` : `Aim to complete ${range(item)} reps.`}
+                                {' '}Tap a number to change it.
+                              </AppText>
+                            ) : null}
+                          </View>
+                          <View style={[styles.action, { borderLeftColor: tone === 'next' ? 'rgba(255,255,255,0.35)' : colors.border }]}>
+                            {l ? (
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Set ${setNo} done. Redo`}
+                                onPress={() => (i === logged.length - 1 ? redo(item, l) : setError('Redo the last set first.'))}
+                                style={styles.actionBtn}
+                              >
+                                <Ionicons name="checkmark" size={26} color={colors.success} />
+                                <AppText variant="bodyStrong">Redo</AppText>
+                              </Pressable>
+                            ) : isNext ? (
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Did set ${setNo}`}
+                                onPress={() => doSet(item, idx)}
+                                disabled={busy != null}
+                                style={styles.actionBtn}
+                              >
+                                {busy === row ? <ActivityIndicator color={colors.white} /> : <AppText style={styles.didIt} color={colors.white}>Did it</AppText>}
+                              </Pressable>
+                            ) : (
+                              <View style={styles.actionBtn} accessibilityElementsHidden importantForAccessibility="no">
+                                <Ionicons name="play" size={24} color={colors.border} />
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      );
+                    })}
+
+                    {!done ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => logAll(item, idx)}
+                        disabled={busy != null}
+                        style={({ pressed }) => [styles.logAll, pressed && { backgroundColor: colors.pinkSoft }]}
+                      >
+                        <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                          Log all sets
+                        </AppText>
+                      </Pressable>
+                    ) : null}
+
+                    {needsEffort ? (
+                      <View style={styles.effortBox}>
+                        <AppText variant="bodyStrong" style={{ textAlign: 'center' }}>
+                          How many more reps could you do?
+                        </AppText>
+                        <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.md }}>
+                          This sets your weights for next time.
+                        </AppText>
+                        <View style={styles.effortRow}>
+                          {EFFORT.map((e) => (
+                            <Pressable
+                              key={e.rir}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${e.label} more`}
+                              onPress={() => answerEffort(item, idx, e.rir)}
+                              disabled={busy != null}
+                              style={({ pressed }) => [styles.effortBtn, pressed && { backgroundColor: colors.salmonDeep }]}
+                            >
+                              <AppText style={{ fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{e.label}</AppText>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    ) : effortDone || (done && !work) ? (
+                      <View style={styles.doneNote}>
+                        <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+                        <AppText variant="bodyStrong">Exercise done</AppText>
+                      </View>
+                    ) : null}
+                  </>
+                )}
+
+                {item.cue || item.instructions?.length ? (
+                  <>
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === item.key }} onPress={() => setNoteOpen((n) => (n === item.key ? null : item.key))} style={styles.noteLink}>
+                      <AppText variant="bodyStrong" color={colors.salmonDeep} style={{ textDecorationLine: 'underline' }}>
+                        {noteOpen === item.key ? 'Hide how to do it' : 'How to do it'}
+                      </AppText>
+                    </Pressable>
+                    {noteOpen === item.key ? (
+                      <View style={styles.note}>
+                        {item.cue ? (
+                          <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.sm }}>
+                            <Ionicons name="bulb-outline" size={18} color={colors.salmonDeep} />
+                            <AppText style={{ flex: 1 }}>{item.cue}</AppText>
+                          </View>
+                        ) : null}
+                        {item.instructions?.map((step, i) => (
+                          <View key={i} style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.xs }}>
+                            <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                              {i + 1}.
+                            </AppText>
+                            <AppText style={{ flex: 1 }}>{step}</AppText>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {/* Next exercise */}
+                {after ? (
+                  <>
+                    <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                      Next exercise
+                    </AppText>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Go to ${after.name}`} onPress={() => scrollTo(after.key)} style={styles.nextCard}>
+                      <ExerciseArt name={after.name} kind={after.kind} category={after.category} size={56} />
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="bodyStrong">{after.name}</AppText>
+                        <AppText variant="small" color={colors.inkSoft}>
+                          {after.sets} sets × {range(after)} {after.measure === 'seconds' ? 'sec' : 'reps'}
+                          {after.uses_load && after.target_weight_kg != null ? ` × ${fmt(toDisplay(after.target_weight_kg, units))} ${unitLabel(units)}` : ''}
+                        </AppText>
+                      </View>
+                      <Ionicons name="chevron-down" size={20} color={colors.inkSoft} />
+                    </Pressable>
+                  </>
+                ) : null}
+                <View style={{ height: space.lg }} />
+              </View>
+            );
+          })}
+
+          <Button
+            label={allDone ? 'Finish workout' : 'Finish'}
+            onPress={() => (allDone ? router.replace('/session/finish') : setSheet('end'))}
+            disabled={loggedSets === 0}
+            style={{ ...shadow, minHeight: 52 }}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {error ? (
+        <Pressable style={styles.errorWrap} onPress={() => setError(null)} accessibilityRole="button" accessibilityLabel={`${error}. Dismiss`}>
+          <AppText color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {/* Round rest timer */}
       {rest ? (
-        <View style={styles.restWrap} accessibilityViewIsModal>
-          <View style={[styles.restCard, shadow]}>
-            <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '700', letterSpacing: 0.6 }}>
-              REST
+        <View style={styles.restLayer} pointerEvents="box-none">
+          <Pressable accessibilityRole="button" accessibilityLabel={`Rest, ${Math.ceil(restLeft)} seconds left. Tap to skip`} onPress={() => setRest(null)} style={[styles.restCircle, shadow]}>
+            <View style={[styles.restRing, { borderColor: colors.salmonDeep, opacity: 0.25 + 0.75 * Math.max(0, restLeft / rest.total) }]} />
+            <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '800' }}>
+              Tap to skip
             </AppText>
-            <AppText style={{ fontSize: 64, lineHeight: 72, fontWeight: '800' }} accessibilityLiveRegion="polite" accessibilityLabel={`${Math.ceil(restLeft)} seconds of rest left`}>
-              {clock(restLeft)}
+            <AppText variant="bodyStrong" style={{ marginTop: 4 }}>
+              Rest: {restLabel(rest.total)}
             </AppText>
-            <View style={{ width: '100%', marginVertical: space.md }}>
-              <ProgressBar value={1 - restLeft / rest.total} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: 2 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="15 seconds less rest" onPress={() => nudgeRest(-REST_STEP)} hitSlop={6} style={styles.restNudge}>
+                <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                  −15
+                </AppText>
+              </Pressable>
+              <AppText style={styles.restTime} accessibilityElementsHidden>
+                {clock(restLeft)}
+              </AppText>
+              <Pressable accessibilityRole="button" accessibilityLabel="15 seconds more rest" onPress={() => nudgeRest(REST_STEP)} hitSlop={6} style={styles.restNudge}>
+                <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                  +15
+                </AppText>
+              </Pressable>
             </View>
-            <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.md }}>
-              {done ? (isLast ? 'Last one done. Catch your breath.' : `Next: ${s.items[s.index + 1]?.name}`) : `Next: set ${setNo} of ${item.name}`}
-            </AppText>
-            <View style={{ flexDirection: 'row', gap: space.sm, width: '100%' }}>
-              <Button label="+15 sec" variant="secondary" onPress={() => setRest((r) => (r ? { endsAt: r.endsAt + 15000, total: r.total + 15 } : r))} style={{ flex: 1 }} />
-              <Button label="Skip rest" onPress={() => setRest(null)} style={{ flex: 1 }} />
-            </View>
-          </View>
+            {restItem ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change rest time for this exercise"
+                onPress={() => {
+                  setEditFor(restItem.key);
+                  setSheet('edit');
+                }}
+                hitSlop={6}
+                style={styles.restEdit}
+              >
+                <Ionicons name="pencil" size={18} color={colors.salmonDeep} />
+              </Pressable>
+            ) : null}
+          </Pressable>
         </View>
       ) : null}
 
@@ -500,42 +821,55 @@ export default function Player() {
       <Modal visible={sheet !== 'none'} transparent animationType="slide" onRequestClose={() => setSheet('none')}>
         <Pressable style={styles.scrim} onPress={() => setSheet('none')} accessibilityLabel="Close" />
         <View style={styles.sheet}>
-          {sheet === 'list' ? (
+          {sheet === 'edit' && editItem ? (
             <>
-              <AppText variant="heading" style={{ marginBottom: space.sm }}>
-                Exercises
+              <AppText variant="heading" style={{ marginBottom: space.md }}>
+                {editItem.name}
               </AppText>
-              <ScrollView style={{ maxHeight: 420 }}>
-                {s.items.map((it, i) => {
-                  const n = s.logged[it.key]?.length ?? 0;
-                  const skipped = s.skipped.includes(it.key);
-                  return (
-                    <Pressable
-                      key={it.key}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${it.name}, ${skipped ? 'skipped' : `${n} of ${it.sets} sets`}`}
-                      onPress={() => {
-                        goTo(i);
-                        setSheet('none');
-                      }}
-                      style={[styles.listRow, i === s.index && { backgroundColor: colors.pinkSoft }]}
-                    >
-                      <ExerciseArt name={it.name} kind={it.kind} category={it.category} size={44} />
-                      <View style={{ flex: 1 }}>
-                        <AppText variant="bodyStrong">{it.name}</AppText>
-                        <AppText variant="small" color={colors.inkSoft}>
-                          {skipped ? 'Skipped' : `${n} of ${it.sets} sets`}
-                        </AppText>
-                      </View>
-                      {n >= it.sets ? <Ionicons name="checkmark-circle" size={22} color={colors.success} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <SheetRow label="Sets">
+                <Stepper
+                  value={`${editItem.sets}`}
+                  a11y="sets"
+                  onMinus={() => changeSets(editItem, -1)}
+                  onPlus={() => changeSets(editItem, 1)}
+                  minusDisabled={editItem.sets <= Math.max(1, s.logged[editItem.key]?.length ?? 0)}
+                />
+              </SheetRow>
+              <SheetRow label="Rest between sets">
+                <Stepper
+                  value={restLabel(editItem.rest_seconds)}
+                  a11y="rest"
+                  onMinus={() => changeRest(editItem.key, -REST_STEP)}
+                  onPlus={() => changeRest(editItem.key, REST_STEP)}
+                  minusDisabled={editItem.rest_seconds <= 0}
+                />
+              </SheetRow>
+              <Button
+                label="Swap exercise"
+                variant="secondary"
+                onPress={() => openSwap(editItem)}
+                disabled={(s.logged[editItem.key]?.length ?? 0) > 0}
+                style={{ marginTop: space.md, marginBottom: space.sm }}
+              />
+              {(s.logged[editItem.key]?.length ?? 0) > 0 ? (
+                <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.sm }}>
+                  You can swap before your first set.
+                </AppText>
+              ) : null}
+              <Button
+                label={s.skipped.includes(editItem.key) ? 'Undo skip' : 'Skip this exercise'}
+                variant="quiet"
+                onPress={() => {
+                  toggleSkip(editItem);
+                  setSheet('none');
+                }}
+                disabled={(s.logged[editItem.key]?.length ?? 0) >= editItem.sets}
+              />
+              <Button label="Done" onPress={() => setSheet('none')} style={{ marginTop: space.sm }} />
             </>
-          ) : sheet === 'swap' ? (
+          ) : sheet === 'swap' && editItem ? (
             <>
-              <AppText variant="heading">Swap {item.name}</AppText>
+              <AppText variant="heading">Swap {editItem.name}</AppText>
               <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.sm }}>
                 Easier or harder versions first, then other exercises for the same movement.
               </AppText>
@@ -550,7 +884,7 @@ export default function Player() {
                       key={o.variation_id}
                       accessibilityRole="button"
                       accessibilityLabel={`${o.exercise}${VERSION_LABEL[o.kind] ? ` · ${VERSION_LABEL[o.kind]}` : ''}, ${o.level === 1 ? 'easier' : o.level === 3 ? 'harder' : o.same_exercise ? 'standard' : 'alternative'}`}
-                      disabled={busy}
+                      disabled={busy != null}
                       onPress={() => chooseSwap(o)}
                       style={styles.listRow}
                     >
@@ -576,15 +910,31 @@ export default function Player() {
             </>
           ) : sheet === 'end' ? (
             <>
-              <AppText variant="heading">Leave this workout?</AppText>
+              <AppText variant="heading">{loggedSets > 0 ? 'Finish this workout?' : 'Leave this workout?'}</AppText>
               <AppText color={colors.inkSoft} style={{ marginBottom: space.md }}>
                 {loggedSets > 0 ? `You’ve logged ${loggedSets} set${loggedSets === 1 ? '' : 's'}. Finishing now still counts.` : 'Nothing is logged yet.'}
               </AppText>
               {loggedSets > 0 ? (
-                <Button label="Finish now" onPress={() => { setSheet('none'); router.replace('/session/finish'); }} style={{ marginBottom: space.sm }} />
+                <Button
+                  label="Finish now"
+                  onPress={() => {
+                    setSheet('none');
+                    router.replace('/session/finish');
+                  }}
+                  style={{ marginBottom: space.sm }}
+                />
               ) : null}
-              <Button label="Pause and leave" variant="secondary" onPress={() => { setSheet('none'); router.replace('/workout'); }} style={{ marginBottom: space.sm }} />
-              <Button label="Discard workout" variant="quiet" onPress={discard} loading={busy} />
+              <Button
+                label="Pause and leave"
+                variant="secondary"
+                onPress={() => {
+                  setSheet('none');
+                  router.replace('/workout');
+                }}
+                style={{ marginBottom: space.sm }}
+              />
+              <Button label="Keep going" variant="quiet" onPress={() => setSheet('none')} />
+              <Button label="Discard workout" variant="quiet" onPress={discard} loading={busy === 'discard'} />
               <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
                 Discarding deletes the sets you logged in this workout.
               </AppText>
@@ -596,35 +946,58 @@ export default function Player() {
   );
 }
 
-function ToolButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.tool, pressed && { backgroundColor: colors.pinkSoft }, disabled && { opacity: 0.4 }]}
-    >
-      <Ionicons name={icon} size={22} color={colors.salmonDeep} />
-      <AppText variant="small" style={{ fontWeight: '600' }}>
+    <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`${label} ${value}`}>
+      <AppText variant="small" color={colors.inkSoft}>
         {label}
       </AppText>
-    </Pressable>
+      <AppText style={{ fontSize: 18, lineHeight: 24, fontWeight: '800' }}>{value}</AppText>
+    </View>
   );
 }
 
+function SheetRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.sm }}>
+      <AppText variant="bodyStrong">{label}</AppText>
+      {children}
+    </View>
+  );
+}
+
+function Stepper({ value, a11y, onMinus, onPlus, minusDisabled }: { value: string; a11y: string; onMinus: () => void; onPlus: () => void; minusDisabled?: boolean }) {
+  return (
+    <View style={styles.stepper}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Less ${a11y}`}
+        accessibilityState={{ disabled: !!minusDisabled }}
+        onPress={onMinus}
+        disabled={minusDisabled}
+        hitSlop={6}
+        style={[styles.stepBtn, minusDisabled && { opacity: 0.35 }]}
+      >
+        <Ionicons name="remove" size={20} color={colors.salmonDeep} />
+      </Pressable>
+      <AppText variant="bodyStrong" style={{ minWidth: 72, textAlign: 'center' }} accessibilityLabel={`${a11y}: ${value}`}>
+        {value}
+      </AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`More ${a11y}`} onPress={onPlus} hitSlop={6} style={styles.stepBtn}>
+        <Ionicons name="add" size={20} color={colors.salmonDeep} />
+      </Pressable>
+    </View>
+  );
+}
+
+const RING = 250;
+
 const styles = StyleSheet.create({
-  weightHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
-  unitToggle: { flexDirection: 'row', backgroundColor: colors.pinkSoft, borderRadius: radius.pill, padding: 2 },
-  unitOpt: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, minWidth: 34, alignItems: 'center' },
-  unitOptOn: { backgroundColor: colors.salmonDeep },
-  unitText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  wheelBox: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingTop: space.sm, paddingHorizontal: space.sm },
   screen: { flex: 1, backgroundColor: colors.blush },
-  header: {
+  top: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
@@ -632,35 +1005,93 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  pill: {
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  unitToggle: { flexDirection: 'row', backgroundColor: colors.pinkSoft, borderRadius: radius.pill, padding: 2 },
+  unitOpt: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, minWidth: 36, alignItems: 'center' },
+  unitOptOn: { backgroundColor: colors.salmonDeep },
+  unitText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: space.sm,
+  },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  content: { padding: space.lg, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  media: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface },
+  mediaHead: { position: 'absolute', top: space.sm, left: space.sm, right: space.sm, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  namePill: { flex: 1, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: 6 },
+  editPill: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: 'rgba(59,37,34,0.85)', justifyContent: 'center' },
+  skippedBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md },
+  setCard: {
+    flexDirection: 'row',
+    minHeight: 96,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  setNext: { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep, minHeight: 128 },
+  setDone: { backgroundColor: colors.pinkSoft, borderColor: colors.pinkSoft },
+  setValues: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm },
+  valueCell: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.sm, paddingHorizontal: 6 },
+  valueLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4 },
+  suggested: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  bigInput: { fontSize: 32, lineHeight: 40, fontWeight: '800', minWidth: 40, maxWidth: 84, flexShrink: 1, textAlign: 'center', padding: 0 },
+  unit: { fontSize: 15, lineHeight: 20, fontWeight: '700', marginLeft: 2 },
+  divider: { width: 1, alignSelf: 'stretch', marginVertical: space.md },
+  aim: { fontSize: 14, lineHeight: 19, fontWeight: '700', paddingHorizontal: space.md, paddingBottom: space.md },
+  holdBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, marginLeft: 4 },
+  action: { width: 96, borderLeftWidth: 1 },
+  actionBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  didIt: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
+  logAll: {
+    alignSelf: 'center',
+    minHeight: 48,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    marginTop: space.xs,
+  },
+  effortBox: { borderWidth: 2, borderColor: colors.salmonDeep, borderRadius: radius.xl, padding: space.md, backgroundColor: colors.surface },
+  effortRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  effortBtn: { flex: 1, minHeight: 52, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  doneNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: space.xs },
+  noteLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  note: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md },
+  nextCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.md, borderWidth: 1, borderColor: colors.border },
+  errorWrap: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.xl },
+  error: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md, textAlign: 'center', overflow: 'hidden', ...shadow },
+  restLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  restCircle: {
+    width: RING,
+    height: RING,
+    borderRadius: RING / 2,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: { padding: space.lg, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  banner: { alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
-  counter: { position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.sm },
-  tag: { backgroundColor: colors.pinkSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
-  cue: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, marginTop: space.md },
-  how: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space.sm, minHeight: 44 },
-  sets: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.sm, marginVertical: space.md },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, borderRadius: radius.md },
-  setRowCurrent: { backgroundColor: colors.pinkSoft },
-  setNum: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  effort: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  doneBox: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md },
-  tools: { flexDirection: 'row', gap: space.sm, marginTop: space.lg },
-  tool: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, minHeight: 60 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: space.xl, alignItems: 'center' },
-  footerError: { backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm, marginBottom: space.sm, textAlign: 'center', overflow: 'hidden', maxWidth: 512, width: '100%' },
-  restWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(59,37,34,0.35)', justifyContent: 'center', padding: space.lg },
-  restCard: { backgroundColor: colors.blush, borderRadius: radius.xl, padding: space.lg, alignItems: 'center', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  restRing: { position: 'absolute', top: 6, left: 6, right: 6, bottom: 6, borderRadius: RING / 2, borderWidth: 5 },
+  restNudge: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  restTime: { fontSize: 52, lineHeight: 62, fontWeight: '800', color: colors.ink, minWidth: 104, textAlign: 'center' },
+  restEdit: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.pill, padding: 3, borderWidth: 1, borderColor: colors.border },
+  stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.pinkSoft },
   scrim: { flex: 1, backgroundColor: 'rgba(59,37,34,0.35)' },
   sheet: { backgroundColor: colors.blush, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.lg, paddingBottom: space.xl },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, borderRadius: radius.lg, marginBottom: 4, minHeight: 56 },

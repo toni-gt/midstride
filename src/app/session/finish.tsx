@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArtBanner } from '@/components/art';
 import { HeartRating } from '@/components/HeartRating';
 import { MoodPicker } from '@/components/MoodPicker';
 import { StreakCard } from '@/components/StreakCard';
-import { AppText, Brand, Button, Card, shadow, Stat } from '@/components/ui';
+import { AppText, Brand, Button, Card, shadow } from '@/components/ui';
 import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
 import { saveWorkoutToHealth } from '@/lib/healthSync';
@@ -42,11 +42,14 @@ export default function Finish() {
   const [error, setError] = useState<string | null>(null);
   const [askFeedback, setAskFeedback] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<number | null>(null);
+  const [card, setCard] = useState(0);
+  const { width } = useWindowDimensions();
   const [result, setResult] = useState<
     | (FinishResult & {
         badgeNames: string[];
         minutes: number;
         sets: number;
+        exercises: number;
         units: 'metric' | 'imperial';
         kcal: number | null;
         weightKnown: boolean;
@@ -111,6 +114,7 @@ export default function Finish() {
         badgeNames,
         minutes: (log?.minutes as number | null) ?? Math.max(1, Math.round((Date.now() - session.startedAt) / 60000)),
         sets,
+        exercises: Object.values(session.logged).filter((l) => l.length > 0).length,
         units: session.units,
         kcal: (log?.calories_kcal as number | null) ?? null,
         weightKnown: !!log?.calories_weight_known,
@@ -136,15 +140,70 @@ export default function Finish() {
   if (result) {
     const u = result.units;
     const changes = result.changes.filter((c) => c.action !== 'hold');
+    const cardW = Math.min(width, 560);
+    const cards = shareCards(result.volume_kg ? Number(result.volume_kg) : 0, result.minutes, result.sets, result.streak, result.moodBefore, result.moodAfter);
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <ArtBanner seed="finish-celebration" height={170} style={{ padding: space.lg, justifyContent: 'flex-end', marginBottom: space.lg }}>
-            <AppText style={{ fontSize: 28, lineHeight: 34, fontWeight: '900', fontStyle: 'italic' }} accessibilityRole="header">
-              Workout done!
-            </AppText>
-            <AppText>That’s strength in the bank.</AppText>
-          </ArtBanner>
+          {/* Top bar */}
+          <View style={styles.topBar}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={done} style={styles.round} hitSlop={6}>
+              <Ionicons name="close" size={24} color={colors.ink} />
+            </Pressable>
+            <Brand name="Allbody+" size={20} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(cards[card])} style={styles.round} hitSlop={6}>
+              <Ionicons name="share-outline" size={22} color={colors.ink} />
+            </Pressable>
+          </View>
+
+          <AppText style={styles.great} color={colors.salmonDeep} accessibilityRole="header">
+            GREAT JOB!
+          </AppText>
+
+          <View style={styles.bigStats}>
+            <BigStat value={String(result.exercises)} label={'Completed\nexercises'} />
+            <View style={styles.bigDivider} />
+            <BigStat value={compact(toDisplay(Number(result.volume_kg), u))} label={`Weight lifted\n(${unitLabel(u)})`} />
+            <View style={styles.bigDivider} />
+            <BigStat value={result.kcal ? String(result.kcal) : '–'} label={'Calories\nburned'} />
+          </View>
+
+          {/* Share cards: swipe through */}
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => setCard(Math.round(e.nativeEvent.contentOffset.x / cardW))}
+            style={{ marginHorizontal: -space.lg, marginBottom: space.sm }}
+          >
+            {cards.map((c, i) => (
+              <View key={i} style={{ width: cardW, paddingHorizontal: space.lg }}>
+                <View style={styles.shareCard} accessible accessibilityLabel={`${c.top} ${c.highlight} ${c.bottom}`}>
+                  <AppText style={styles.shareLine}>{c.top}</AppText>
+                  <View style={styles.shareBand}>
+                    <AppText style={styles.shareHighlight} color={colors.white}>
+                      {c.highlight}
+                    </AppText>
+                  </View>
+                  <AppText style={styles.shareLine}>{c.bottom}</AppText>
+                  <View style={styles.shareArt}>
+                    <View style={styles.shareIcon}>
+                      <MaterialCommunityIcons name={c.icon} size={110} color={colors.salmonDeep} />
+                    </View>
+                  </View>
+                  <View style={{ paddingHorizontal: space.lg }}>
+                    <Brand name="Allbody+" size={14} />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={styles.dots}>
+            {cards.map((_, i) => (
+              <View key={i} style={[styles.dotSm, i === card && styles.dotOn]} />
+            ))}
+          </View>
+          <Button label="Share" onPress={() => share(cards[card])} style={{ marginBottom: space.lg }} />
 
           {feelingLine(result.moodBefore, result.moodAfter) ? (
             <Card tone="pink">
@@ -158,16 +217,6 @@ export default function Finish() {
           ) : null}
 
           {result.streak ? <StreakCard streak={result.streak} justFinished /> : null}
-
-          <View style={[styles.stats, shadow]}>
-            <Stat value={String(result.minutes)} label="minutes" />
-            <View style={styles.divider} />
-            <Stat value={String(result.sets)} label="sets" />
-            <View style={styles.divider} />
-            <Stat value={result.kcal ? `~${result.kcal}` : '–'} label="kcal" />
-            <View style={styles.divider} />
-            <Stat value={`${Math.round(toDisplay(Number(result.volume_kg), u)).toLocaleString()}`} label={`${unitLabel(u)} lifted`} />
-          </View>
 
           {result.kcal || result.savedToHealth ? (
             <View style={styles.note}>
@@ -351,6 +400,85 @@ export default function Finish() {
   );
 }
 
+type ShareCard = { top: string; highlight: string; bottom: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; text: string };
+
+// Fun weights to compare against: the biggest one she lifted at least once wins.
+const THINGS: { kg: number; one: string; many: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
+  { kg: 30, one: 'golden retriever', many: 'golden retrievers', icon: 'dog' },
+  { kg: 100, one: 'giant panda', many: 'giant pandas', icon: 'panda' },
+  { kg: 300, one: 'grand piano', many: 'grand pianos', icon: 'piano' },
+  { kg: 1400, one: 'car', many: 'cars', icon: 'car-side' },
+  { kg: 5000, one: 'elephant', many: 'elephants', icon: 'elephant' },
+];
+
+const APP_LINK = 'https://play.google.com/store/apps/details?id=com.allbody.app';
+
+function shareCards(volumeKg: number, minutes: number, sets: number, streak: StreakInfo | null, before: Mood | null, after: Mood | null): ShareCard[] {
+  const cards: ShareCard[] = [];
+  const thing = [...THINGS].reverse().find((t) => volumeKg >= t.kg);
+  if (thing) {
+    const n = Math.floor(volumeKg / thing.kg);
+    const what = `${n} ${n === 1 ? thing.one : thing.many}`.toUpperCase();
+    cards.push({
+      top: 'I LIFTED THE WEIGHT OF',
+      highlight: what,
+      bottom: 'DURING MY WORKOUT',
+      icon: thing.icon,
+      text: `I lifted the weight of ${n} ${n === 1 ? thing.one : thing.many} during my workout with Allbody+ 💪`,
+    });
+  }
+  if (after && after !== 'drained' && after !== 'okay') {
+    const word = WORD[after] ?? after;
+    cards.push({
+      top: before && isLowMood(before) ? `I CAME IN ${(WORD[before] ?? before).toUpperCase()}` : 'I FINISHED MY WORKOUT',
+      highlight: `FEELING ${word.toUpperCase()}`,
+      bottom: 'THAT’S WHAT TRAINING DOES',
+      icon: 'heart',
+      text: `Finished my workout feeling ${word} with Allbody+ 💕`,
+    });
+  }
+  if (streak && streak.weeks > 0) {
+    cards.push({
+      top: 'I’M ON A',
+      highlight: `${streak.weeks}-WEEK STREAK`,
+      bottom: 'AND I’M NOT STOPPING',
+      icon: 'fire',
+      text: `I’m on a ${streak.weeks}-week workout streak with Allbody+ 🔥`,
+    });
+  }
+  cards.push({
+    top: 'I SHOWED UP FOR',
+    highlight: `${minutes} MINUTES · ${sets} SETS`,
+    bottom: 'STRONGER THAN YESTERDAY',
+    icon: 'weight-lifter',
+    text: `${minutes} minutes, ${sets} sets. Stronger than yesterday with Allbody+ 💪`,
+  });
+  return cards;
+}
+
+function share(c: ShareCard | undefined) {
+  if (!c) return;
+  Share.share({ message: `${c.text}\n${APP_LINK}` }).catch(() => {});
+}
+
+/** 4,910 → "4.91K"; under 1,000 stays as it is. */
+function compact(v: number): string {
+  if (v < 1000) return String(Math.round(v));
+  const k = v / 1000;
+  return `${k >= 100 ? Math.round(k) : k >= 10 ? k.toFixed(1).replace(/\.0$/, '') : k.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}K`;
+}
+
+function BigStat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`${value} ${label.replace('\n', ' ')}`}>
+      <AppText style={{ fontSize: 34, lineHeight: 40, fontWeight: '900' }}>{value}</AppText>
+      <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
 const WORD: Partial<Record<Mood, string>> = {
   drained: 'drained', stressed: 'stressed', low: 'low', okay: 'okay', good: 'good',
   calm: 'calm', energized: 'energized', proud: 'proud',
@@ -366,8 +494,20 @@ function feelingLine(before: Mood | null, after: Mood | null): string | null {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.blush },
   content: { padding: space.lg, paddingBottom: 160, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.xl, paddingVertical: space.md, marginBottom: space.md },
-  divider: { width: 1, backgroundColor: colors.border },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
+  round: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  great: { fontSize: 34, lineHeight: 42, fontWeight: '900', fontStyle: 'italic', textAlign: 'center', marginBottom: space.md },
+  bigStats: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space.lg },
+  bigDivider: { width: 2, alignSelf: 'stretch', backgroundColor: colors.border, marginHorizontal: space.xs },
+  shareCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingVertical: space.lg, overflow: 'hidden', alignItems: 'flex-start' },
+  shareLine: { fontSize: 22, lineHeight: 28, fontWeight: '900', paddingHorizontal: space.lg },
+  shareBand: { alignSelf: 'stretch', backgroundColor: colors.salmonDeep, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: 6 },
+  shareHighlight: { fontSize: 26, lineHeight: 32, fontWeight: '900' },
+  shareArt: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingVertical: space.md },
+  shareIcon: { width: 190, height: 190, borderRadius: 95, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: space.md },
+  dotSm: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  dotOn: { width: 24, backgroundColor: colors.salmonDeep },
   note: { alignItems: 'center', gap: space.xs, marginTop: -space.xs, marginBottom: space.md, paddingHorizontal: space.md },
   healthSaved: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
