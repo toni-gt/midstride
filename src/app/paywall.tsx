@@ -96,7 +96,9 @@ export default function Paywall() {
         return;
       }
       if (res.test) {
-        setNote('Test mode: nothing was bought, so the app stays locked. Testers can be given a pass instead.');
+        // Nothing was bought; a tester pass on our server is the only way in.
+        if ((await access.refresh({ sync: true })) === 'active') next();
+        else setNote('Test mode: nothing was bought, so the app stays locked. Testers need a tester pass, then tap Restore.');
         return;
       }
       if (await confirmWithServer()) {
@@ -113,7 +115,9 @@ export default function Paywall() {
     setError(null);
     setNote(null);
     if (BILLING_TEST_MODE) {
-      setNote(`Restoring purchases works in the ${STORE_NAME} version of the app.`);
+      // Test builds can't restore store purchases, but a tester pass on our server still lets her in.
+      if ((await access.refresh({ sync: true })) === 'active') next();
+      else setNote(`No membership found. Test builds can’t restore ${STORE_NAME} purchases; testers need a tester pass.`);
       return;
     }
     try {
