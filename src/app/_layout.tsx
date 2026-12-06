@@ -7,8 +7,9 @@ import { AuthProvider } from '@/lib/auth';
 import { OnboardingProvider } from '@/onboarding/store';
 import { SessionProvider } from '@/workout/session';
 import { colors } from '@/theme';
+import { wrapRoot } from '@/lib/sentry';
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -37,3 +38,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

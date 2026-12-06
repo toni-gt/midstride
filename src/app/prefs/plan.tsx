@@ -79,6 +79,15 @@ export default function PlanPrefs() {
               })}
             </View>
           </Card>
+          <Card>
+            <FieldLabel hint="5 to 10 minutes of easy cardio at the end: treadmill, bike or brisk walking. Adds a little time to each session.">
+              Cardio finisher
+            </FieldLabel>
+            <View style={styles.row}>
+              <Chip label="Add it" selected={draft.cardio_finisher} onPress={() => set({ cardio_finisher: true })} />
+              <Chip label="No thanks" selected={!draft.cardio_finisher} onPress={() => set({ cardio_finisher: false })} />
+            </View>
+          </Card>
         </>
       ) : null}
     </PrefsScreen>

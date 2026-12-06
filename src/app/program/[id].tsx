@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArtBanner } from '@/components/art';
+import { ProgramCover } from '@/components/ProgramCover';
 import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { phaseList } from '@/lib/plan';
@@ -86,7 +86,7 @@ export default function ProgramDetail() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-        <ArtBanner seed={p.id} height={220} style={{ padding: space.lg, justifyContent: 'space-between', marginBottom: space.lg }}>
+        <ProgramCover id={p.id} height={240} style={{ padding: space.lg, justifyContent: 'space-between', marginBottom: space.lg }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.back} hitSlop={8}>
             <Ionicons name="chevron-back" size={24} color={colors.ink} />
           </Pressable>
@@ -94,7 +94,7 @@ export default function ProgramDetail() {
             <AppText style={styles.goal}>{p.goalLabel}</AppText>
             <AppText variant="heading">{p.name}</AppText>
           </View>
-        </ArtBanner>
+        </ProgramCover>
 
         <View style={[styles.stats, shadow]}>
           <Stat value={String(p.weeks)} label="weeks" />

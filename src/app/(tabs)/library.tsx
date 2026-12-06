@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ProgramCover } from '@/components/ProgramCover';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ArtBanner } from '@/components/art';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Chip, shadow } from '@/components/ui';
 import { Program, PROGRAMS } from '@/lib/programs';
@@ -47,7 +47,7 @@ export default function LibraryTab() {
                 onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })}
                 style={({ pressed }) => [styles.card, shadow, pressed && { opacity: 0.9 }]}
               >
-                <ArtBanner seed={p.id} height={130} style={styles.banner}>
+                <ProgramCover id={p.id} height={150} style={styles.banner}>
                   <AppText style={styles.goal}>{p.goalLabel}</AppText>
                   <View style={styles.badges}>
                     <View style={styles.badge}>
@@ -59,7 +59,7 @@ export default function LibraryTab() {
                       <AppText style={styles.badgeText}>{p.weeks} weeks</AppText>
                     </View>
                   </View>
-                </ArtBanner>
+                </ProgramCover>
                 <View style={{ padding: space.md }}>
                   <AppText variant="bodyStrong">{p.name}</AppText>
                   <AppText variant="small" color={colors.inkSoft}>

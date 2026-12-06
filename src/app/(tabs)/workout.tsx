@@ -15,6 +15,7 @@ import {
   formatWeight,
   loadPlanOverview,
   loadSessionExercises,
+  newExercisesWeek,
   phaseFor,
   PlanOverview,
   toIso,
@@ -26,6 +27,7 @@ import type { StreakInfo } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
+import { programById } from '@/lib/programs';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
 import { StreakCard } from '@/components/StreakCard';
 import { useSession } from '@/workout/session';
@@ -102,6 +104,7 @@ export default function WorkoutTab() {
 
   const todayIso = toIso(new Date());
   const phase = overview && session ? phaseFor(session.week, overview.plan.weeks) : null;
+  const programName = overview?.plan.program_key ? (programById(overview.plan.program_key)?.name ?? null) : null;
   const strengthCount = list?.filter((e) => e.exercise_variations.exercises.category === 'strength').length ?? 0;
   const totalSets = list?.reduce((n, e) => n + e.sets, 0) ?? 0;
   const canStart = mode === 'plan' && !active && !!session && session.status === 'scheduled' && session.id === overview?.next?.id;
@@ -287,8 +290,16 @@ export default function WorkoutTab() {
       ) : session ? (
         <>
           <AppText variant="small" color={colors.salmonDeep} style={styles.phase}>
-            WEEK {session.week} OF {overview.plan.weeks} · {phase?.name.toUpperCase()}
+            {programName ? `${programName.toUpperCase()} · ` : ''}WEEK {session.week} OF {overview.plan.weeks} · {phase?.name.toUpperCase()}
           </AppText>
+          {newExercisesWeek(session.week, overview.plan.weeks) ? (
+            <View style={styles.freshChip}>
+              <Ionicons name="sparkles-outline" size={14} color={colors.salmonDeep} />
+              <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '800' }}>
+                New exercises this week
+              </AppText>
+            </View>
+          ) : null}
           <AppText variant="title">{session.title}</AppText>
           <AppText color={colors.inkSoft} style={{ marginBottom: space.md }}>
             {selected === todayIso ? 'Today' : formatDay(session.scheduled_on)}
@@ -401,6 +412,17 @@ export default function WorkoutTab() {
 }
 
 const styles = StyleSheet.create({
+  freshChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.pinkSoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 6,
+  },
   rest: { alignItems: 'center', marginTop: space.sm },
   restPhoto: { width: '100%', aspectRatio: 1, maxHeight: 340, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.pinkSoft },
   startBtn: {

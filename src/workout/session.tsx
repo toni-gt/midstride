@@ -84,6 +84,12 @@ export function toDisplay(kg: number, units: 'metric' | 'imperial') {
   return units === 'imperial' ? Math.round(kg / KG_PER_LB) : Math.round(kg * 2) / 2;
 }
 
+/** Machines and cable stacks move in fixed steps: 5 lb or 2.5 kg. */
+export function toDisplayFor(kg: number, units: 'metric' | 'imperial', machine: boolean) {
+  if (!machine) return toDisplay(kg, units);
+  return units === 'imperial' ? Math.max(5, Math.round(kg / KG_PER_LB / 5) * 5) : Math.max(2.5, Math.round(kg / 2.5) * 2.5);
+}
+
 export function toKg(v: number, units: 'metric' | 'imperial') {
   return units === 'imperial' ? Math.round(v * KG_PER_LB * 10) / 10 : v;
 }

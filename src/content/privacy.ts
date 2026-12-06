@@ -5,12 +5,12 @@ export const POLICY = {
   /** City only: no street address is published. Swap in a PO box or virtual mailbox if one is set up. */
   address: 'Toronto (North York), Ontario, Canada',
   email: 'support@allbodyplus.com',
-  emailProvider: '[Email delivery provider]',
-  emailProviderWhere: '[Country]',
+  emailProvider: 'Supabase, Inc. (sign-in email service)',
+  emailProviderWhere: 'United States',
   /** Province whose laws govern the Terms of Use (where the company is based). */
   province: 'Ontario',
-  effective: '[effective date]',
-  updated: '[date]',
+  effective: 'December 6, 2026',
+  updated: 'December 6, 2026',
 };
 
 export type Block = string | { list: string[] } | { table: string[][] };

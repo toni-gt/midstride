@@ -12,6 +12,8 @@ export interface SessionItem {
   measure: 'reps' | 'seconds';
   category: string;
   muscle_groups: string[];
+  /** Exercise equipment tags; machines and cables get machine weight steps and a settings note. */
+  equipment?: string[];
   kind: VariationKind;
   cue: string | null;
   uses_load: boolean;
@@ -39,6 +41,8 @@ export interface FinishResult {
   changes: { exercise: string; action: 'increase' | 'decrease' | 'hold' | 'try_harder_version'; from_kg: number | null; to_kg: number | null }[];
   new_prs: { exercise: string; kind: string; value: number; previous: number }[];
   badges: string[];
+  /** Set when two sessions in a row felt too hard (eased) or too easy (stepped_up). */
+  adjustment?: 'eased' | 'stepped_up' | null;
 }
 
 /** Strength/balance work is what progression reads; warm-ups and stretches are logged as warm-ups. */
@@ -50,7 +54,7 @@ export async function loadPlannedItems(plannedWorkoutId: string): Promise<Sessio
   const { data, error } = await supabase
     .from('planned_exercises')
     .select(
-      'id, position, sets, reps_min, reps_max, target_rir, target_weight_kg, rest_seconds, variation_id, exercise_variations(kind, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions))',
+      'id, position, sets, reps_min, reps_max, target_rir, target_weight_kg, rest_seconds, variation_id, exercise_variations(kind, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions, equipment))',
     )
     .eq('planned_workout_id', plannedWorkoutId)
     .order('position');
@@ -68,7 +72,7 @@ export async function loadPlannedItems(plannedWorkoutId: string): Promise<Sessio
       kind: VariationKind;
       cue: string | null;
       uses_load: boolean;
-      exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[] };
+      exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; equipment: string[] };
     };
   };
   return ((data ?? []) as unknown as Row[]).map((r) => ({
@@ -81,6 +85,7 @@ export async function loadPlannedItems(plannedWorkoutId: string): Promise<Sessio
     category: r.exercise_variations.exercises.category,
     muscle_groups: r.exercise_variations.exercises.muscle_groups,
     instructions: r.exercise_variations.exercises.instructions,
+    equipment: r.exercise_variations.exercises.equipment,
     kind: r.exercise_variations.kind,
     cue: r.exercise_variations.cue,
     uses_load: r.exercise_variations.uses_load,
@@ -116,6 +121,25 @@ export async function withInstructions(items: SessionItem[]): Promise<SessionIte
   return items.map((i) => (i.instructions ? i : { ...i, instructions: map.get(i.exercise_id) ?? [] }));
 }
 
+// ---------- Machine settings ("seat 4, pad 2") ----------
+
+export const isMachine = (i: Pick<SessionItem, 'equipment'>) => !!i.equipment?.some((q) => q === 'machine' || q === 'cable');
+
+export async function loadMachineNotes(exerciseIds: string[]): Promise<Record<string, string>> {
+  if (!exerciseIds.length) return {};
+  const { data } = await supabase.from('machine_settings').select('exercise_id, note').in('exercise_id', exerciseIds);
+  return Object.fromEntries((data ?? []).map((r) => [r.exercise_id as string, r.note as string]));
+}
+
+export async function saveMachineNote(exerciseId: string, note: string) {
+  const text = note.trim().slice(0, 80);
+  const q = text
+    ? supabase.from('machine_settings').upsert({ exercise_id: exerciseId, note: text, updated_at: new Date().toISOString() })
+    : supabase.from('machine_settings').delete().eq('exercise_id', exerciseId);
+  const { error } = await q;
+  if (error) throw error;
+}
+
 // ---------- Swapping an exercise ----------
 
 export interface SwapOption {
@@ -131,16 +155,17 @@ export interface SwapOption {
   category: string;
   muscle_groups: string[];
   instructions: string[];
+  equipment: string[];
 }
 
-const VAR_COLS = 'id, kind, level, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions, pattern)';
+const VAR_COLS = 'id, kind, level, cue, uses_load, exercises(id, name, measure, category, muscle_groups, instructions, pattern, equipment)';
 type VarRow = {
   id: string;
   kind: VariationKind;
   level: number;
   cue: string | null;
   uses_load: boolean;
-  exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; pattern: string | null };
+  exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; pattern: string | null; equipment: string[] };
 };
 const toOption = (r: VarRow, sameExercise: string): SwapOption => ({
   variation_id: r.id,
@@ -155,6 +180,7 @@ const toOption = (r: VarRow, sameExercise: string): SwapOption => ({
   category: r.exercises.category,
   muscle_groups: r.exercises.muscle_groups,
   instructions: r.exercises.instructions,
+  equipment: r.exercises.equipment,
 });
 
 /** Other versions of the same exercise first, then other exercises for the same movement. */
@@ -203,6 +229,7 @@ export async function applySwap(item: SessionItem, opt: SwapOption): Promise<Ses
     category: opt.category,
     muscle_groups: opt.muscle_groups,
     instructions: opt.instructions,
+    equipment: opt.equipment,
     target_weight_kg: opt.uses_load ? (weights[opt.variation_id] ?? null) : null,
     // Keep the prescription, but switch units when moving between reps and holds.
     ...(opt.measure !== item.measure ? (opt.measure === 'seconds' ? { reps_min: 20, reps_max: 40 } : { reps_min: 8, reps_max: 12 }) : {}),
@@ -416,6 +443,7 @@ export async function customToItems(rows: CustomRow[]): Promise<SessionItem[]> {
       category: v.exercises.category,
       muscle_groups: v.exercises.muscle_groups,
       instructions: v.exercises.instructions,
+      equipment: v.exercises.equipment,
       kind: v.kind,
       cue: v.cue,
       uses_load: v.uses_load,

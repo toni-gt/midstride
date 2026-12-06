@@ -16,6 +16,7 @@ export interface UserPlan {
   weeks: number;
   deload_week: number | null;
   starts_on: string;
+  program_key?: string | null;
 }
 
 export interface PlannedWorkout {

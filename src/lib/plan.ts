@@ -12,7 +12,7 @@ export interface PlanOverview {
 export async function loadPlanOverview(): Promise<PlanOverview | null> {
   const { data: plan, error } = await supabase
     .from('user_plans')
-    .select('id, split, days_per_week, minutes, weeks, deload_week, starts_on')
+    .select('id, split, days_per_week, minutes, weeks, deload_week, starts_on, program_key')
     .eq('is_active', true)
     .maybeSingle();
   if (error) throw error;
@@ -64,6 +64,13 @@ export function phaseFor(week: number, weeks: number): Phase {
   if (training <= 2 || third <= 1 / 3) return { name: 'Foundations', blurb: 'Learn the moves and find your starting weights.' };
   if (third <= 2 / 3) return { name: 'Build', blurb: 'Weights creep up when sessions feel comfortable.' };
   return { name: 'Peak', blurb: 'Your strongest weeks: you push a little closer to your limit.' };
+}
+
+/** True in the first week of a new exercise block, matching generate_plan: weeks 5 and 9 in 9+ week plans, halfway in 6-8 week plans. */
+export function newExercisesWeek(week: number, weeks: number): boolean {
+  if (weeks >= 9) return week === 5 || week === 9;
+  if (weeks >= 6) return week === Math.floor(weeks / 2) + 1;
+  return false;
 }
 
 export function phaseList(weeks: number) {

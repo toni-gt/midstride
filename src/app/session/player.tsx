@@ -27,15 +27,18 @@ import {
   applySwap,
   deleteSet,
   discardWorkout,
+  isMachine,
   isWorkSet,
+  loadMachineNotes,
   LoggedSet,
   logSet,
   SessionItem,
   swapOptions,
   SwapOption,
+  saveMachineNote,
   updateSet,
 } from '@/workout/api';
-import { ActiveSession, toDisplay, toKg, unitLabel, useSession } from '@/workout/session';
+import { ActiveSession, toDisplay, toDisplayFor, toKg, unitLabel, useSession } from '@/workout/session';
 import { colors, radius, space } from '@/theme';
 
 // The whole workout on one scrolling page. Each exercise: its demo, a big row per set with the
@@ -80,6 +83,12 @@ function range(item: SessionItem) {
   return item.reps_min === item.reps_max ? `${item.reps_min}` : `${item.reps_min}–${item.reps_max}`;
 }
 
+function minutesRange(item: SessionItem) {
+  const a = Math.round(item.reps_min / 60);
+  const b = Math.round(item.reps_max / 60);
+  return a === b ? `${a}` : `${a}–${b}`;
+}
+
 /** What she typed, as a number: commas count as decimal points, blank or junk is null. */
 function num(text: string | undefined): number | null {
   if (text == null) return null;
@@ -115,6 +124,19 @@ export default function Player() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(0);
+  // Saved machine settings ("seat 4, pad 2"), by exercise id
+  const [machineNotes, setMachineNotes] = useState<Record<string, string>>({});
+  const machineIds = (session?.items ?? []).filter(isMachine).map((i) => i.exercise_id).join(',');
+  useEffect(() => {
+    if (!machineIds) return;
+    let live = true;
+    loadMachineNotes(machineIds.split(','))
+      .then((n) => live && setMachineNotes((m) => ({ ...n, ...m })))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [machineIds]);
 
   // Rest and hold timers end on their own, with a buzz.
   useEffect(() => {
@@ -163,7 +185,7 @@ export default function Player() {
     const last = (s.logged[item.key] ?? []).at(-1);
     const kg = last?.weight_kg ?? item.target_weight_kg;
     return {
-      w: item.uses_load && kg != null ? fmt(toDisplay(kg, units)) : '',
+      w: item.uses_load && kg != null ? fmt(toDisplayFor(kg, units, isMachine(item))) : '',
       r: last ? String(last.reps) : '',
     };
   };
@@ -533,6 +555,21 @@ export default function Player() {
                   </View>
                 ) : (
                   <>
+                    {isMachine(item) && item.category !== 'cardio' ? (
+                      <View style={styles.machineRow}>
+                        <Ionicons name="options-outline" size={18} color={colors.salmonDeep} />
+                        <TextInput
+                          value={machineNotes[item.exercise_id] ?? ''}
+                          onChangeText={(t) => setMachineNotes((m) => ({ ...m, [item.exercise_id]: t.slice(0, 80) }))}
+                          onBlur={() => saveMachineNote(item.exercise_id, machineNotes[item.exercise_id] ?? '').catch(() => setError('Could not save your machine setup.'))}
+                          placeholder="Machine setup, e.g. seat 4, pad 2"
+                          placeholderTextColor={colors.inkSoft}
+                          accessibilityLabel={`Machine setup for ${item.name}`}
+                          returnKeyType="done"
+                          style={styles.machineInput}
+                        />
+                      </View>
+                    ) : null}
                     {Array.from({ length: item.sets }, (_, i) => {
                       const l = logged[i];
                       const setNo = i + 1;
@@ -623,7 +660,11 @@ export default function Player() {
                             </View>
                             {isNext ? (
                               <AppText style={styles.aim} color={colors.white}>
-                                {item.measure === 'seconds' ? `Aim to hold for ${range(item)} seconds.` : `Aim to complete ${range(item)} reps.`}
+                                {item.category === 'cardio'
+                                  ? `Aim for ${minutesRange(item)} minutes. Tap the timer to start.`
+                                  : item.measure === 'seconds'
+                                    ? `Aim to hold for ${range(item)} seconds.`
+                                    : `Aim to complete ${range(item)} reps.`}
                                 {' '}Tap a number to change it.
                               </AppText>
                             ) : null}
@@ -744,7 +785,7 @@ export default function Player() {
                         <AppText variant="bodyStrong">{after.name}</AppText>
                         <AppText variant="small" color={colors.inkSoft}>
                           {after.sets} sets × {range(after)} {after.measure === 'seconds' ? 'sec' : 'reps'}
-                          {after.uses_load && after.target_weight_kg != null ? ` × ${fmt(toDisplay(after.target_weight_kg, units))} ${unitLabel(units)}` : ''}
+                          {after.uses_load && after.target_weight_kg != null ? ` × ${fmt(toDisplayFor(after.target_weight_kg, units, isMachine(after)))} ${unitLabel(units)}` : ''}
                         </AppText>
                       </View>
                       <Ionicons name="chevron-down" size={20} color={colors.inkSoft} />
@@ -993,6 +1034,17 @@ function Stepper({ value, a11y, onMinus, onPlus, minusDisabled }: { value: strin
 const RING = 250;
 
 const styles = StyleSheet.create({
+  machineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: space.md,
+  },
+  machineInput: { flex: 1, minHeight: 44, fontSize: 16, color: colors.ink },
   screen: { flex: 1, backgroundColor: colors.blush },
   top: {
     flexDirection: 'row',

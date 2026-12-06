@@ -1,5 +1,6 @@
 import { Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { setSentryUser } from './sentry';
 import { supabase } from './supabase';
 
 interface AuthState {
@@ -16,6 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setState({ session, loading: false });
+      setSentryUser(session?.user.id ?? null);
     });
     return () => data.subscription.unsubscribe();
   }, []);

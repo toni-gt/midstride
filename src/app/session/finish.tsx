@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import * as Sharing from 'expo-sharing';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeartRating } from '@/components/HeartRating';
 import { MoodPicker } from '@/components/MoodPicker';
@@ -43,6 +45,7 @@ export default function Finish() {
   const [askFeedback, setAskFeedback] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<number | null>(null);
   const [card, setCard] = useState(0);
+  const cardRefs = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const { width } = useWindowDimensions();
   const [result, setResult] = useState<
     | (FinishResult & {
@@ -151,7 +154,7 @@ export default function Finish() {
               <Ionicons name="close" size={24} color={colors.ink} />
             </Pressable>
             <Brand name="Allbody+" size={20} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(cards[card])} style={styles.round} hitSlop={6}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(cards[card], cardRefs.current[card])} style={styles.round} hitSlop={6}>
               <Ionicons name="share-outline" size={22} color={colors.ink} />
             </Pressable>
           </View>
@@ -178,7 +181,13 @@ export default function Finish() {
           >
             {cards.map((c, i) => (
               <View key={i} style={{ width: cardW, paddingHorizontal: space.lg }}>
-                <View style={styles.shareCard} accessible accessibilityLabel={`${c.top} ${c.highlight} ${c.bottom}`}>
+                <View
+                  ref={(r) => {
+                    cardRefs.current[i] = r;
+                  }}
+                  collapsable={false}
+                  style={styles.shareCard}
+                  accessible accessibilityLabel={`${c.top} ${c.highlight} ${c.bottom}`}>
                   <AppText style={styles.shareLine}>{c.top}</AppText>
                   <View style={styles.shareBand}>
                     <AppText style={styles.shareHighlight} color={colors.white}>
@@ -203,7 +212,7 @@ export default function Finish() {
               <View key={i} style={[styles.dotSm, i === card && styles.dotOn]} />
             ))}
           </View>
-          <Button label="Share" onPress={() => share(cards[card])} style={{ marginBottom: space.lg }} />
+          <Button label="Share" onPress={() => share(cards[card], cardRefs.current[card])} style={{ marginBottom: space.lg }} />
 
           {feelingLine(result.moodBefore, result.moodAfter) ? (
             <Card tone="pink">
@@ -318,6 +327,17 @@ export default function Finish() {
                   </AppText>
                 </View>
               ))}
+            </Card>
+          ) : null}
+
+          {result.adjustment ? (
+            <Card tone="pink">
+              <AppText variant="heading">{result.adjustment === 'eased' ? 'A lighter week ahead' : 'Stepping it up'}</AppText>
+              <AppText color={colors.inkSoft}>
+                {result.adjustment === 'eased'
+                  ? 'Your last two workouts felt too hard, so the next 7 days have one set fewer per exercise and a little more in the tank. Rest counts as training too.'
+                  : 'Your last two workouts felt too easy, so the next 7 days ask a little more of each set. You are getting stronger.'}
+              </AppText>
             </Card>
           ) : null}
 
@@ -456,9 +476,18 @@ function shareCards(volumeKg: number, minutes: number, sets: number, streak: Str
   return cards;
 }
 
-function share(c: ShareCard | undefined) {
+/** Shares the card as a picture (Instagram, TikTok, WhatsApp...); falls back to text on web or if capture fails. */
+async function share(c: ShareCard | undefined, view: ComponentRef<typeof View> | null | undefined) {
   if (!c) return;
-  Share.share({ message: `${c.text}\n${APP_LINK}` }).catch(() => {});
+  const asText = () => Share.share({ message: `${c.text}\n${APP_LINK}` }).catch(() => {});
+  if (Platform.OS === 'web' || !view) return asText();
+  try {
+    const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
+    if (!(await Sharing.isAvailableAsync())) return asText();
+    await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your workout' });
+  } catch {
+    asText();
+  }
 }
 
 /** 4,910 → "4.91K"; under 1,000 stays as it is. */

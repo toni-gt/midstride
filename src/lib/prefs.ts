@@ -13,6 +13,7 @@ export interface Prefs {
   on_glp1: boolean;
   schedule_type: string;
   feeling_goals: string[];
+  cardio_finisher: boolean;
 }
 
 export const LIFE_STAGES = [
@@ -31,7 +32,7 @@ export const SCHEDULES = [
 export { SESSION_MINUTES as MINUTES } from './time';
 export const EQUIPMENT = ['dumbbells', 'bands', 'kettlebell', 'bench', 'cable', 'machine'];
 
-const PLAN_KEYS: (keyof Prefs)[] = ['days_per_week', 'minutes_pref', 'equipment'];
+const PLAN_KEYS: (keyof Prefs)[] = ['days_per_week', 'minutes_pref', 'equipment', 'cardio_finisher'];
 
 /** True when the saved plan no longer matches: days, minutes, equipment, or moving in or out of postpartum. */
 function needsRebuild(a: Prefs, b: Prefs): boolean {
@@ -52,7 +53,7 @@ export function usePrefs() {
   const load = useCallback(() => {
     let live = true;
     Promise.all([
-      supabase.from('profiles').select('id, display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type, feeling_goals').maybeSingle(),
+      supabase.from('profiles').select('id, display_name, units, days_per_week, minutes_pref, life_stage, on_glp1, schedule_type, feeling_goals, cardio_finisher').maybeSingle(),
       supabase.from('gym_profiles').select('id, equipment').eq('is_default', true).maybeSingle(),
     ]).then(([p, g]) => {
       if (!live) return;
@@ -70,6 +71,7 @@ export function usePrefs() {
         on_glp1: !!p.data.on_glp1,
         schedule_type: (p.data.schedule_type as string) ?? 'standard',
         feeling_goals: (p.data.feeling_goals as string[] | null) ?? [],
+        cardio_finisher: !!p.data.cardio_finisher,
       };
       setGymId((g.data?.id as string) ?? null);
       setSaved(prefs);
@@ -108,6 +110,7 @@ export function usePrefs() {
         on_glp1: next.on_glp1,
         schedule_type: next.schedule_type,
         feeling_goals: next.feeling_goals.slice(0, 2),
+        cardio_finisher: next.cardio_finisher,
       })
       .eq('id', auth.user.id);
     if (pErr) throw pErr;
