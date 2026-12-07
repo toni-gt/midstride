@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card } from '@/components/ui';
-import { circleError, joinCircle } from '@/lib/engagement';
+import { circleError, cleanCode, joinCircle, setPendingCode } from '@/lib/engagement';
 import { ensureNotificationPermission } from '@/lib/reminders';
 import { colors, space } from '@/theme';
 
@@ -13,13 +13,18 @@ export default function JoinCircle() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const clean = (code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const clean = cleanCode(code ?? '');
+  // If she isn't signed in or a member yet, the app joins this circle for her once she is.
+  useEffect(() => {
+    if (clean.length === 6) setPendingCode(clean);
+  }, [clean]);
 
   const join = async () => {
     setBusy(true);
     setError(null);
     try {
       const c = await joinCircle(clean);
+      setPendingCode(null);
       ensureNotificationPermission().catch(() => {});
       router.replace(`/circle/${c.id}`);
     } catch (e) {

@@ -53,6 +53,7 @@ export const TERMS_SECTIONS: Section[] = [
           'Payments are taken by Apple or Google, and only they can issue refunds, under their own refund policies. Nothing in these terms removes a refund right you have under the consumer protection laws where you live.',
           'Price changes: we will give you advance notice of a price increase through the app store and, where required, ask for your agreement. You can cancel before it takes effect.',
           'Offers: we may offer discounts or an extended trial, for example when you cancel. Each offer applies only on the terms shown with it.',
+          'Invite a friend: if a friend you invite (by your circle code, within 30 days of creating her account) becomes a paying member on the yearly plan, you and she each get 2 extra months, once per friend. On Google Play we move your next renewal date 2 months later, so you are not charged for those months; otherwise we add 2 months of access to your account. The extra months have no cash value, cannot be transferred, and are not given if the purchase is refunded or the friend’s account is not a real, separate person. We may change or end this offer for new invitations at any time; rewards already earned are kept.',
         ],
       },
       'If a payment fails, Apple or Google may retry it for a short time, during which you may keep access. If it is not resolved, your membership ends.',

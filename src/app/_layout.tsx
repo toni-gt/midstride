@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccessGuard } from '@/components/AccessGuard';
+import { PendingInvite } from '@/components/PendingInvite';
 import { PushBridge } from '@/components/PushBridge';
 import { AccessProvider } from '@/lib/access';
 import { AuthProvider } from '@/lib/auth';
@@ -19,6 +20,7 @@ function RootLayout() {
           <SessionProvider>
           <StatusBar style="dark" />
           <PushBridge />
+          <PendingInvite />
           <AccessGuard>
           <Stack
             screenOptions={{

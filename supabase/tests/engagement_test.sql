@@ -88,13 +88,15 @@ begin
   j := public.my_circles();
   ok := ok and jsonb_array_length(j) = 1;
 
-  -- B becomes a paying member -> A gets 30 days added, once
+  -- B pays monthly: no reward. Then switches to yearly: 2 months queued for A (inviter) and B (invitee), once.
   execute 'reset role';
-  update subscriptions set comp_until = now() + interval '10 days' where user_id = a;
-  update subscriptions set period_type = 'NORMAL', access_until = now() + interval '30 days' where user_id = b;
-  update subscriptions set access_until = now() + interval '60 days' where user_id = b;
-  select extract(day from comp_until - now())::int into n from subscriptions where user_id = a;
-  r := r || 'A comp days=' || n || '; '; ok := ok and n between 39 and 40;
+  update subscriptions set period_type = 'normal', product_id = 'allbody_monthly_1499', access_until = now() + interval '30 days' where user_id = b;
+  select count(*) into n from referral_rewards where invitee = b; ok := ok and n = 0;
+  update subscriptions set product_id = 'allbody_yearly_11999:yearly', access_until = now() + interval '365 days' where user_id = b;
+  update subscriptions set access_until = now() + interval '366 days' where user_id = b;
+  select count(*) into n from referral_rewards where invitee = b and status = 'pending' and days = 60;
+  r := r || 'rewards queued=' || n || ' (' || (select string_agg(role, '+' order by role) from referral_rewards where invitee = b) || '); ';
+  ok := ok and n = 2 and exists (select 1 from referral_rewards where invitee = b and user_id = a and role = 'inviter');
 
   -- Rewards
   insert into workout_logs (user_id, started_at, finished_at) values (a, now() - interval '1 hour', now());
@@ -122,4 +124,21 @@ begin
   begin update profiles set referred_by = 'abababab-0000-4000-8000-000000000001' where id = a;
   exception when others then ok := true; end;
   raise notice 'GUARD %', case when ok then 'PASS' else 'FAIL' end;
+end $$;
+-- Subscribed yearly first, joined the circle after: still rewarded
+do $$
+declare a uuid := 'abababab-0000-4000-8000-000000000021'; b uuid := 'abababab-0000-4000-8000-000000000022'; j jsonb; n int;
+begin
+  insert into auth.users (id, email) values (a, 'ra@t.dev'), (b, 'rb@t.dev');
+  update profiles set timezone = 'UTC' where id in (a, b);
+  update subscriptions set comp_until = now() + interval '30 days' where user_id = a;
+  update subscriptions set period_type = 'normal', product_id = 'allbody_yearly_11999', access_until = now() + interval '365 days' where user_id = b;
+  perform set_config('request.jwt.claims', json_build_object('sub', a)::text, true);
+  execute 'set local role authenticated';
+  j := public.create_circle('Late');
+  perform set_config('request.jwt.claims', json_build_object('sub', b)::text, true);
+  perform public.join_circle(j ->> 'code');
+  execute 'reset role';
+  select count(*) into n from referral_rewards where invitee = b;
+  raise notice 'REFERRAL %  queued after join=%', case when n = 2 then 'PASS' else 'FAIL' end, n;
 end $$;

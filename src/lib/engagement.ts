@@ -142,10 +142,34 @@ export const PLAY_LINK = 'https://play.google.com/store/apps/details?id=com.allb
 export function inviteMessage(name: string, code: string) {
   return (
     `Join my Allbody+ circle "${name}"! We keep each other going: we each promise how many days we'll show up, ` +
-    `and cheer each other on.\n\nGet the app: ${PLAY_LINK}\nThen tap "Join a circle" and enter code ${code}\n` +
+    `and cheer each other on. Join on the yearly plan and we both get 2 extra months free.\n\n` +
+    `Get the app: ${PLAY_LINK}\nEnter my code ${code} when you sign up (or later in Circles).\n` +
     `Already have it? allbody://join/${code}`
   );
 }
+
+// ---------- A friend's code typed before she is a member (paywall, invite link) ----------
+
+const PENDING_KEY = 'allbody.pendingCircleCode';
+export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+export function getPendingCode(): string | null {
+  try {
+    const v = globalThis.localStorage?.getItem(PENDING_KEY);
+    return v && v.length === 6 ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function setPendingCode(code: string | null) {
+  try {
+    if (code && cleanCode(code).length === 6) globalThis.localStorage?.setItem(PENDING_KEY, cleanCode(code));
+    else globalThis.localStorage?.removeItem(PENDING_KEY);
+  } catch {
+    // storage unavailable: she can still enter the code in Circles later
+  }
+}
+
+export const INVITE_REWARD = 'When a friend joins on the yearly plan, you both get 2 extra months: 14 months for the price of 12.';
 
 /** Friendly words for the errors people can actually hit here. */
 export function circleError(e: unknown): string {

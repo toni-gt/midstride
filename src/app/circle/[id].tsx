@@ -11,6 +11,7 @@ import {
   CircleMember,
   circleView,
   CircleView,
+  INVITE_REWARD,
   inviteMessage,
   leaveCircle,
   markCheersSeen,
@@ -161,7 +162,7 @@ export default function CircleScreen() {
               </AppText>
               <Button label="Send an invite" onPress={share} style={{ marginTop: space.sm }} />
               <AppText variant="small" color={colors.inkSoft} style={{ marginTop: space.sm }}>
-                Bring a friend who becomes a member and you get a free month.
+                {INVITE_REWARD}
               </AppText>
             </Card>
           ) : null}

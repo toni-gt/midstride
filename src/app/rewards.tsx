@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card } from '@/components/ui';
-import { myRewards, Rewards, setShareTheme, ShareTheme, THEMES } from '@/lib/engagement';
+import { INVITE_REWARD, myRewards, Rewards, setShareTheme, ShareTheme, THEMES } from '@/lib/engagement';
 import { colors, radius, space } from '@/theme';
 
 const EARN = [
@@ -13,7 +13,7 @@ const EARN = [
   { icon: 'ribbon' as const, label: 'Keep your weekly promise', pts: 50 },
   { icon: 'refresh' as const, label: 'Make a comeback week', pts: 30 },
   { icon: 'trophy' as const, label: 'Complete the monthly challenge', pts: 100 },
-  { icon: 'people' as const, label: 'A friend you invite becomes a member', pts: 200 },
+  { icon: 'people' as const, label: 'A friend you invite joins on the yearly plan', pts: 200 },
 ];
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -147,9 +147,9 @@ export default function RewardsScreen() {
           </Card>
 
           <Card>
-            <AppText variant="heading">Bring a friend, get a month</AppText>
+            <AppText variant="heading">Bring a friend: 2 months free each</AppText>
             <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-              Invite a friend to your circle. When she becomes a member, you get a free month and 200 points.
+              Invite a friend to your circle. {INVITE_REWARD} You also get 200 points.
             </AppText>
             <Button label="Invite from my circle" variant="secondary" onPress={() => router.push('/circle')} />
           </Card>

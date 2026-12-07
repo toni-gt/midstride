@@ -4,7 +4,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { AppText, Button, Card, shadow } from '@/components/ui';
+import { AppText, Button, Card, shadow, TextField } from '@/components/ui';
+import { cleanCode, getPendingCode, setPendingCode } from '@/lib/engagement';
 import { useAccess } from '@/lib/access';
 import { useAuth } from '@/lib/auth';
 import { loadPlanOverview, type PlanOverview } from '@/lib/plan';
@@ -229,6 +230,8 @@ export default function Paywall() {
             })}
           </View>
 
+          <FriendCode yearly={period === 'yearly'} />
+
           {access.status === 'error' ? (
             <Card tone="pink">
               <AppText color={colors.danger}>We couldn’t check your membership. Connect to the internet and try again.</AppText>
@@ -332,6 +335,15 @@ function feelingChips(goals?: string[] | null): string[] {
 }
 
 const styles = StyleSheet.create({
+  friendSaved: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.pinkSoft,
+    borderRadius: 16,
+    padding: space.md,
+    marginBottom: space.md,
+  },
   screen: { flex: 1, backgroundColor: colors.blush },
   hero: { height: 300, backgroundColor: colors.pinkSoft },
   restore: { position: 'absolute', right: space.lg, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
@@ -389,3 +401,59 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.blush, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.lg, paddingBottom: space.xl },
   testTag: { alignSelf: 'flex-start', backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3, marginBottom: space.sm },
 });
+
+/** "Have a friend's code?" Saved now, joined once she's a member (PendingInvite). */
+function FriendCode({ yearly }: { yearly: boolean }) {
+  const [saved, setSaved] = useState<string | null>(getPendingCode);
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  if (saved) {
+    return (
+      <View style={styles.friendSaved}>
+        <MaterialCommunityIcons name="gift-outline" size={20} color={colors.salmonDeep} />
+        <AppText variant="small" style={{ flex: 1 }}>
+          Friend’s code <AppText variant="small" style={{ fontWeight: '800' }}>{saved}</AppText> saved.{' '}
+          {yearly ? 'With the yearly plan, you both get 2 extra months.' : 'Pick yearly and you both get 2 extra months.'}
+        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Remove friend’s code"
+          hitSlop={8}
+          onPress={() => {
+            setPendingCode(null);
+            setSaved(null);
+          }}
+        >
+          <MaterialCommunityIcons name="close" size={18} color={colors.inkSoft} />
+        </Pressable>
+      </View>
+    );
+  }
+  if (!open) {
+    return (
+      <Button label="Have a friend’s code?" variant="quiet" onPress={() => setOpen(true)} style={{ marginBottom: space.sm }} />
+    );
+  }
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <TextField
+        label="Friend’s circle code"
+        value={code}
+        onChangeText={(t) => setCode(cleanCode(t))}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        placeholder="e.g. K7M2QD"
+      />
+      <Button
+        label="Save code"
+        variant="secondary"
+        disabled={code.length !== 6}
+        onPress={() => {
+          setPendingCode(code);
+          setSaved(code);
+        }}
+        style={{ marginTop: space.sm }}
+      />
+    </View>
+  );
+}
