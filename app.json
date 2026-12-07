@@ -69,7 +69,8 @@
       ],
       "react-native-health-connect",
       "@sentry/react-native",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-widgets"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { endIsland } from '@/lib/island';
 import type { LoggedSet, SessionItem, Source } from './api';
 
 // The workout in progress. Kept on the phone so closing the app mid-workout loses nothing.
@@ -64,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     write(null);
     setSession(null);
+    endIsland();
   }, []);
 
   const value = useMemo(() => ({ session, begin, update, clear }), [session, begin, update, clear]);

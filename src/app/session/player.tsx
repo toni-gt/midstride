@@ -21,6 +21,7 @@ import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
 import { demoFor } from '@/content/demos';
 import { AppText, Button, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { syncIsland } from '@/lib/island';
 import { supabase } from '@/lib/supabase';
 import { VERSION_LABEL } from '@/lib/plan';
 import {
@@ -137,6 +138,28 @@ export default function Player() {
       live = false;
     };
   }, [machineIds]);
+
+  // The island outside the app (Dynamic Island / pinned Android card): her current exercise, set and rest.
+  const restEndsAt = rest?.endsAt ?? null;
+  const restTotal = rest?.total ?? 0;
+  useEffect(() => {
+    if (!session) return;
+    const live = session.items.filter((i) => !session.skipped.includes(i.key));
+    const cur = live.find((i) => (session.logged[i.key]?.length ?? 0) < i.sets);
+    if (!cur) return; // all done: the finish screen ends it
+    const totalSets = live.reduce((n, i) => n + i.sets, 0);
+    const doneSets = live.reduce((n, i) => n + Math.min(i.sets, session.logged[i.key]?.length ?? 0), 0);
+    const setNo = Math.min(cur.sets, (session.logged[cur.key]?.length ?? 0) + 1);
+    syncIsland({
+      title: session.title,
+      exercise: cur.name,
+      detail: `Set ${setNo} of ${cur.sets} · Exercise ${live.indexOf(cur) + 1} of ${live.length}`,
+      progress: totalSets ? doneSets / totalSets : 0,
+      startedAt: session.startedAt,
+      restStartAt: restEndsAt ? restEndsAt - restTotal * 1000 : null,
+      restEndsAt,
+    });
+  }, [session, restEndsAt, restTotal]);
 
   // Rest and hold timers end on their own, with a buzz.
   useEffect(() => {
