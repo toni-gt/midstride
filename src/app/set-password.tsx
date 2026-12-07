@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
-import { friendlyAuthError, useAuth } from '@/lib/auth';
+import { friendlyAuthError, PASSWORD_LABEL, passwordOk, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useAccess } from '@/lib/access';
 import { NEEDS_PASSWORD_KEY, storeSet } from '@/onboarding/store';
@@ -31,7 +31,7 @@ export default function SetPassword() {
   };
 
   return (
-    <Screen footer={<Button label="Save password" onPress={submit} disabled={password.length < 8} loading={busy} />}>
+    <Screen footer={<Button label="Save password" onPress={submit} disabled={!passwordOk(password)} loading={busy} />}>
       <AppText variant="title" accessibilityRole="header">
         Email confirmed
       </AppText>
@@ -39,7 +39,7 @@ export default function SetPassword() {
         Choose a password for {session?.user.email ?? 'your account'}. You’ll use it to sign in on another phone.
       </AppText>
       <TextField
-        label="Password (at least 8 characters)"
+        label={PASSWORD_LABEL}
         value={password}
         onChangeText={setPassword}
         secureTextEntry

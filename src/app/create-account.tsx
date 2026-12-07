@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
-import { friendlyAuthError, useAuth } from '@/lib/auth';
+import { friendlyAuthError, PASSWORD_LABEL, passwordOk, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { NAME_KEY, PENDING_EMAIL_KEY, storeGet, storeSet } from '@/onboarding/store';
 import { colors, space } from '@/theme';
@@ -110,7 +110,7 @@ function SignUp() {
 
   const cleanEmail = email.trim().toLowerCase();
   const emailOk = /\S+@\S+\.\S+/.test(cleanEmail);
-  const canSubmit = name.trim().length > 0 && emailOk && password.length >= 8;
+  const canSubmit = name.trim().length > 0 && emailOk && passwordOk(password);
 
   const submit = async () => {
     setError(null);
@@ -149,7 +149,7 @@ function SignUp() {
         textContentType="emailAddress"
         error={email.length > 3 && !emailOk ? 'Please check the email address' : undefined}
       />
-      <TextField label="Password (at least 8 characters)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
+      <TextField label={PASSWORD_LABEL} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
       {error ? (
         <Card tone="pink">
           <AppText color={colors.danger}>{error}</AppText>

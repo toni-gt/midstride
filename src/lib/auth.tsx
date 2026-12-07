@@ -27,6 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export const useAuth = () => useContext(Ctx);
 
+/** Matches the Supabase Auth rule: at least 8 characters, with letters and digits. */
+export const passwordOk = (p: string) => p.length >= 8 && /[a-z]/i.test(p) && /\d/.test(p);
+export const PASSWORD_LABEL = 'Password (8+ characters, a letter and a number)';
+
 /** Friendly wording for the auth errors people actually hit. */
 export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
@@ -36,7 +40,7 @@ export function friendlyAuthError(message: string): string {
     return 'An account with this email already exists. Tap “I already have an account” to sign in.';
   if (m.includes('rate limit')) return 'Too many emails sent in a short time. Please wait a few minutes and try again.';
   if (m.includes('same password') || m.includes('should be different')) return 'Please choose a different password.';
-  if (m.includes('password')) return 'Please use a password with at least 8 characters.';
+  if (m.includes('password')) return 'Please use at least 8 characters, with at least one letter and one number.';
   if (m.includes('network') || m.includes('fetch')) return 'We could not reach the server. Check your connection and try again.';
   return message;
 }
