@@ -10,7 +10,10 @@
     "backgroundColor": "#FFF4F1",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.allbody.app"
+      "bundleIdentifier": "com.allbody.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.allbody.app",
