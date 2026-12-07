@@ -74,7 +74,16 @@
       "react-native-health-connect",
       "@sentry/react-native",
       "expo-sharing",
-      "expo-widgets"
+      "expo-widgets",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF4F1"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
