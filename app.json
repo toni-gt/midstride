@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "com.allbody.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#FDE2DC",
         "foregroundImage": "./assets/android-icon-foreground.png",
