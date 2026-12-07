@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import type { StreakInfo } from '@/lib/engagement';
 import { Platform } from 'react-native';
 import { storeGet, storeSet } from '@/onboarding/store';
 import { type FeelingGoal, type MessageContext, moodStats, proofLine, restMessage, weekAtRiskMessage, winBackMessage, workoutMessage, type MoodLog } from './feelings';
@@ -195,17 +196,7 @@ export async function loadFeelingContext(): Promise<FeelingContext> {
   }
 }
 
-/** What public.my_streak() returns. */
-export interface StreakInfo {
-  weeks: number;
-  this_week_done: number;
-  this_week_target: number;
-  week_complete: boolean;
-  target: number;
-  pass_available: boolean;
-  passes_used: string[];
-  last_workout_at: string | null;
-}
+export type { StreakInfo };
 
 /** Days before a trial turns paid that she gets a heads-up (the paywall's timeline says so). */
 export const TRIAL_REMINDER_DAYS = 2;

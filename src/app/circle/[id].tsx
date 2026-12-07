@@ -1,0 +1,211 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BackHeader } from '@/components/BackHeader';
+import { Sheet } from '@/components/Sheet';
+import { AppText, Button, Card, shadow } from '@/components/ui';
+import {
+  circleError,
+  CircleMember,
+  circleView,
+  CircleView,
+  inviteMessage,
+  leaveCircle,
+  markCheersSeen,
+  MAX_CIRCLE,
+  sendCheer,
+} from '@/lib/engagement';
+import { colors, radius, space } from '@/theme';
+
+/** One circle: everyone's week, cheers and nudges, the circle streak, and the invite code. */
+export default function CircleScreen() {
+  const { id, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
+  const router = useRouter();
+  const [c, setC] = useState<CircleView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  const load = useCallback(() => {
+    circleView(id)
+      .then((v) => {
+        setC(v);
+        if (v.cheers.some((x) => x.new)) markCheersSeen();
+      })
+      .catch((e) => setError(circleError(e)));
+  }, [id]);
+
+  useFocusEffect(load);
+
+  const share = () => {
+    if (!c) return;
+    Share.share({ message: inviteMessage(c.name, c.code) }).catch(() => {});
+  };
+
+  const cheer = async (m: CircleMember, kind: 'cheer' | 'nudge') => {
+    try {
+      await sendCheer(id, m.user_id, kind);
+      setToast(kind === 'cheer' ? `Cheer sent to ${m.name} 🎉` : `${m.name} got your nudge 👋`);
+      load();
+    } catch (e) {
+      setToast(circleError(e));
+    }
+  };
+
+  const leave = async () => {
+    try {
+      await leaveCircle(id);
+      router.replace('/circle');
+    } catch (e) {
+      setError(circleError(e));
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
+      <BackHeader title={c?.name ?? 'Circle'} fallback="/circle" />
+      {!c && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginTop: space.xl }} /> : null}
+      {error ? (
+        <AppText color={colors.danger} style={{ padding: space.lg }}>
+          {error}
+        </AppText>
+      ) : null}
+      {c ? (
+        <ScrollView contentContainerStyle={styles.body}>
+          <Card tone="pink">
+            <View style={styles.streakRow}>
+              <View style={styles.flame}>
+                <Ionicons name="flame" size={24} color={colors.white} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="heading">
+                  {c.streak > 0 ? `${c.streak}-week circle streak` : 'Start your circle streak'}
+                </AppText>
+                <AppText variant="small" color={colors.inkSoft}>
+                  It grows each week everyone keeps their promise. Paused weeks are fine.
+                </AppText>
+              </View>
+            </View>
+          </Card>
+
+          {c.members.map((m) => (
+            <View key={m.user_id} style={[styles.member, shadow]}>
+              <View style={[styles.avatar, m.me && { backgroundColor: colors.salmonDeep }]}>
+                <AppText variant="bodyStrong" color={m.me ? colors.white : colors.salmonDeep}>
+                  {m.name.slice(0, 1).toUpperCase()}
+                </AppText>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <AppText variant="bodyStrong">
+                  {m.me ? 'You' : m.name}
+                  {m.weeks > 0 ? <AppText variant="small" color={colors.inkSoft}>{`  🔥 ${m.weeks}`}</AppText> : null}
+                </AppText>
+                {m.paused ? (
+                  <AppText variant="small" color={colors.inkSoft}>
+                    Taking a pause this week
+                  </AppText>
+                ) : (
+                  <View style={styles.dots} accessibilityLabel={`${m.done} of ${m.target} days this week`}>
+                    {Array.from({ length: Math.max(m.target, m.done) }, (_, i) => (
+                      <View key={i} style={[styles.dot, i < m.done && styles.dotOn]} />
+                    ))}
+                    <AppText variant="small" color={m.kept ? colors.success : colors.inkSoft} style={{ marginLeft: 4 }}>
+                      {m.kept ? 'Promise kept' : `${m.done}/${m.target}`}
+                    </AppText>
+                  </View>
+                )}
+              </View>
+              {!m.me ? (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Cheer ${m.name} on`}
+                    disabled={m.cheered_today}
+                    onPress={() => cheer(m, 'cheer')}
+                    style={[styles.react, m.cheered_today && { opacity: 0.4 }]}
+                  >
+                    <AppText style={{ fontSize: 20 }}>🎉</AppText>
+                  </Pressable>
+                  {!m.kept && !m.paused ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nudge ${m.name}`}
+                      disabled={m.cheered_today}
+                      onPress={() => cheer(m, 'nudge')}
+                      style={[styles.react, m.cheered_today && { opacity: 0.4 }]}
+                    >
+                      <AppText style={{ fontSize: 20 }}>👋</AppText>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          ))}
+
+          {toast ? (
+            <AppText variant="small" color={colors.salmonDeep} accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>
+              {toast}
+            </AppText>
+          ) : null}
+
+          {c.members.length < MAX_CIRCLE ? (
+            <Card tone={invite ? 'pink' : undefined}>
+              <AppText variant="heading">{invite ? 'Your circle is ready. Invite your people!' : 'Invite friends'}</AppText>
+              <AppText variant="small" color={colors.inkSoft} style={{ marginVertical: space.sm }}>
+                {MAX_CIRCLE - c.members.length} spot{MAX_CIRCLE - c.members.length === 1 ? '' : 's'} left. They join with this code:
+              </AppText>
+              <AppText style={styles.code} accessibilityLabel={`Code ${c.code.split('').join(' ')}`} selectable>
+                {c.code}
+              </AppText>
+              <Button label="Send an invite" onPress={share} style={{ marginTop: space.sm }} />
+              <AppText variant="small" color={colors.inkSoft} style={{ marginTop: space.sm }}>
+                Bring a friend who becomes a member and you get a free month.
+              </AppText>
+            </Card>
+          ) : null}
+
+          {c.cheers.length ? (
+            <Card>
+              <AppText variant="heading" style={{ marginBottom: space.sm }}>
+                For you this week
+              </AppText>
+              {c.cheers.map((x, i) => (
+                <AppText key={i} style={{ marginBottom: 4 }}>
+                  {x.kind === 'cheer' ? '🎉' : '👋'} {x.from} {x.kind === 'cheer' ? 'cheered you on' : 'nudged you'} ·{' '}
+                  <AppText variant="small" color={colors.inkSoft}>
+                    {new Date(x.at).toLocaleDateString(undefined, { weekday: 'short' })}
+                  </AppText>
+                </AppText>
+              ))}
+            </Card>
+          ) : null}
+
+          <Button label="Leave circle" variant="quiet" onPress={() => setLeaving(true)} />
+        </ScrollView>
+      ) : null}
+
+      <Sheet visible={leaving} onClose={() => setLeaving(false)} title={`Leave ${c?.name ?? 'this circle'}?`}>
+        <AppText color={colors.inkSoft} style={{ marginBottom: space.md }}>
+          Your friends will no longer see your week, and you won’t see theirs. You can rejoin with the code.
+        </AppText>
+        <Button label="Leave circle" onPress={leave} />
+        <Button label="Stay" variant="quiet" onPress={() => setLeaving(false)} style={{ marginTop: space.sm }} />
+      </Sheet>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { padding: space.lg, paddingTop: space.sm, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flame: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.salmonDeep, alignItems: 'center', justifyContent: 'center' },
+  member: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.md },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.salmon },
+  dotOn: { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep },
+  react: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.ink, textAlign: 'center' },
+});

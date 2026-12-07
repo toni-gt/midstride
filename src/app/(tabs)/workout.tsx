@@ -29,6 +29,7 @@ import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
 import { programById } from '@/lib/programs';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
+import { CommunityRow } from '@/components/CommunityRow';
 import { StreakCard } from '@/components/StreakCard';
 import { useSession } from '@/workout/session';
 import { useStartWorkout } from '@/workout/useStart';
@@ -206,7 +207,8 @@ export default function WorkoutTab() {
       {mode === 'custom' ? <CustomPanel /> : null}
       {mode === 'plan' ? (
       <>
-      {streak && overview ? <StreakCard streak={streak} /> : null}
+      {streak && overview ? <StreakCard streak={streak} onChange={setStreak} /> : null}
+      {overview ? <CommunityRow /> : null}
 
       {/* Week strip */}
       <View style={[styles.week, shadow]}>

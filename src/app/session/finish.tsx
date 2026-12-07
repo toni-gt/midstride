@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeartRating } from '@/components/HeartRating';
 import { MoodPicker } from '@/components/MoodPicker';
 import { StreakCard } from '@/components/StreakCard';
+import { myRewards, Rewards, themeOf } from '@/lib/engagement';
 import { AppText, Brand, Button, Card, shadow } from '@/components/ui';
 import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
@@ -64,7 +65,26 @@ export default function Finish() {
     | null
   >(null);
 
+  // Glow points before and after this workout, and her share-card theme
+  const [pointsBefore, setPointsBefore] = useState<number | null>(null);
+  const [after, setAfter] = useState<Rewards | null>(null);
+  useEffect(() => {
+    myRewards()
+      .then((r) => setPointsBefore(r?.points ?? null))
+      .catch(() => {});
+  }, []);
+
   const finished = !!result;
+  useEffect(() => {
+    if (finished)
+      myRewards()
+        .then(setAfter)
+        .catch(() => {});
+  }, [finished]);
+  const theme = themeOf(after?.share_theme);
+  const tinted = theme.v !== 'peach';
+  const earned = after && pointsBefore != null ? after.points - pointsBefore : 0;
+
   useEffect(() => {
     if (finished) shouldPromptFeedback().then(setAskFeedback).catch(() => {});
   }, [finished]);
@@ -162,6 +182,14 @@ export default function Finish() {
           <AppText style={styles.great} color={colors.salmonDeep} accessibilityRole="header">
             GREAT JOB!
           </AppText>
+          {earned > 0 ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/rewards')} style={styles.pointsPill}>
+              <Ionicons name="sparkles" size={16} color={colors.salmonDeep} />
+              <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '800' }}>
+                +{earned} Glow points{after && after.level > 1 && after.points - earned < after.level_start ? ` · Level up: ${after.level_name}!` : ''}
+              </AppText>
+            </Pressable>
+          ) : null}
 
           <View style={styles.bigStats}>
             <BigStat value={String(result.exercises)} label={'Completed\nexercises'} />
@@ -186,21 +214,21 @@ export default function Finish() {
                     cardRefs.current[i] = r;
                   }}
                   collapsable={false}
-                  style={styles.shareCard}
+                  style={[styles.shareCard, tinted && { backgroundColor: theme.bg, borderColor: theme.bg }]}
                   accessible accessibilityLabel={`${c.top} ${c.highlight} ${c.bottom}`}>
-                  <AppText style={styles.shareLine}>{c.top}</AppText>
-                  <View style={styles.shareBand}>
-                    <AppText style={styles.shareHighlight} color={colors.white}>
+                  <AppText style={styles.shareLine} color={tinted ? theme.fg : undefined}>{c.top}</AppText>
+                  <View style={[styles.shareBand, tinted && { backgroundColor: theme.accent }]}>
+                    <AppText style={styles.shareHighlight} color={tinted ? theme.bg : colors.white}>
                       {c.highlight}
                     </AppText>
                   </View>
-                  <AppText style={styles.shareLine}>{c.bottom}</AppText>
+                  <AppText style={styles.shareLine} color={tinted ? theme.fg : undefined}>{c.bottom}</AppText>
                   <View style={styles.shareArt}>
-                    <View style={styles.shareIcon}>
-                      <MaterialCommunityIcons name={c.icon} size={110} color={colors.salmonDeep} />
+                    <View style={[styles.shareIcon, tinted && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+                      <MaterialCommunityIcons name={c.icon} size={110} color={tinted ? theme.accent : colors.salmonDeep} />
                     </View>
                   </View>
-                  <View style={{ paddingHorizontal: space.lg }}>
+                  <View style={[{ marginHorizontal: space.lg }, tinted && styles.brandPill]}>
                     <Brand name="Allbody+" size={14} />
                   </View>
                 </View>
@@ -528,6 +556,19 @@ const styles = StyleSheet.create({
   great: { fontSize: 34, lineHeight: 42, fontWeight: '900', fontStyle: 'italic', textAlign: 'center', marginBottom: space.md },
   bigStats: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space.lg },
   bigDivider: { width: 2, alignSelf: 'stretch', backgroundColor: colors.border, marginHorizontal: space.xs },
+  pointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    backgroundColor: colors.pinkSoft,
+    borderRadius: 999,
+    paddingHorizontal: space.md,
+    paddingVertical: 6,
+    marginTop: -space.sm,
+    marginBottom: space.md,
+  },
+  brandPill: { backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   shareCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingVertical: space.lg, overflow: 'hidden', alignItems: 'flex-start' },
   shareLine: { fontSize: 22, lineHeight: 28, fontWeight: '900', paddingHorizontal: space.lg },
   shareBand: { alignSelf: 'stretch', backgroundColor: colors.salmonDeep, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: 6 },
