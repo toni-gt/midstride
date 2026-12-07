@@ -1,0 +1,29 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "allbody+: Curvy Fitness",
+        "subtitle": "The fitness app for curvies",
+        "promoText": "Strength training made for curvy and plus-size women. Keep the promises you make to yourself, and train with your Curvies Circle.",
+        "description": "allbody+ is the fitness app for curvy and plus-size women. A judgment-free space to get stronger, at your own pace, with friends who cheer you on.\n\nBUILT FOR YOUR BODY\nTell us your goals and how you like to move, at home or at the gym, and get a plan made for you. Programs for the gym, for machines, for short on-time days and for joints that need a kinder start, with exercise options that fit your body.\n\nKEEP THE PROMISES YOU MAKE TO YOURSELF\nEach week, promise yourself how many days you'll train. Build streaks, earn rewards and watch your progress add up week after week, all year long.\n\nTRAIN WITH YOUR CURVIES CIRCLE\nStart a private Circle with your friends. See when they show up, send a cheer when someone needs it, and invite friends to train with you.\n\nALSO INSIDE\n- Guided workouts with your current set and timer on your Lock Screen\n- Progress tracking and private progress photos that only you can see\n- Saves your workouts to Apple Health\n\nNo judgment. No \"before and after\" pressure. Every body welcome.\n\nSUBSCRIPTION\nallbody+ is a subscription app with monthly and yearly plans. Payment is charged to your Apple ID account at confirmation of purchase. Your subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. You can manage or cancel your subscription in your App Store account settings.\n\nTerms of Use: https://allbodyplus.com/terms.html\nPrivacy Policy: https://allbodyplus.com/privacy.html",
+        "keywords": [
+          "plus size",
+          "curvies",
+          "workout",
+          "women",
+          "strength",
+          "gym",
+          "body positive",
+          "beginner",
+          "home workout",
+          "streak",
+          "friends"
+        ],
+        "marketingUrl": "https://allbodyplus.com",
+        "supportUrl": "https://allbodyplus.com",
+        "privacyPolicyUrl": "https://allbodyplus.com/privacy.html"
+      }
+    }
+  }
+}
