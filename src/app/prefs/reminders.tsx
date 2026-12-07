@@ -5,6 +5,8 @@ import { SettingsGroup, SettingsSwitch } from '@/components/SettingsRow';
 import { AppText, Brand, Button, Card } from '@/components/ui';
 import { WheelPicker } from '@/components/WheelPicker';
 import { ensureNotificationPermission, loadReminderPrefs, MOTIVATION_HOUR, motivationFor, ReminderPrefs, saveReminderPrefs, syncReminders, timeLabel } from '@/lib/reminders';
+import { setNotifyFriends } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
 import { colors, radius, space, type } from '@/theme';
 
 // 5:00 AM to 11:00 PM in 15-minute steps, as minutes after midnight.
@@ -20,6 +22,32 @@ export default function RemindersPrefs() {
     return motivationFor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, MOTIVATION_HOUR, 0));
   });
   const native = Platform.OS === 'ios' || Platform.OS === 'android';
+  const [friends, setFriends] = useState(true);
+
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('notify_friends')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setFriends(data.notify_friends !== false);
+      });
+  }, []);
+
+  const toggleFriends = async (v: boolean) => {
+    if (v && !(await ensureNotificationPermission())) {
+      setBlocked(true);
+      return;
+    }
+    setFriends(v);
+    try {
+      await setNotifyFriends(v);
+      setMsg(v ? 'You’ll hear when friends cheer you on.' : 'Friend notifications are off.');
+    } catch {
+      setFriends(!v);
+      setMsg('Could not save that. Please try again.');
+    }
+  };
 
   const apply = async (next: ReminderPrefs) => {
     setMsg(null);
@@ -75,6 +103,15 @@ export default function RemindersPrefs() {
           sub={`Every morning at ${timeLabel(MOTIVATION_HOUR, 0)}`}
           value={prefs.motivation}
           onChange={(v) => apply({ ...prefs, motivation: v })}
+          disabled={!native}
+        />
+        <SettingsSwitch
+          icon="party-popper"
+          tint="rose"
+          label="Cheers from friends"
+          sub="When someone in your circle cheers, nudges or joins"
+          value={friends}
+          onChange={toggleFriends}
           disabled={!native}
           last
         />

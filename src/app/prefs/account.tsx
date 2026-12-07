@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { forgetPushToken } from '@/lib/push';
 import { PrefsScreen } from '@/components/PrefsScreen';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsRow';
 import { AppText, Card } from '@/components/ui';
@@ -16,6 +17,7 @@ export default function AccountPrefs() {
   const pendingEmail = storeGet(PENDING_EMAIL_KEY);
 
   const signOut = async () => {
+    await forgetPushToken();
     await supabase.auth.signOut();
     clearLocalData();
     reset();

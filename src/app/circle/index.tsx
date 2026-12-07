@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card, shadow, TextField } from '@/components/ui';
 import { circleError, CircleSummary, createCircle, joinCircle, myCircles } from '@/lib/engagement';
+import { ensureNotificationPermission } from '@/lib/reminders';
 import { colors, radius, space } from '@/theme';
 
 /** Her circles, and where she starts one or joins a friend's with a code. */
@@ -30,6 +31,7 @@ export default function Circles() {
     setError(null);
     try {
       const c = await createCircle(name.trim() || 'My circle');
+      ensureNotificationPermission().catch(() => {});
       router.replace(`/circle/${c.id}?invite=1`);
     } catch (e) {
       setError(circleError(e));
@@ -43,6 +45,7 @@ export default function Circles() {
     setError(null);
     try {
       const c = await joinCircle(code);
+      ensureNotificationPermission().catch(() => {});
       router.replace(`/circle/${c.id}`);
     } catch (e) {
       setError(circleError(e));

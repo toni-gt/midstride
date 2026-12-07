@@ -43,3 +43,4 @@ psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/v
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -c "delete from auth.users"
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/effort_test.sql" 2>&1 | grep -o "EFFORT.*\|ERROR.*" || true
 psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/engagement_test.sql" 2>&1 | grep -o "ENGAGEMENT.*\|GUARD.*\|ERROR.*" || true
+psql -h "$TMP" -p $PORT -U "$(whoami)" -d postgres -q -f "$ROOT/supabase/tests/push_test.sql" 2>&1 | grep -o "PUSH.*\|ERROR.*" || true

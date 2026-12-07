@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card } from '@/components/ui';
 import { circleError, joinCircle } from '@/lib/engagement';
+import { ensureNotificationPermission } from '@/lib/reminders';
 import { colors, space } from '@/theme';
 
 /** Opened from an invite link: allbody://join/<code>. */
@@ -19,6 +20,7 @@ export default function JoinCircle() {
     setError(null);
     try {
       const c = await joinCircle(clean);
+      ensureNotificationPermission().catch(() => {});
       router.replace(`/circle/${c.id}`);
     } catch (e) {
       setError(circleError(e));

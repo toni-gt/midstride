@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { registerForPush } from '@/lib/push';
 import type { StreakInfo } from '@/lib/engagement';
 import { Platform } from 'react-native';
 import { storeGet, storeSet } from '@/onboarding/store';
@@ -62,9 +63,13 @@ export async function ensureNotificationPermission(): Promise<boolean> {
     });
   }
   const current = await Notifications.getPermissionsAsync();
-  if (current.granted) return true;
+  if (current.granted) {
+    registerForPush();
+    return true;
+  }
   if (!current.canAskAgain) return false;
   const asked = await Notifications.requestPermissionsAsync();
+  if (asked.granted) registerForPush();
   return asked.granted;
 }
 
