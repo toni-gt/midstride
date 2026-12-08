@@ -6,37 +6,64 @@ import { supabaseUrl } from '@/lib/supabase';
 const DEMO_VERSION = 3;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
+// Figure-4 glute stretch is left out until its photo shows a gym bench instead of a chair.
 // Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
 // dumbbell-romanian-deadlift, banded-good-morning, bodyweight-hip-hinge. They show the icon meanwhile.
 const AVAILABLE = new Set([
+  '45-back-extension',
+  'ankle-circles',
+  'arm-circles',
+  'assisted-pull-up-machine',
+  'band-face-pull',
+  'band-hamstring-curl',
   'band-pull-apart',
+  'band-spanish-squat',
+  'band-straight-arm-pulldown',
   'banded-overhead-press',
   'banded-pulldown',
   'banded-seated-row',
   'banded-side-step',
   'banded-standing-kickback',
   'bird-dog',
+  'brisk-walk',
+  'cable-biceps-curl',
+  'cable-face-pull',
+  'cable-glute-kickback',
+  'cable-triceps-pushdown',
   'calf-raise',
   'cat-cow',
   'chest-press-machine',
   'dead-bug',
   'doorway-chest-stretch',
+  'dumbbell-bent-over-row',
   'dumbbell-biceps-curl',
   'dumbbell-chest-press',
   'dumbbell-floor-press',
+  'dumbbell-front-raise',
+  'dumbbell-hammer-curl',
   'dumbbell-lateral-raise',
+  'dumbbell-split-squat',
+  'dumbbell-sumo-squat',
+  'elliptical',
   'farmer-carry',
   'glute-bridge',
   'goblet-squat',
   'heel-drops',
   'heel-to-toe-walk',
+  'hip-abduction-machine',
+  'hip-adduction-machine',
   'hip-circles',
+  'hip-flexor-stretch',
   'hip-thrust',
   'incline-plank',
   'incline-push-up',
+  'incline-treadmill-walk',
   'kettlebell-deadlift',
   'lat-pulldown',
+  'leg-curl',
+  'leg-extension',
   'leg-press',
+  'leg-swings',
   'marching-with-arm-swings',
   'one-arm-dumbbell-row',
   'overhead-triceps-extension',
@@ -83,6 +110,9 @@ const VARIANTS = new Set([
   'wall-push-up--seated',
 ]);
 
+// Steady cardio on a machine has one photo: start and finish show the same picture.
+const ONE_PHOTO = new Set(['elliptical', 'incline-treadmill-walk']);
+
 // Versions that are really another exercise's movement and reuse its photos.
 const ALIASES: Record<string, string> = {
   'one-arm-dumbbell-row--seated': 'banded-seated-row',
@@ -108,7 +138,7 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
   const folder = key && VARIANTS.has(key) ? key : key && ALIASES[key] ? ALIASES[key] : AVAILABLE.has(base) ? base : null;
   if (!folder) return null;
   const url = (file: string) => `${BASE}/${folder}/${file}.jpg?v=${DEMO_VERSION}`;
-  return { thumb: url('thumb'), start: url('start'), end: url('end') };
+  return { thumb: url('thumb'), start: url('start'), end: url(ONE_PHOTO.has(folder) ? 'start' : 'end') };
 }
 
 /** Gym photos of the same model shown at the top of each onboarding screen. */
