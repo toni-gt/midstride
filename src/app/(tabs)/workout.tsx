@@ -175,41 +175,6 @@ export default function WorkoutTab() {
         ) : null
       }
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeRow} style={{ marginHorizontal: -space.lg, marginBottom: space.md }}>
-        <Chip label="My Plan" selected={mode === 'plan'} onPress={() => setMode('plan')} />
-        <Chip label="Single workout" selected={mode === 'single'} onPress={() => setMode('single')} />
-        <Chip label="Custom" selected={mode === 'custom'} onPress={() => setMode('custom')} />
-      </ScrollView>
-
-      {active ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Resume ${active.title}`}
-          onPress={() => router.push('/session/player')}
-          style={[styles.resume, shadow]}
-        >
-          <View style={styles.resumeIcon}>
-            <Ionicons name="play" size={20} color={colors.white} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong" color={colors.white}>
-              Workout in progress
-            </AppText>
-            <AppText variant="small" color={colors.white}>
-              {active.title} · tap to resume
-            </AppText>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.white} />
-        </Pressable>
-      ) : null}
-
-      {mode === 'single' ? <SinglePanel units={profile?.units ?? 'imperial'} /> : null}
-      {mode === 'custom' ? <CustomPanel /> : null}
-      {mode === 'plan' ? (
-      <>
-      {streak && overview ? <StreakCard streak={streak} onChange={setStreak} /> : null}
-      {overview ? <CommunityRow /> : null}
-
       {/* Week strip */}
       <View style={[styles.week, shadow]}>
         <Pressable
@@ -234,7 +199,10 @@ export default function WorkoutTab() {
               accessibilityLabel={`${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${
                 w ? (w.status === 'done' ? ', workout done' : ', workout planned') : ', rest day'
               }`}
-              onPress={() => pickDay(iso)}
+              onPress={() => {
+                setMode('plan');
+                pickDay(iso);
+              }}
               style={styles.day}
             >
               <AppText variant="small" color={colors.inkSoft} style={{ fontSize: 13 }}>
@@ -273,6 +241,41 @@ export default function WorkoutTab() {
           <Ionicons name="chevron-forward" size={20} color={colors.inkSoft} />
         </Pressable>
       </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeRow} style={{ marginHorizontal: -space.lg, marginBottom: space.md }}>
+        <Chip label="My Plan" selected={mode === 'plan'} onPress={() => setMode('plan')} />
+        <Chip label="Single workout" selected={mode === 'single'} onPress={() => setMode('single')} />
+        <Chip label="Custom" selected={mode === 'custom'} onPress={() => setMode('custom')} />
+      </ScrollView>
+
+      {active ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Resume ${active.title}`}
+          onPress={() => router.push('/session/player')}
+          style={[styles.resume, shadow]}
+        >
+          <View style={styles.resumeIcon}>
+            <Ionicons name="play" size={20} color={colors.white} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" color={colors.white}>
+              Workout in progress
+            </AppText>
+            <AppText variant="small" color={colors.white}>
+              {active.title} · tap to resume
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.white} />
+        </Pressable>
+      ) : null}
+
+      {mode === 'single' ? <SinglePanel units={profile?.units ?? 'imperial'} /> : null}
+      {mode === 'custom' ? <CustomPanel /> : null}
+      {mode === 'plan' ? (
+      <>
+      {streak && overview ? <StreakCard streak={streak} onChange={setStreak} /> : null}
+      {overview ? <CommunityRow /> : null}
 
       {error ? (
         <Card tone="pink">
