@@ -21,7 +21,7 @@ export interface Program {
 export const PROGRAMS: Program[] = [
   {
     id: 'ten-minute-start',
-    name: 'Ten-Minute Start',
+    name: 'Ten minutes, ten out of ten',
     goalLabel: 'Ease in',
     goal: 'move_without_pain',
     days: 2,
@@ -32,7 +32,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'strong-bones',
-    name: 'Strong Bones',
+    name: 'Strong bones, strong babe',
     goalLabel: 'Bone & muscle',
     goal: 'get_stronger',
     days: 3,
@@ -43,7 +43,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'muscle-keeper',
-    name: 'Muscle Keeper',
+    name: 'Keep the curves, lose the stress',
     goalLabel: 'Protect muscle',
     goal: 'lose_fat_keep_muscle',
     days: 3,
@@ -54,7 +54,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'joint-kind',
-    name: 'Joint-Kind Strength',
+    name: 'Soft moves, strong girl',
     goalLabel: 'Move without pain',
     goal: 'move_without_pain',
     days: 3,
@@ -65,7 +65,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'upper-lower',
-    name: 'Upper / Lower Builder',
+    name: 'Top glow, bottom flow',
     goalLabel: 'Tone & shape',
     goal: 'tone_up',
     days: 4,
@@ -76,7 +76,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'shift-worker',
-    name: 'Shift-Proof',
+    name: 'Night shift, right lift',
     goalLabel: 'Fits your rota',
     goal: 'maintain',
     days: 2,
@@ -87,7 +87,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'push-pull-legs',
-    name: 'Push / Pull / Legs',
+    name: 'Push it, pull it, own it',
     goalLabel: 'Get stronger',
     goal: 'get_stronger',
     days: 5,
@@ -99,7 +99,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'machine-starter',
-    name: 'Machine Confidence',
+    name: 'New girl, new gym, new me',
     goalLabel: 'Gym, made easy',
     goal: 'get_stronger',
     days: 3,
@@ -111,7 +111,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'gym-glutes',
-    name: 'Glutes & Legs',
+    name: 'Peach goals, peach glow',
     goalLabel: 'Lift & shape',
     goal: 'tone_up',
     days: 4,
@@ -123,7 +123,7 @@ export const PROGRAMS: Program[] = [
   },
   {
     id: 'gym-strength',
-    name: 'Gym Strength',
+    name: 'Lift heavy, feel light',
     goalLabel: 'Lift heavier',
     goal: 'get_stronger',
     days: 3,
