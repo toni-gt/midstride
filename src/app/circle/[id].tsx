@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
@@ -23,6 +23,14 @@ import { colors, radius, space } from '@/theme';
 /** One circle: everyone's week, cheers and nudges, the circle streak, and the invite code. */
 export default function CircleScreen() {
   const { id, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
+  return <CircleDetail id={id} invite={!!invite} />;
+}
+
+/**
+ * The circle itself. As its own screen it has a back button; `embedded` drops that so the
+ * My Circle tab can show it under its own title, and `onLeft` lets the tab refresh after she leaves.
+ */
+export function CircleDetail({ id, invite, embedded, onLeft }: { id: string; invite?: boolean; embedded?: boolean; onLeft?: () => void }) {
   const router = useRouter();
   const [c, setC] = useState<CircleView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,15 +66,17 @@ export default function CircleScreen() {
   const leave = async () => {
     try {
       await leaveCircle(id);
-      router.replace('/circle');
+      setLeaving(false);
+      if (onLeft) onLeft();
+      else router.replace('/circle');
     } catch (e) {
       setError(circleError(e));
     }
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
-      <BackHeader title={c?.name ?? 'Circle'} fallback="/circle" />
+    <Frame embedded={embedded}>
+      {embedded ? null : <BackHeader title={c?.name ?? 'Circle'} fallback="/circle" />}
       {!c && !error ? <ActivityIndicator color={colors.salmonDeep} style={{ marginTop: space.xl }} /> : null}
       {error ? (
         <AppText color={colors.danger} style={{ padding: space.lg }}>
@@ -74,7 +84,7 @@ export default function CircleScreen() {
         </AppText>
       ) : null}
       {c ? (
-        <ScrollView contentContainerStyle={styles.body}>
+        <Body embedded={embedded}>
           <Card tone="pink">
             <View style={styles.streakRow}>
               <View style={styles.flame}>
@@ -184,7 +194,7 @@ export default function CircleScreen() {
           ) : null}
 
           <Button label="Leave circle" variant="quiet" onPress={() => setLeaving(true)} />
-        </ScrollView>
+        </Body>
       ) : null}
 
       <Sheet visible={leaving} onClose={() => setLeaving(false)} title={`Leave ${c?.name ?? 'this circle'}?`}>
@@ -194,8 +204,22 @@ export default function CircleScreen() {
         <Button label="Leave circle" onPress={leave} />
         <Button label="Stay" variant="quiet" onPress={() => setLeaving(false)} style={{ marginTop: space.sm }} />
       </Sheet>
+    </Frame>
+  );
+}
+
+function Frame({ embedded, children }: { embedded?: boolean; children: ReactNode }) {
+  if (embedded) return <>{children}</>;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
+      {children}
     </SafeAreaView>
   );
+}
+
+function Body({ embedded, children }: { embedded?: boolean; children: ReactNode }) {
+  if (embedded) return <View style={{ gap: space.md }}>{children}</View>;
+  return <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>;
 }
 
 const styles = StyleSheet.create({

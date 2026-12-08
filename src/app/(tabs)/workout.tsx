@@ -45,6 +45,7 @@ export default function WorkoutTab() {
   const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState<Mode>('plan');
+  const [menuOpen, setMenuOpen] = useState(false);
   const { session: active } = useSession();
   const { start, starting, error: startError } = useStartWorkout();
 
@@ -117,7 +118,8 @@ export default function WorkoutTab() {
 
   return (
     <TabScreen
-      title="My Plan"
+      title={MODES.find((m) => m.value === mode)?.label ?? 'My Plan'}
+      titleNode={<ModeTitle mode={mode} open={menuOpen} onPress={() => setMenuOpen((o) => !o)} />}
       subtitle={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       titleRight={
         overview ? (
@@ -170,6 +172,16 @@ export default function WorkoutTab() {
         ) : null
       }
     >
+      {menuOpen ? (
+        <ModeMenu
+          mode={mode}
+          onChange={(m) => {
+            setMode(m);
+            setMenuOpen(false);
+          }}
+        />
+      ) : null}
+
       {/* Week strip */}
       <View style={[styles.week, shadow]}>
         <Pressable
@@ -237,7 +249,6 @@ export default function WorkoutTab() {
         </Pressable>
       </View>
 
-      <ModeDropdown mode={mode} onChange={setMode} />
 
       {active ? (
         <Pressable
@@ -282,7 +293,7 @@ export default function WorkoutTab() {
         <Card>
           <AppText variant="heading">No plan yet</AppText>
           <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-            Pick a ready-made plan from the Library, or build one from your answers.
+            Pick a ready-made plan in Exercises → Programs, or build one from your answers.
           </AppText>
           <Button label="Build my plan" onPress={() => router.push('/building')} />
         </Card>
@@ -450,17 +461,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ink,
-  },
-  modeMenu: { backgroundColor: colors.surface, borderRadius: radius.lg, marginTop: space.sm, overflow: 'hidden' },
+  modeTitle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
+  modeMenu: { backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: space.md, overflow: 'hidden' },
   modeItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.sm },
   week: {
     flexDirection: 'row',
@@ -515,52 +517,50 @@ const MODES: { value: Mode; label: string; hint: string }[] = [
   { value: 'custom', label: 'Custom', hint: 'Pick your own exercises' },
 ];
 
-/** Switch between her plan, a one-off workout and a custom one. */
-function ModeDropdown({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const [open, setOpen] = useState(false);
+/** The screen title doubles as the switch between her plan, a one-off workout and a custom one. */
+function ModeTitle({ mode, open, onPress }: { mode: Mode; open: boolean; onPress: () => void }) {
   const current = MODES.find((m) => m.value === mode) ?? MODES[0];
   return (
-    <View style={{ marginBottom: space.md }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Workout type: ${current.label}. Change`}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)}
-        style={styles.modePill}
-      >
-        <AppText variant="bodyStrong" color={colors.white}>
-          {current.label}
-        </AppText>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.white} />
-      </Pressable>
-      {open ? (
-        <View style={[styles.modeMenu, shadow]}>
-          {MODES.map((m, i) => (
-            <Pressable
-              key={m.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: m.value === mode }}
-              onPress={() => {
-                onChange(m.value);
-                setOpen(false);
-              }}
-              style={({ pressed }) => [
-                styles.modeItem,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-                pressed && { backgroundColor: colors.pinkSoft },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <AppText variant="bodyStrong">{m.label}</AppText>
-                <AppText variant="small" color={colors.inkSoft}>
-                  {m.hint}
-                </AppText>
-              </View>
-              {m.value === mode ? <Ionicons name="checkmark" size={20} color={colors.salmonDeep} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${current.label}. Change workout type`}
+      accessibilityState={{ expanded: open }}
+      onPress={onPress}
+      style={styles.modeTitle}
+      hitSlop={6}
+    >
+      <AppText variant="display" accessibilityRole="header">
+        {current.label}
+      </AppText>
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={26} color={colors.salmonDeep} style={{ marginTop: 4 }} />
+    </Pressable>
+  );
+}
+
+function ModeMenu({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <View style={[styles.modeMenu, shadow]}>
+      {MODES.map((m, i) => (
+        <Pressable
+          key={m.value}
+          accessibilityRole="button"
+          accessibilityState={{ selected: m.value === mode }}
+          onPress={() => onChange(m.value)}
+          style={({ pressed }) => [
+            styles.modeItem,
+            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+            pressed && { backgroundColor: colors.pinkSoft },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong">{m.label}</AppText>
+            <AppText variant="small" color={colors.inkSoft}>
+              {m.hint}
+            </AppText>
+          </View>
+          {m.value === mode ? <Ionicons name="checkmark" size={20} color={colors.salmonDeep} /> : null}
+        </Pressable>
+      ))}
     </View>
   );
 }

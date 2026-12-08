@@ -103,6 +103,17 @@ export default function SettingsTab() {
             </Pressable>
           </View>
 
+          <SettingsGroup title="My progress">
+            <SettingsRow
+              icon="chart-line"
+              tint="rose"
+              label="Progress"
+              sub="Your streak, workouts, strength and body"
+              onPress={() => router.push('/progress')}
+              last
+            />
+          </SettingsGroup>
+
           <SettingsGroup title="My training">
             <SettingsRow
               icon="calendar-heart"

@@ -217,3 +217,10 @@ export async function setShareTheme(t: ShareTheme) {
   const { error } = await supabase.rpc('set_share_theme', { p_theme: t });
   if (error) throw error;
 }
+
+/** The tab's name: her circle's name when she has one, "My Circle" before, "My Circles" with several. */
+export function circleTabTitle(list: CircleSummary[] | null | undefined) {
+  if (!list || list.length === 0) return 'My Circle';
+  if (list.length === 1) return list[0].name;
+  return 'My Circles';
+}

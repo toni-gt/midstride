@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
@@ -11,6 +11,11 @@ import { colors, radius, space } from '@/theme';
 
 /** Her circles, and where she starts one or joins a friend's with a code. */
 export default function Circles() {
+  return <CirclesHome />;
+}
+
+/** `embedded` shows it inside the My Circle tab; `onChanged` tells the tab she started, joined or opened one. */
+export function CirclesHome({ embedded, onChanged }: { embedded?: boolean; onChanged?: (id: string, invite?: boolean) => void }) {
   const router = useRouter();
   const [list, setList] = useState<CircleSummary[] | null>(null);
   const [name, setName] = useState('');
@@ -32,7 +37,8 @@ export default function Circles() {
     try {
       const c = await createCircle(name.trim() || 'My circle');
       ensureNotificationPermission().catch(() => {});
-      router.replace(`/circle/${c.id}?invite=1`);
+      if (onChanged) onChanged(c.id, true);
+      else router.replace(`/circle/${c.id}?invite=1`);
     } catch (e) {
       setError(circleError(e));
     } finally {
@@ -46,7 +52,8 @@ export default function Circles() {
     try {
       const c = await joinCircle(code);
       ensureNotificationPermission().catch(() => {});
-      router.replace(`/circle/${c.id}`);
+      if (onChanged) onChanged(c.id);
+      else router.replace(`/circle/${c.id}`);
     } catch (e) {
       setError(circleError(e));
     } finally {
@@ -55,9 +62,7 @@ export default function Circles() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
-      <BackHeader title="Circles" fallback="/workout" />
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <Frame embedded={embedded}>
         <AppText color={colors.inkSoft}>
           A circle is up to 6 friends who keep each other going. You see each other’s week: how many days you promised and
           how many you showed up. Never your weights, body or photos.
@@ -119,6 +124,17 @@ export default function Circles() {
             You’re in 3 circles, the most at once.
           </AppText>
         )}
+    </Frame>
+  );
+}
+
+function Frame({ embedded, children }: { embedded?: boolean; children: ReactNode }) {
+  if (embedded) return <View style={{ gap: space.md }}>{children}</View>;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
+      <BackHeader title="Circles" fallback="/workout" />
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {children}
       </ScrollView>
     </SafeAreaView>
   );

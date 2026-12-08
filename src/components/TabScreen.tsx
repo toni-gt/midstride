@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, tabBarBottom } from '@/components/TabBar';
 import { AppText } from '@/components/ui';
@@ -9,6 +10,8 @@ import { colors, gradients, space } from '@/theme';
 /** Layout for each tab: soft pink wash at the top, big title, scrolls above the floating tab bar. */
 export function TabScreen({
   title,
+  titleNode,
+  onBack,
   titleRight,
   subtitle,
   children,
@@ -17,6 +20,10 @@ export function TabScreen({
   onRefresh,
 }: {
   title: string;
+  /** Replaces the plain title, e.g. a title that opens a menu. */
+  titleNode?: ReactNode;
+  /** Shows a back button above the title (for screens opened from another one). */
+  onBack?: () => void;
   titleRight?: ReactNode;
   subtitle?: string;
   children: ReactNode;
@@ -37,6 +44,11 @@ export function TabScreen({
             onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.salmonDeep} /> : undefined
           }
         >
+          {onBack ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back} hitSlop={8}>
+              <Ionicons name="chevron-back" size={24} color={colors.ink} />
+            </Pressable>
+          ) : null}
           <View style={styles.titleRow}>
             <View style={{ flex: 1 }}>
               {subtitle ? (
@@ -44,9 +56,11 @@ export function TabScreen({
                   {subtitle}
                 </AppText>
               ) : null}
-              <AppText variant="display" accessibilityRole="header">
-                {title}
-              </AppText>
+              {titleNode ?? (
+                <AppText variant="display" accessibilityRole="header">
+                  {title}
+                </AppText>
+              )}
             </View>
             {titleRight}
           </View>
@@ -66,5 +80,16 @@ const styles = StyleSheet.create({
   wash: { position: 'absolute', top: 0, left: 0, right: 0, height: 280 },
   content: { padding: space.lg, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: space.md, gap: space.md },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
+  },
   floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },
 });

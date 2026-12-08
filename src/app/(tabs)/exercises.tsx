@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
 import { BodyMap } from '@/components/BodyMap';
 import { TabScreen } from '@/components/TabScreen';
-import { AppText, Button, Chip } from '@/components/ui';
+import { ProgramsPanel } from '@/components/ProgramsPanel';
+import { AppText, Button, Chip, Segmented } from '@/components/ui';
 import { CATEGORY_LABEL, ExerciseItem, loadExercises, loadPrefs, MUSCLE_LABEL, Pref } from '@/lib/library';
 import { colors, radius, space } from '@/theme';
 
@@ -20,6 +21,8 @@ export default function ExercisesTab() {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('all');
   const [query, setQuery] = useState('');
   const [favsOnly, setFavsOnly] = useState(false);
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  const [tab, setTab] = useState<'exercises' | 'programs'>(view === 'programs' ? 'programs' : 'exercises');
 
   const load = useCallback(() => {
     Promise.all([loadExercises(), loadPrefs()])
@@ -46,7 +49,20 @@ export default function ExercisesTab() {
   }, [items, muscle, category, query, favsOnly, prefs]);
 
   return (
-    <TabScreen title="Exercises" subtitle="Tap a muscle to filter">
+    <TabScreen title="Exercises" subtitle={tab === 'programs' ? 'Ready-made plans, tailored to you' : 'Tap a muscle to filter'}>
+      <Segmented
+        options={[
+          { value: 'exercises', label: 'Exercises' },
+          { value: 'programs', label: 'Programs' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      <View style={{ height: space.md }} />
+      {tab === 'programs' ? (
+        <ProgramsPanel />
+      ) : (
+        <>
       <BodyMap selected={muscle} onSelect={setMuscle} />
 
       <View style={styles.search}>
@@ -100,6 +116,8 @@ export default function ExercisesTab() {
             <Ionicons name="chevron-forward" size={18} color={colors.inkSoft} />
           </Pressable>
         ))
+      )}
+        </>
       )}
     </TabScreen>
   );

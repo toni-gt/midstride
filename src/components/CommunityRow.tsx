@@ -66,7 +66,7 @@ export function CommunityRow() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={first ? `Your circle ${first.name}, ${first.streak}-week circle streak` : 'Start a circle with friends'}
-          onPress={() => router.push(first && circles?.length === 1 ? `/circle/${first.id}` : '/circle')}
+          onPress={() => router.navigate('/my-circle')}
           style={({ pressed }) => [styles.tile, shadow, pressed && { opacity: 0.9 }]}
         >
           <View style={styles.tileHead}>

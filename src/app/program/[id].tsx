@@ -22,7 +22,7 @@ export default function ProgramDetail() {
   const [error, setError] = useState<string | null>(null);
   const [gymAsk, setGymAsk] = useState(false);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/exercises', params: { view: 'programs' } }));
 
   // Gym programs: if her equipment has no machines, ask before building.
   const onStart = async () => {
@@ -77,7 +77,7 @@ export default function ProgramDetail() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush, padding: space.lg }}>
         <AppText>That plan could not be found.</AppText>
-        <Button label="Back to Library" variant="secondary" onPress={back} />
+        <Button label="Back to programs" variant="secondary" onPress={back} />
       </SafeAreaView>
     );
   }

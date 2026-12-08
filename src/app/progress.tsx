@@ -31,8 +31,9 @@ const RANGES: { value: Range; label: string }[] = [
 type Mode = 'activity' | 'strength' | 'body';
 type Units = 'metric' | 'imperial';
 
-export default function ProgressTab() {
+export default function ProgressScreen() {
   const { session } = useAuth();
+  const nav = useRouter();
   const [mode, setMode] = useState<Mode>('activity');
   const [range, setRange] = useState<Range>('30d');
   const [all, setAll] = useState<WorkoutLog[] | null>(null);
@@ -83,7 +84,7 @@ export default function ProgressTab() {
   const bodyInRange = body.filter((b) => new Date(b.day + 'T12:00').getTime() >= since);
 
   return (
-    <TabScreen title="Progress">
+    <TabScreen title="Progress" onBack={() => (nav.canGoBack() ? nav.back() : nav.replace('/settings'))}>
       {streak ? (
         <View style={{ marginBottom: space.md }}>
           <StreakCard

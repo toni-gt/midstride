@@ -3,7 +3,6 @@ import { ProgramCover } from '@/components/ProgramCover';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { TabScreen } from '@/components/TabScreen';
 import { AppText, Chip, shadow } from '@/components/ui';
 import { Program, PROGRAMS } from '@/lib/programs';
 import { colors, radius, space } from '@/theme';
@@ -17,7 +16,8 @@ const FILTERS: { value: Filter; label: string; test: (p: Program) => boolean }[]
   { value: 'strength', label: 'Strength', test: (p) => p.goal === 'get_stronger' || p.goal === 'tone_up' },
 ];
 
-export default function LibraryTab() {
+/** Ready-made plans, tailored to her. Lives in the Exercises tab under Programs. */
+export function ProgramsPanel() {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
   const test = FILTERS.find((f) => f.value === filter)!.test;
@@ -25,7 +25,7 @@ export default function LibraryTab() {
   const groups = [...new Set(shown.map((p) => p.days))].sort((a, b) => a - b);
 
   return (
-    <TabScreen title="Library" subtitle="Ready-made plans, tailored to you">
+    <>
       <View style={styles.chips}>
         {FILTERS.map((f) => (
           <Chip key={f.value} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
@@ -70,7 +70,7 @@ export default function LibraryTab() {
             ))}
         </View>
       ))}
-    </TabScreen>
+    </>
   );
 }
 
