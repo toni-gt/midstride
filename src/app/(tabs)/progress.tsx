@@ -1,17 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FeelingsCard } from '@/components/FeelingsCard';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
 import { LineChart } from '@/components/LineChart';
+import { StreakCard } from '@/components/StreakCard';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Button, Card, Chip, Segmented, shadow, Stat } from '@/components/ui';
 import { WorkoutRow } from '@/components/WorkoutRow';
 import { useAuth } from '@/lib/auth';
+import type { StreakInfo } from '@/lib/engagement';
 import { loadPhotos, loadStrength, loadWorkoutList, Photo, StrengthRow, WorkoutSummary } from '@/lib/history';
 import { VERSION_LABEL } from '@/lib/plan';
+import { supabase } from '@/lib/supabase';
 import { loadProfile } from '@/lib/profile';
 import { Badge, BodyLog, isoDate, loadBadges, loadBodyLogs, loadWorkouts, logBody, Range, RANGE_DAYS, WorkoutLog } from '@/lib/progress';
 import { toDisplay, unitLabel } from '@/workout/session';
@@ -41,6 +44,8 @@ export default function ProgressTab() {
   const [units, setUnits] = useState<Units>('imperial');
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
+  const { promise } = useLocalSearchParams<{ promise?: string }>();
 
   const load = useCallback(() => {
     Promise.all([loadWorkouts('all'), loadBadges(), loadBodyLogs('all'), loadProfile(), loadWorkoutList(5), loadStrength()])
@@ -55,6 +60,13 @@ export default function ProgressTab() {
         if (p) setUnits(p.units);
       })
       .catch((e) => setError(e?.message ?? 'Could not load your progress'));
+    // The streak loads on its own too, so it never holds up the charts.
+    Promise.resolve(supabase.rpc('my_streak'))
+      .then(({ data }) => {
+        const sd = data as StreakInfo | null;
+        setStreak(sd && typeof sd.weeks === 'number' ? sd : null);
+      })
+      .catch(() => {});
     // Photos load separately so a storage hiccup never blocks the rest of the tab.
     loadPhotos()
       .then(setPhotos)
@@ -72,6 +84,15 @@ export default function ProgressTab() {
 
   return (
     <TabScreen title="Progress">
+      {streak ? (
+        <View style={{ marginBottom: space.md }}>
+          <StreakCard
+            streak={streak}
+            onChange={setStreak}
+            openPromise={promise}
+          />
+        </View>
+      ) : null}
       <Segmented
         options={[
           { value: 'activity', label: 'Activity' },

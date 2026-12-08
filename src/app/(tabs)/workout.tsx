@@ -3,11 +3,11 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
 import { restPhoto } from '@/content/demos';
 import { TabScreen } from '@/components/TabScreen';
-import { AppText, Button, Card, Chip, shadow, Stat } from '@/components/ui';
+import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
 import { MUSCLE_LABEL } from '@/lib/library';
 import {
   formatDay,
@@ -23,14 +23,12 @@ import {
   weekOf,
 } from '@/lib/plan';
 import { loadProfile, ProfileSummary } from '@/lib/profile';
-import type { StreakInfo } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
 import { programById } from '@/lib/programs';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
 import { CommunityRow } from '@/components/CommunityRow';
-import { StreakCard } from '@/components/StreakCard';
 import { useSession } from '@/workout/session';
 import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
@@ -46,18 +44,15 @@ export default function WorkoutTab() {
   const [selected, setSelected] = useState<string>(toIso(new Date()));
   const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
   const [refreshing, setRefreshing] = useState(false);
-  const [mode, setMode] = useState<'plan' | 'single' | 'custom'>('plan');
-  const [streak, setStreak] = useState<StreakInfo | null>(null);
+  const [mode, setMode] = useState<Mode>('plan');
   const { session: active } = useSession();
   const { start, starting, error: startError } = useStartWorkout();
 
   const load = useCallback(async () => {
     try {
       await supabase.rpc('resequence_missed');
-      const [o, p, st] = await Promise.all([loadPlanOverview(), loadProfile(), supabase.rpc('my_streak')]);
+      const [o, p] = await Promise.all([loadPlanOverview(), loadProfile()]);
       setError(null);
-      const sd = st.data as StreakInfo | null;
-      setStreak(sd && typeof sd.weeks === 'number' ? sd : null);
       setOverview(o);
       setProfile(p);
       setExercises(o?.next ? { [o.next.id]: o.nextExercises } : {});
@@ -242,11 +237,7 @@ export default function WorkoutTab() {
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeRow} style={{ marginHorizontal: -space.lg, marginBottom: space.md }}>
-        <Chip label="My Plan" selected={mode === 'plan'} onPress={() => setMode('plan')} />
-        <Chip label="Single workout" selected={mode === 'single'} onPress={() => setMode('single')} />
-        <Chip label="Custom" selected={mode === 'custom'} onPress={() => setMode('custom')} />
-      </ScrollView>
+      <ModeDropdown mode={mode} onChange={setMode} />
 
       {active ? (
         <Pressable
@@ -274,8 +265,11 @@ export default function WorkoutTab() {
       {mode === 'custom' ? <CustomPanel /> : null}
       {mode === 'plan' ? (
       <>
-      {streak && overview ? <StreakCard streak={streak} onChange={setStreak} /> : null}
-      {overview ? <CommunityRow /> : null}
+      {overview ? (
+        <View style={{ marginBottom: space.lg }}>
+          <CommunityRow />
+        </View>
+      ) : null}
 
       {error ? (
         <Card tone="pink">
@@ -456,7 +450,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modeRow: { gap: space.sm, paddingHorizontal: space.lg },
+  modePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+  },
+  modeMenu: { backgroundColor: colors.surface, borderRadius: radius.lg, marginTop: space.sm, overflow: 'hidden' },
+  modeItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.sm },
   week: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -502,3 +507,60 @@ const styles = StyleSheet.create({
   resumeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   notice: { textAlign: 'center', marginBottom: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
 });
+
+type Mode = 'plan' | 'single' | 'custom';
+const MODES: { value: Mode; label: string; hint: string }[] = [
+  { value: 'plan', label: 'My Plan', hint: 'Your program, day by day' },
+  { value: 'single', label: 'Single workout', hint: 'One session built for today' },
+  { value: 'custom', label: 'Custom', hint: 'Pick your own exercises' },
+];
+
+/** Switch between her plan, a one-off workout and a custom one. */
+function ModeDropdown({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = MODES.find((m) => m.value === mode) ?? MODES[0];
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Workout type: ${current.label}. Change`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        style={styles.modePill}
+      >
+        <AppText variant="bodyStrong" color={colors.white}>
+          {current.label}
+        </AppText>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.white} />
+      </Pressable>
+      {open ? (
+        <View style={[styles.modeMenu, shadow]}>
+          {MODES.map((m, i) => (
+            <Pressable
+              key={m.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: m.value === mode }}
+              onPress={() => {
+                onChange(m.value);
+                setOpen(false);
+              }}
+              style={({ pressed }) => [
+                styles.modeItem,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                pressed && { backgroundColor: colors.pinkSoft },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText variant="bodyStrong">{m.label}</AppText>
+                <AppText variant="small" color={colors.inkSoft}>
+                  {m.hint}
+                </AppText>
+              </View>
+              {m.value === mode ? <Ionicons name="checkmark" size={20} color={colors.salmonDeep} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}

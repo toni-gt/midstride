@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { StreakPopup } from '@/components/StreakPopup';
 import { TabBar } from '@/components/TabBar';
 import { View, ActivityIndicator } from 'react-native';
 import { useAccess } from '@/lib/access';
@@ -23,6 +24,8 @@ export default function TabsLayout() {
   if (access.status !== 'active') return <Redirect href="/paywall" />;
 
   return (
+    <>
+    <StreakPopup />
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.blush } }}
@@ -33,5 +36,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
+    </>
   );
 }

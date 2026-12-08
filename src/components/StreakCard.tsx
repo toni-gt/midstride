@@ -14,14 +14,17 @@ export function StreakCard({
   streak,
   justFinished = false,
   onChange,
+  openPromise,
 }: {
   streak: StreakInfo;
   justFinished?: boolean;
   onChange?: (s: StreakInfo) => void;
+  /** Open the promise sheet straight away (she tapped "Make this week's promise" in the streak pop-up). A new value opens it again. */
+  openPromise?: string;
 }) {
   const { weeks, this_week_done: done, this_week_target: target, week_complete: complete } = streak;
   const [sheet, setSheet] = useState<'none' | 'promise' | 'pause'>('none');
-  const [days, setDays] = useState(target);
+  const [days, setDays] = useState(streak.comeback ? Math.max(1, target - 1) : target);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const left = Math.max(0, target - done);
@@ -29,6 +32,14 @@ export function StreakCard({
   const paused = !!streak.paused;
   // In a comeback week the target already holds the extra workout; her promise is the number without it.
   const base = comeback ? Math.max(1, target - 1) : target;
+
+  // A new request to open the promise sheet (from the streak pop-up) opens it once.
+  const [seenOpen, setSeenOpen] = useState<string | undefined>(undefined);
+  if (openPromise && onChange && openPromise !== seenOpen) {
+    setSeenOpen(openPromise);
+    setDays(base);
+    setSheet('promise');
+  }
 
   const run = async (fn: () => Promise<StreakInfo>) => {
     setBusy(true);
