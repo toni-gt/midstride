@@ -43,6 +43,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="workout" options={{ title: 'Workout' }} />
       <Tabs.Screen name="exercises" options={{ title: 'Exercises' }} />
+      <Tabs.Screen name="programs" options={{ title: 'Programs' }} />
       <Tabs.Screen name="my-circle" options={{ title: circleTitle }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>

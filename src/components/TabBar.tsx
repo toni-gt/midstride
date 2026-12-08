@@ -9,6 +9,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export const TAB_ICONS: Record<string, [IconName, IconName]> = {
   workout: ['barbell', 'barbell-outline'],
   exercises: ['body', 'body-outline'],
+  programs: ['albums', 'albums-outline'],
   'my-circle': ['people', 'people-outline'],
   settings: ['settings', 'settings-outline'],
 };

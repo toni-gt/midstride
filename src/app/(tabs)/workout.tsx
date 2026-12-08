@@ -293,7 +293,7 @@ export default function WorkoutTab() {
         <Card>
           <AppText variant="heading">No plan yet</AppText>
           <AppText color={colors.inkSoft} style={{ marginVertical: space.sm }}>
-            Pick a ready-made plan in Exercises → Programs, or build one from your answers.
+            Pick a ready-made plan in Programs, or build one from your answers.
           </AppText>
           <Button label="Build my plan" onPress={() => router.push('/building')} />
         </Card>

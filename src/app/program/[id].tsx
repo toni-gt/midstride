@@ -22,7 +22,7 @@ export default function ProgramDetail() {
   const [error, setError] = useState<string | null>(null);
   const [gymAsk, setGymAsk] = useState(false);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/exercises', params: { view: 'programs' } }));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/programs'));
 
   // Gym programs: if her equipment has no machines, ask before building.
   const onStart = async () => {
