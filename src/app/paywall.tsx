@@ -132,7 +132,10 @@ export default function Paywall() {
   };
 
   const saving = options ? yearlySavingPct(options) : null;
-  const ctaLabel = trialDays ? 'Start feeling strong, free' : 'Join Allbody+ today';
+  // The button names the plan she picked: yearly is The Strong Era, monthly is The Glow Club.
+  const ctaLabel = period === 'yearly' ? 'Start your Strong Era' : 'Join the Glow Club';
+  // Someone who already has an account (on another phone, or after reinstalling) needs a way in from here.
+  const showLogIn = !session || guest;
 
   return (
     <View style={styles.screen}>
@@ -277,6 +280,14 @@ export default function Paywall() {
           <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center' }}>
             {trialDays ? `No charge today, then ${thenText}` : `Billed ${thenText}`}
           </AppText>
+        ) : null}
+        {showLogIn ? (
+          <Button
+            label="I already have an account · Log in"
+            variant="quiet"
+            onPress={() => router.push('/sign-in')}
+            accessibilityHint="Opens the log in screen"
+          />
         ) : null}
       </SafeAreaView>
 
