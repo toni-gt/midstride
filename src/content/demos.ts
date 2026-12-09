@@ -3,7 +3,7 @@ import { supabaseUrl } from '@/lib/supabase';
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
 //   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 4;
+const DEMO_VERSION = 5;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
 // Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
