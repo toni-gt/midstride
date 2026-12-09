@@ -3,10 +3,9 @@ import { supabaseUrl } from '@/lib/supabase';
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
 //   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 3;
+const DEMO_VERSION = 4;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
-// Figure-4 glute stretch is left out until its photo shows a gym bench instead of a chair.
 // Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
 // dumbbell-romanian-deadlift, banded-good-morning, bodyweight-hip-hinge. They show the icon meanwhile.
 const AVAILABLE = new Set([
@@ -46,6 +45,7 @@ const AVAILABLE = new Set([
   'dumbbell-sumo-squat',
   'elliptical',
   'farmer-carry',
+  'figure-4-glute-stretch',
   'glute-bridge',
   'goblet-squat',
   'heel-drops',
@@ -71,6 +71,7 @@ const AVAILABLE = new Set([
   'pelvic-floor-breathing',
   'prone-y-t-raise',
   'reverse-lunge',
+  'seated-band-abduction',
   'seated-cable-row',
   'seated-dumbbell-shoulder-press',
   'seated-hamstring-stretch',
@@ -110,9 +111,6 @@ const VARIANTS = new Set([
   'wall-push-up--seated',
 ]);
 
-// Steady cardio on a machine has one photo: start and finish show the same picture.
-const ONE_PHOTO = new Set(['elliptical', 'incline-treadmill-walk']);
-
 // Versions that are really another exercise's movement and reuse its photos.
 const ALIASES: Record<string, string> = {
   'one-arm-dumbbell-row--seated': 'banded-seated-row',
@@ -138,7 +136,7 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
   const folder = key && VARIANTS.has(key) ? key : key && ALIASES[key] ? ALIASES[key] : AVAILABLE.has(base) ? base : null;
   if (!folder) return null;
   const url = (file: string) => `${BASE}/${folder}/${file}.jpg?v=${DEMO_VERSION}`;
-  return { thumb: url('thumb'), start: url('start'), end: url(ONE_PHOTO.has(folder) ? 'start' : 'end') };
+  return { thumb: url('thumb'), start: url('start'), end: url('end') };
 }
 
 /** Gym photos of the same model shown at the top of each onboarding screen. */
