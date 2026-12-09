@@ -527,7 +527,34 @@ export default function Player() {
                 }}
                 style={{ gap: space.sm }}
               >
-                {/* Demo with name and Edit */}
+                {/* One title per exercise, above clean photos (no label on top of the pictures). */}
+                <View style={styles.titleRow}>
+                  <View style={{ flex: 1 }}>
+                    {tag ? (
+                      <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', letterSpacing: 0.6 }} color={colors.salmonDeep}>
+                        {tag}
+                      </AppText>
+                    ) : null}
+                    <AppText variant="heading" accessibilityRole="header" numberOfLines={2}>
+                      {item.name}
+                      {version ? <AppText variant="heading" color={colors.inkSoft}>{` · ${version}`}</AppText> : null}
+                    </AppText>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${item.name}`}
+                    onPress={() => {
+                      setEditFor(item.key);
+                      setSheet('edit');
+                    }}
+                    style={styles.editPill}
+                    hitSlop={6}
+                  >
+                    <AppText variant="bodyStrong" color={colors.white}>
+                      Edit
+                    </AppText>
+                  </Pressable>
+                </View>
                 <View style={styles.media}>
                   {demoFor(item.name, item.kind) ? (
                     <DemoPair name={item.name} kind={item.kind} />
@@ -536,33 +563,6 @@ export default function Player() {
                       <ExerciseArt name={item.name} seed={item.name + 'x'} category={item.category} size={96} />
                     </ArtBanner>
                   )}
-                  <View style={styles.mediaHead} pointerEvents="box-none">
-                    <View style={styles.namePill}>
-                      {tag ? (
-                        <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', letterSpacing: 0.6 }} color={colors.salmonDeep}>
-                          {tag}
-                        </AppText>
-                      ) : null}
-                      <AppText variant="bodyStrong" accessibilityRole="header" numberOfLines={2}>
-                        {item.name}
-                        {version ? <AppText variant="bodyStrong" color={colors.inkSoft}>{` · ${version}`}</AppText> : null}
-                      </AppText>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${item.name}`}
-                      onPress={() => {
-                        setEditFor(item.key);
-                        setSheet('edit');
-                      }}
-                      style={styles.editPill}
-                      hitSlop={6}
-                    >
-                      <AppText variant="bodyStrong" color={colors.white}>
-                        Edit
-                      </AppText>
-                    </Pressable>
-                  </View>
                 </View>
 
                 {skipped ? (
@@ -593,6 +593,8 @@ export default function Player() {
                         />
                       </View>
                     ) : null}
+                    {/* Set ladder: one card, a numbered step per set (✓ when done), the current set outlined. */}
+                    <View style={styles.ladder}>
                     {Array.from({ length: item.sets }, (_, i) => {
                       const l = logged[i];
                       const setNo = i + 1;
@@ -603,125 +605,118 @@ export default function Player() {
                       const rText = d.r ?? (l ? String(l.reps) : sug.r);
                       const holding = hold?.row === row;
                       const tone = l ? 'done' : isNext ? 'next' : 'later';
-                      const ink = tone === 'next' ? colors.white : colors.ink;
-                      const soft = tone === 'next' ? 'rgba(255,255,255,0.82)' : colors.inkSoft;
+                      const ink = tone === 'next' ? colors.ink : colors.inkSoft;
                       return (
-                        <View key={row} style={[styles.setCard, tone === 'next' && styles.setNext, tone === 'done' && styles.setDone]}>
+                        <View key={row} style={[styles.rung, i > 0 && tone !== 'next' && styles.rungLine, tone === 'next' && styles.rungNext]}>
+                          <View style={[styles.step, tone === 'done' && styles.stepDone, tone === 'next' && styles.stepNext]}>
+                            {tone === 'done' ? (
+                              <Ionicons name="checkmark" size={16} color={colors.white} />
+                            ) : (
+                              <AppText style={styles.stepText} color={tone === 'next' ? colors.white : colors.inkSoft}>
+                                {setNo}
+                              </AppText>
+                            )}
+                          </View>
                           <View style={{ flex: 1 }}>
-                            <View style={styles.setValues}>
+                            <View style={styles.valueLine}>
                               {showWeight ? (
                                 <>
-                                  <View style={styles.valueCell}>
-                                    {!l ? (
-                                      <AppText style={styles.suggested} color={soft}>
-                                        Suggested
-                                      </AppText>
-                                    ) : null}
-                                    <View style={styles.valueLine}>
-                                      <TextInput
-                                        value={wText}
-                                        onChangeText={(t) => setDraft(row, { w: t })}
-                                        onEndEditing={() => (l ? saveEdit(item, l) : undefined)}
-                                        keyboardType="decimal-pad"
-                                        inputMode="decimal"
-                                        selectTextOnFocus
-                                        maxLength={6}
-                                        placeholder="--"
-                                        placeholderTextColor={soft}
-                                        accessibilityLabel={`Set ${setNo} weight in ${unitLabel(units)}`}
-                                        style={[styles.bigInput, { color: ink }]}
-                                      />
-                                      <AppText style={styles.unit} color={soft}>
-                                        {unitLabel(units)}
-                                      </AppText>
-                                    </View>
-                                  </View>
-                                  <View style={[styles.divider, { backgroundColor: tone === 'next' ? 'rgba(255,255,255,0.35)' : colors.border }]} />
-                                </>
-                              ) : null}
-                              <View style={styles.valueCell}>
-                                {!l && showWeight ? <View style={{ height: 18 }} /> : null}
-                                <View style={styles.valueLine}>
                                   <TextInput
-                                    value={holding ? String(Math.ceil(holdLeft)) : rText}
-                                    onChangeText={(t) => setDraft(row, { r: t })}
+                                    value={wText}
+                                    onChangeText={(t) => setDraft(row, { w: t })}
                                     onEndEditing={() => (l ? saveEdit(item, l) : undefined)}
-                                    editable={!holding}
-                                    keyboardType="number-pad"
-                                    inputMode="numeric"
+                                    keyboardType="decimal-pad"
+                                    inputMode="decimal"
                                     selectTextOnFocus
-                                    maxLength={3}
-                                    placeholder={l ? '--' : range(item)}
-                                    placeholderTextColor={ink}
-                                    accessibilityLabel={`Set ${setNo} ${unitWord}`}
+                                    maxLength={6}
+                                    placeholder="--"
+                                    placeholderTextColor={colors.inkSoft}
+                                    accessibilityLabel={`Set ${setNo} weight in ${unitLabel(units)}`}
                                     style={[styles.bigInput, { color: ink }]}
                                   />
-                                  <AppText style={styles.unit} color={soft}>
-                                    {unitWord}
+                                  <AppText style={styles.unit} color={colors.inkSoft}>
+                                    {unitLabel(units)}
                                   </AppText>
-                                  {item.measure === 'seconds' && !l && isNext ? (
-                                    <Pressable
-                                      accessibilityRole="button"
-                                      accessibilityLabel={holding ? 'Stop hold timer' : 'Start hold timer'}
-                                      onPress={() => {
-                                        if (holding && hold) {
-                                          setDraft(row, { r: String(Math.max(1, Math.round(hold.seconds - holdLeft))) });
-                                          setHold(null);
-                                        } else {
-                                          const secs = Math.max(1, Math.round(num(rText) ?? item.reps_max));
-                                          setHold({ endsAt: Date.now() + secs * 1000, seconds: secs, row });
-                                        }
-                                      }}
-                                      hitSlop={6}
-                                      style={styles.holdBtn}
-                                    >
-                                      <Ionicons name={holding ? 'stop' : 'timer-outline'} size={18} color={colors.salmonDeep} />
-                                    </Pressable>
-                                  ) : null}
-                                </View>
-                              </View>
+                                  <AppText style={styles.times} color={colors.salmon}>
+                                    ×
+                                  </AppText>
+                                </>
+                              ) : null}
+                              <TextInput
+                                value={holding ? String(Math.ceil(holdLeft)) : rText}
+                                onChangeText={(t) => setDraft(row, { r: t })}
+                                onEndEditing={() => (l ? saveEdit(item, l) : undefined)}
+                                editable={!holding}
+                                keyboardType="number-pad"
+                                inputMode="numeric"
+                                selectTextOnFocus
+                                maxLength={3}
+                                placeholder={l ? '--' : range(item)}
+                                placeholderTextColor={ink}
+                                accessibilityLabel={`Set ${setNo} ${unitWord}`}
+                                style={[styles.bigInput, { color: ink }]}
+                              />
+                              <AppText style={styles.unit} color={colors.inkSoft}>
+                                {unitWord}
+                              </AppText>
+                              {item.measure === 'seconds' && !l && isNext ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={holding ? 'Stop hold timer' : 'Start hold timer'}
+                                  onPress={() => {
+                                    if (holding && hold) {
+                                      setDraft(row, { r: String(Math.max(1, Math.round(hold.seconds - holdLeft))) });
+                                      setHold(null);
+                                    } else {
+                                      const secs = Math.max(1, Math.round(num(rText) ?? item.reps_max));
+                                      setHold({ endsAt: Date.now() + secs * 1000, seconds: secs, row });
+                                    }
+                                  }}
+                                  hitSlop={6}
+                                  style={styles.holdBtn}
+                                >
+                                  <Ionicons name={holding ? 'stop' : 'timer-outline'} size={18} color={colors.salmonDeep} />
+                                </Pressable>
+                              ) : null}
                             </View>
                             {isNext ? (
-                              <AppText style={styles.aim} color={colors.white}>
+                              <AppText style={styles.aim} color={colors.inkSoft}>
                                 {item.category === 'cardio'
                                   ? `Aim for ${minutesRange(item)} minutes. Tap the timer to start.`
                                   : item.measure === 'seconds'
                                     ? `Aim to hold for ${range(item)} seconds.`
-                                    : `Aim to complete ${range(item)} reps.`}
+                                    : `Aim for ${range(item)} reps.`}
                                 {' '}Tap a number to change it.
                               </AppText>
                             ) : null}
                           </View>
-                          <View style={[styles.action, { borderLeftColor: tone === 'next' ? 'rgba(255,255,255,0.35)' : colors.border }]}>
-                            {l ? (
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={`Set ${setNo} done. Redo`}
-                                onPress={() => (i === logged.length - 1 ? redo(item, l) : setError('Redo the last set first.'))}
-                                style={styles.actionBtn}
-                              >
-                                <Ionicons name="checkmark" size={26} color={colors.success} />
-                                <AppText variant="bodyStrong">Redo</AppText>
-                              </Pressable>
-                            ) : isNext ? (
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={`Did set ${setNo}`}
-                                onPress={() => doSet(item, idx)}
-                                disabled={busy != null}
-                                style={styles.actionBtn}
-                              >
-                                {busy === row ? <ActivityIndicator color={colors.white} /> : <AppText style={styles.didIt} color={colors.white}>Did it</AppText>}
-                              </Pressable>
-                            ) : (
-                              <View style={styles.actionBtn} accessibilityElementsHidden importantForAccessibility="no">
-                                <Ionicons name="play" size={24} color={colors.border} />
-                              </View>
-                            )}
-                          </View>
+                          {l ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Set ${setNo} done. Redo`}
+                              onPress={() => (i === logged.length - 1 ? redo(item, l) : setError('Redo the last set first.'))}
+                              hitSlop={8}
+                              style={styles.redo}
+                            >
+                              <AppText variant="small" style={{ fontWeight: '700' }} color={colors.salmonDeep}>
+                                Redo
+                              </AppText>
+                            </Pressable>
+                          ) : isNext ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Did set ${setNo}`}
+                              onPress={() => doSet(item, idx)}
+                              disabled={busy != null}
+                              style={({ pressed }) => [styles.doneBtn, pressed && { backgroundColor: colors.salmonPressed }]}
+                            >
+                              {busy === row ? <ActivityIndicator color={colors.white} /> : <Ionicons name="checkmark" size={26} color={colors.white} />}
+                            </Pressable>
+                          ) : null}
                         </View>
                       );
                     })}
+                    </View>
 
                     {!done ? (
                       <Pressable
@@ -1105,33 +1100,26 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   content: { padding: space.lg, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' },
   media: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface },
-  mediaHead: { position: 'absolute', top: space.sm, left: space.sm, right: space.sm, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  namePill: { flex: 1, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: 6 },
-  editPill: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: 'rgba(59,37,34,0.85)', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  editPill: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.ink, justifyContent: 'center' },
   skippedBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md },
-  setCard: {
-    flexDirection: 'row',
-    minHeight: 96,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  setNext: { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep, minHeight: 128 },
-  setDone: { backgroundColor: colors.pinkSoft, borderColor: colors.pinkSoft },
-  setValues: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm },
-  valueCell: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.sm, paddingHorizontal: 6 },
+  ladder: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingVertical: 4, overflow: 'hidden' },
+  rung: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 10, minHeight: 56 },
+  rungLine: { borderTopWidth: 1, borderTopColor: colors.pinkSoft },
+  rungNext: { backgroundColor: colors.blush, borderWidth: 2, borderColor: colors.salmonDeep, borderRadius: radius.lg, marginHorizontal: 6, marginVertical: 4, paddingHorizontal: 10, paddingVertical: 12 },
+  step: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  stepDone: { backgroundColor: colors.success, borderColor: colors.success },
+  stepNext: { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep },
+  stepText: { fontSize: 14, lineHeight: 18, fontWeight: '800' },
+  times: { fontSize: 18, lineHeight: 24, fontWeight: '800', marginHorizontal: 8 },
+  doneBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.salmonDeep, alignItems: 'center', justifyContent: 'center' },
+  redo: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   valueLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4 },
-  suggested: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  bigInput: { fontSize: 32, lineHeight: 40, fontWeight: '800', minWidth: 40, maxWidth: 84, flexShrink: 1, textAlign: 'center', padding: 0 },
-  unit: { fontSize: 15, lineHeight: 20, fontWeight: '700', marginLeft: 2 },
-  divider: { width: 1, alignSelf: 'stretch', marginVertical: space.md },
-  aim: { fontSize: 14, lineHeight: 19, fontWeight: '700', paddingHorizontal: space.md, paddingBottom: space.md },
+  // Set numbers are 10pt smaller than before (32 → 22) so the set cards are slimmer.
+  bigInput: { fontSize: 22, lineHeight: 28, fontWeight: '800', minWidth: 32, maxWidth: 72, flexShrink: 1, textAlign: 'center', padding: 0 },
+  unit: { fontSize: 13, lineHeight: 18, fontWeight: '700', marginLeft: 2 },
+  aim: { fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
   holdBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, marginLeft: 4 },
-  action: { width: 96, borderLeftWidth: 1 },
-  actionBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  didIt: { fontSize: 20, lineHeight: 26, fontWeight: '800' },
   logAll: {
     alignSelf: 'center',
     minHeight: 48,

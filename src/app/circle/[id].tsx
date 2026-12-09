@@ -232,5 +232,6 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.salmon },
   dotOn: { backgroundColor: colors.salmonDeep, borderColor: colors.salmonDeep },
   react: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.ink, textAlign: 'center' },
+  // lineHeight must fit the 34px digits: the body text's own lineHeight cut the top half of the code off on iPhone.
+  code: { fontSize: 34, lineHeight: 44, fontWeight: '800', letterSpacing: 6, color: colors.ink, textAlign: 'center', marginVertical: space.sm },
 });

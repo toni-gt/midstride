@@ -240,7 +240,8 @@ export default function Finish() {
               <View key={i} style={[styles.dotSm, i === card && styles.dotOn]} />
             ))}
           </View>
-          <Button label="Share" onPress={() => share(cards[card], cardRefs.current[card])} style={{ marginBottom: space.lg }} />
+          {/* Sharing lives in the share icon at the top; no second Share button here. */}
+          <View style={{ height: space.lg }} />
 
           {feelingLine(result.moodBefore, result.moodAfter) ? (
             <Card tone="pink">

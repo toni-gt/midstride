@@ -108,11 +108,7 @@ export default function WorkoutTab() {
 
   const startPlan = async () => {
     if (!session) return;
-    if (session.scheduled_on === todayIso) {
-      router.push({ pathname: '/session/check-in', params: { pw: session.id, title: session.title } });
-      return;
-    }
-    // Training ahead of schedule: no check-in needed (it only adapts today's session).
+    // No check-in before the workout: Start goes straight in.
     start({ source: 'plan', title: session.title, items: await loadPlannedItems(session.id), plannedWorkoutId: session.id });
   };
 
@@ -172,14 +168,18 @@ export default function WorkoutTab() {
         ) : null
       }
     >
+      {/* The menu floats over the page instead of pushing it down. Tapping anywhere else closes it. */}
       {menuOpen ? (
-        <ModeMenu
-          mode={mode}
-          onChange={(m) => {
-            setMode(m);
-            setMenuOpen(false);
-          }}
-        />
+        <View style={styles.menuAnchor}>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={styles.menuBackdrop} />
+          <ModeMenu
+            mode={mode}
+            onChange={(m) => {
+              setMode(m);
+              setMenuOpen(false);
+            }}
+          />
+        </View>
       ) : null}
 
       {/* Week strip */}
@@ -462,7 +462,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modeTitle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
-  modeMenu: { backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: space.md, overflow: 'hidden' },
+  modeMenu: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  // Zero-height anchor: whatever is inside floats on top of the cards below it.
+  menuAnchor: { height: 0, zIndex: 20, elevation: 20 },
+  menuBackdrop: { position: 'absolute', top: -400, left: -100, right: -100, height: 4000 },
   modeItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.sm },
   week: {
     flexDirection: 'row',
