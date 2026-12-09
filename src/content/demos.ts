@@ -3,7 +3,7 @@ import { supabaseUrl } from '@/lib/supabase';
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
 //   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 6;
+const DEMO_VERSION = 7;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
 const AVAILABLE = new Set([
@@ -81,13 +81,37 @@ const AVAILABLE = new Set([
   'seated-cat-cow',
   'seated-dumbbell-shoulder-press',
   'seated-hamstring-stretch',
+  'seated-knee-extension',
+  'seated-knee-lifts',
+  'seated-marching',
+  'seated-spinal-twist',
+  'shopping-bag-carry',
+  'shoulder-press-machine',
+  'side-lying-leg-raise',
   'single-leg-stand',
   'sit-to-stand',
+  'smith-machine-squat',
+  'standing-band-chest-press',
+  'standing-calf-stretch',
+  'standing-hamstring-curl',
+  'standing-hip-opener',
+  'standing-march-hold',
+  'standing-oblique-crunch',
+  'standing-quad-stretch',
+  'standing-side-leg-raise',
+  'standing-step-touch-cardio',
+  'stationary-bike',
+  'step-touch',
   'step-up',
+  'suitcase-carry',
+  'supported-single-leg-rdl',
   'supported-split-squat',
   'thoracic-open-book',
+  'torso-rotations',
+  'wall-angels',
   'wall-push-up',
   'wall-sit',
+  'wall-slide',
 ]);
 
 // Versions that move differently from the standard exercise get their own photos, in
