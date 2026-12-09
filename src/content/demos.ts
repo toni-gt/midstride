@@ -3,11 +3,9 @@ import { supabaseUrl } from '@/lib/supabase';
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
 //   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 5;
+const DEMO_VERSION = 6;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
-// Hip-hinge moves are left out until their photos show a flat back (the AI images rounded it):
-// dumbbell-romanian-deadlift, banded-good-morning, bodyweight-hip-hinge. They show the icon meanwhile.
 const AVAILABLE = new Set([
   '45-back-extension',
   'ankle-circles',
@@ -18,12 +16,14 @@ const AVAILABLE = new Set([
   'band-pull-apart',
   'band-spanish-squat',
   'band-straight-arm-pulldown',
+  'banded-good-morning',
   'banded-overhead-press',
   'banded-pulldown',
   'banded-seated-row',
   'banded-side-step',
   'banded-standing-kickback',
   'bird-dog',
+  'bodyweight-hip-hinge',
   'brisk-walk',
   'cable-biceps-curl',
   'cable-face-pull',
@@ -41,6 +41,7 @@ const AVAILABLE = new Set([
   'dumbbell-front-raise',
   'dumbbell-hammer-curl',
   'dumbbell-lateral-raise',
+  'dumbbell-romanian-deadlift',
   'dumbbell-split-squat',
   'dumbbell-sumo-squat',
   'elliptical',
@@ -68,11 +69,16 @@ const AVAILABLE = new Set([
   'one-arm-dumbbell-row',
   'overhead-triceps-extension',
   'pallof-press',
+  'pec-deck',
   'pelvic-floor-breathing',
   'prone-y-t-raise',
   'reverse-lunge',
+  'rowing-machine',
+  'seated-adductor-squeeze',
   'seated-band-abduction',
   'seated-cable-row',
+  'seated-calf-raise-machine',
+  'seated-cat-cow',
   'seated-dumbbell-shoulder-press',
   'seated-hamstring-stretch',
   'single-leg-stand',
