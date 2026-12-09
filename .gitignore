@@ -52,3 +52,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Store upload keys: never commit
+secrets/
