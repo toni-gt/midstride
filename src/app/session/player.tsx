@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   NativeScrollEvent,
@@ -16,7 +17,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
 import { demoFor } from '@/content/demos';
 import { AppText, Button, shadow } from '@/components/ui';
@@ -84,12 +85,6 @@ function range(item: SessionItem) {
   return item.reps_min === item.reps_max ? `${item.reps_min}` : `${item.reps_min}–${item.reps_max}`;
 }
 
-function minutesRange(item: SessionItem) {
-  const a = Math.round(item.reps_min / 60);
-  const b = Math.round(item.reps_max / 60);
-  return a === b ? `${a}` : `${a}–${b}`;
-}
-
 /** What she typed, as a number: commas count as decimal points, blank or junk is null. */
 function num(text: string | undefined): number | null {
   if (text == null) return null;
@@ -125,6 +120,16 @@ export default function Player() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(0);
+  // The next exercise slides up from the bottom once one is finished, with the rest countdown.
+  const [upNext, setUpNext] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
+  const [upNextY] = useState(() => new Animated.Value(600));
+  useEffect(() => {
+    if (upNext) {
+      upNextY.setValue(600);
+      Animated.spring(upNextY, { toValue: 0, useNativeDriver: true, bounciness: 4, speed: 14 }).start();
+    }
+  }, [upNext, upNextY]);
   // Saved machine settings ("seat 4, pad 2"), by exercise id
   const [machineNotes, setMachineNotes] = useState<Record<string, string>>({});
   const machineIds = (session?.items ?? []).filter(isMachine).map((i) => i.exercise_id).join(',');
@@ -282,7 +287,7 @@ export default function Player() {
       // Warm-ups and stretches have no effort question: move on when they're done.
       if (setNo >= item.sets && !isWorkSet(item)) {
         const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
-        if (after) setTimeout(() => scrollTo(after.key), 300);
+        if (after) setTimeout(() => setUpNext(after.key), 300);
       }
       return true;
     } catch (e) {
@@ -325,6 +330,11 @@ export default function Player() {
           logged: { ...x.logged, [item.key]: [...(x.logged[item.key] ?? []), ...saved] },
           skipped: x.skipped.filter((k) => k !== item.key),
         }));
+        // Warm-ups and stretches have no effort question: show what's next right away.
+        if (done.length + saved.length >= item.sets && !isWorkSet(item)) {
+          const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
+          if (after) setTimeout(() => setUpNext(after.key), 300);
+        }
       }
     }
   };
@@ -337,7 +347,7 @@ export default function Player() {
       await Promise.all(sets.map((l) => updateSet(l.id, { rir })));
       update((x) => ({ ...x, logged: { ...x.logged, [item.key]: (x.logged[item.key] ?? []).map((l) => ({ ...l, rir })) } }));
       const after = s.items.slice(idx + 1).find((i) => !s.skipped.includes(i.key));
-      if (after) setTimeout(() => scrollTo(after.key), 250);
+      if (after) setTimeout(() => setUpNext(after.key), 250);
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not save that');
     } finally {
@@ -453,6 +463,7 @@ export default function Player() {
   const restLeft = rest ? (rest.endsAt - now) / 1000 : 0;
   const holdLeft = hold ? (hold.endsAt - now) / 1000 : 0;
   const restItem = rest ? s.items.find((i) => i.key === rest.itemKey) : null;
+  const upNextItem = upNext ? s.items.find((i) => i.key === upNext) ?? null : null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -681,12 +692,7 @@ export default function Player() {
                             </View>
                             {isNext ? (
                               <AppText style={styles.aim} color={colors.inkSoft}>
-                                {item.category === 'cardio'
-                                  ? `Aim for ${minutesRange(item)} minutes. Tap the timer to start.`
-                                  : item.measure === 'seconds'
-                                    ? `Aim to hold for ${range(item)} seconds.`
-                                    : `Aim for ${range(item)} reps.`}
-                                {' '}Tap a number to change it.
+                                TAP TO EDIT
                               </AppText>
                             ) : null}
                           </View>
@@ -832,8 +838,8 @@ export default function Player() {
         </Pressable>
       ) : null}
 
-      {/* Round rest timer */}
-      {rest ? (
+      {/* Round rest timer (between sets; between exercises the Up next card shows it) */}
+      {rest && !upNext ? (
         <View style={styles.restLayer} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel={`Rest, ${Math.ceil(restLeft)} seconds left. Tap to skip`} onPress={() => setRest(null)} style={[styles.restCircle, shadow]}>
             <View style={[styles.restRing, { borderColor: colors.salmonDeep, opacity: 0.25 + 0.75 * Math.max(0, restLeft / rest.total) }]} />
@@ -874,6 +880,75 @@ export default function Player() {
             ) : null}
           </Pressable>
         </View>
+      ) : null}
+
+      {/* Up next: slides up once an exercise is finished, with the rest countdown */}
+      {upNextItem ? (
+        <Animated.View
+          style={[styles.upNext, shadow, { paddingBottom: insets.bottom + space.lg, transform: [{ translateY: upNextY }] }]}
+          accessibilityViewIsModal
+        >
+          <View style={styles.upNextHandle} />
+          <View style={styles.upNextTop}>
+            <AppText style={styles.upNextLabel} color={colors.salmonDeep}>
+              UP NEXT
+            </AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setUpNext(null)} hitSlop={10} style={styles.upNextClose}>
+              <Ionicons name="close" size={20} color={colors.inkSoft} />
+            </Pressable>
+          </View>
+          <View style={styles.upNextRow}>
+            <ExerciseArt name={upNextItem.name} kind={upNextItem.kind} category={upNextItem.category} size={64} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">{upNextItem.name}</AppText>
+              <AppText variant="small" color={colors.inkSoft}>
+                {upNextItem.sets} sets × {range(upNextItem)} {upNextItem.measure === 'seconds' ? 'sec' : 'reps'}
+                {upNextItem.uses_load && upNextItem.target_weight_kg != null
+                  ? ` × ${fmt(toDisplayFor(upNextItem.target_weight_kg, units, isMachine(upNextItem)))} ${unitLabel(units)}`
+                  : ''}
+              </AppText>
+            </View>
+          </View>
+          {rest ? (
+            <View style={styles.upNextRest}>
+              <AppText variant="small" color={colors.inkSoft} style={{ fontWeight: '700' }}>
+                Rest
+              </AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="15 seconds less rest" onPress={() => nudgeRest(-REST_STEP)} hitSlop={6} style={styles.restNudge}>
+                  <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                    −15
+                  </AppText>
+                </Pressable>
+                <AppText style={styles.restTime} accessibilityLabel={`${Math.ceil(restLeft)} seconds of rest left`}>
+                  {clock(restLeft)}
+                </AppText>
+                <Pressable accessibilityRole="button" accessibilityLabel="15 seconds more rest" onPress={() => nudgeRest(REST_STEP)} hitSlop={6} style={styles.restNudge}>
+                  <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                    +15
+                  </AppText>
+                </Pressable>
+              </View>
+              <View style={styles.upNextBar}>
+                <View style={[styles.upNextFill, { width: `${Math.max(0, Math.min(100, (restLeft / rest.total) * 100))}%` }]} />
+              </View>
+            </View>
+          ) : (
+            <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginBottom: space.md }}>
+              Rest done. Ready when you are.
+            </AppText>
+          )}
+          <Button
+            label={rest ? 'Skip rest and start' : 'Start'}
+            onPress={() => {
+              const key = upNextItem.key;
+              setRest(null);
+              setUpNext(null);
+              setTimeout(() => scrollTo(key), 50);
+            }}
+            style={{ minHeight: 52 }}
+          />
+        </Animated.View>
       ) : null}
 
       {/* Sheets */}
@@ -1118,7 +1193,7 @@ const styles = StyleSheet.create({
   // Set numbers are 10pt smaller than before (32 → 22) so the set cards are slimmer.
   bigInput: { fontSize: 22, lineHeight: 28, fontWeight: '800', minWidth: 32, maxWidth: 72, flexShrink: 1, textAlign: 'center', padding: 0 },
   unit: { fontSize: 13, lineHeight: 18, fontWeight: '700', marginLeft: 2 },
-  aim: { fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
+  aim: { fontSize: 11, lineHeight: 15, fontWeight: '800', letterSpacing: 1.2, marginTop: 4, textAlign: 'center', alignSelf: 'stretch' },
   holdBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, marginLeft: 4 },
   logAll: {
     alignSelf: 'center',
@@ -1140,6 +1215,28 @@ const styles = StyleSheet.create({
   nextCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.md, borderWidth: 1, borderColor: colors.border },
   errorWrap: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.xl },
   error: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md, textAlign: 'center', overflow: 'hidden', ...shadow },
+  upNext: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    gap: space.md,
+  },
+  upNextHandle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 2 },
+  upNextTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  upNextLabel: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 1.4 },
+  upNextClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  upNextRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  upNextRest: { alignItems: 'center', gap: space.xs, backgroundColor: colors.pinkSoft, borderRadius: radius.xl, paddingVertical: space.md, paddingHorizontal: space.lg },
+  upNextBar: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden', marginTop: space.xs },
+  upNextFill: { height: '100%', borderRadius: 3, backgroundColor: colors.salmonDeep },
   restLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   restCircle: {
     width: RING,
