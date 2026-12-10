@@ -58,7 +58,7 @@
     "lint": "expo lint",
     "test:db": "supabase/tests/run_local_tests.sh",
     "gen:types": "npx supabase gen types typescript --project-id gmqvntmhabvxouijcpby > src/lib/database.types.ts",
-    "release": "npm run typecheck && npm run lint && npx eas-cli@latest build --platform all --profile production --auto-submit --non-interactive"
+    "release": "npm run typecheck && npm run lint && npx --yes eas-cli@latest build --platform all --profile production --auto-submit --non-interactive"
   },
   "private": true
 }
