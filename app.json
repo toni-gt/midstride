@@ -13,7 +13,8 @@
       "bundleIdentifier": "com.allbody.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.allbody.app",
@@ -74,7 +75,8 @@
       "react-native-health-connect",
       "@sentry/react-native",
       "expo-sharing",
-      "expo-widgets"
+      "expo-widgets",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

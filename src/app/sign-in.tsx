@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AuthField } from '@/components/AuthField';
 import { AuthLayout } from '@/components/AuthLayout';
+import { SocialButtons } from '@/components/SocialButtons';
 import { AppText, Button, Card } from '@/components/ui';
 import { friendlyAuthError } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -47,6 +48,10 @@ export default function SignIn() {
       <AppText color={colors.inkSoft} style={{ marginTop: space.xs, marginBottom: space.lg }}>
         Your plan, your streak and your circle are right where you left them.
       </AppText>
+
+      <View style={{ marginBottom: space.md }}>
+        <SocialButtons mode="signin" onDone={() => router.replace('/')} onError={setError} />
+      </View>
 
       <AuthField
         label="Email"

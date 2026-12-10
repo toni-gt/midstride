@@ -2,7 +2,8 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AgreeBox, TERMS_VERSION } from '@/components/AgreeBox';
+import { AgreeNote, TERMS_VERSION } from '@/components/AgreeBox';
+import { SocialButtons } from '@/components/SocialButtons';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { friendlyAuthError, PASSWORD_LABEL, passwordOk, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -27,11 +28,10 @@ function SaveAccount({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
 
   const cleanEmail = email.trim().toLowerCase();
   const emailOk = /\S+@\S+\.\S+/.test(cleanEmail);
-  const canSubmit = name.trim().length > 0 && emailOk && agreed;
+  const canSubmit = name.trim().length > 0 && emailOk;
 
   const sendCode = async (again = false) => {
     setError(null);
@@ -52,6 +52,23 @@ function SaveAccount({ userId }: { userId: string }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  // Saved with Apple or Google: the guest account is now hers, no code or password needed.
+  const savedWithSocial = async (socialName: string | null) => {
+    setError(null);
+    const finalName = (name.trim() || socialName || '').slice(0, 60);
+    if (finalName) storeSet(NAME_KEY, finalName);
+    await supabase
+      .from('profiles')
+      .update({
+        ...(finalName ? { display_name: finalName } : {}),
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: TERMS_VERSION,
+      })
+      .eq('id', userId);
+    storeSet(PENDING_EMAIL_KEY, null);
+    router.replace('/');
   };
 
   const confirm = async () => {
@@ -109,7 +126,14 @@ function SaveAccount({ userId }: { userId: string }) {
   }
 
   return (
-    <Screen footer={<Button label="Save my plan" onPress={() => sendCode()} disabled={!canSubmit} loading={busy} />}>
+    <Screen
+      footer={
+        <>
+          <Button label="Save my plan" onPress={() => sendCode()} disabled={!canSubmit} loading={busy} />
+          <AgreeNote />
+        </>
+      }
+    >
       <AppText variant="title" accessibilityRole="header">
         Save your plan
       </AppText>
@@ -128,7 +152,9 @@ function SaveAccount({ userId }: { userId: string }) {
         textContentType="emailAddress"
         error={email.length > 3 && !emailOk ? 'Please check the email address' : undefined}
       />
-      <AgreeBox checked={agreed} onChange={setAgreed} />
+      <View style={{ marginTop: space.md }}>
+        <SocialButtons mode="link" divider="above" onDone={savedWithSocial} onError={setError} />
+      </View>
 
       {error ? (
         <Card tone="pink">
@@ -151,11 +177,10 @@ function SignUp() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [agreed, setAgreed] = useState(false);
 
   const cleanEmail = email.trim().toLowerCase();
   const emailOk = /\S+@\S+\.\S+/.test(cleanEmail);
-  const canSubmit = name.trim().length > 0 && emailOk && passwordOk(password) && agreed;
+  const canSubmit = name.trim().length > 0 && emailOk && passwordOk(password);
 
   const submit = async () => {
     setError(null);
@@ -179,7 +204,14 @@ function SignUp() {
   };
 
   return (
-    <Screen footer={<Button label="Create my plan" onPress={submit} disabled={!canSubmit} loading={busy} />}>
+    <Screen
+      footer={
+        <>
+          <Button label="Create my plan" onPress={submit} disabled={!canSubmit} loading={busy} />
+          <AgreeNote />
+        </>
+      }
+    >
       <AppText variant="title" accessibilityRole="header">
         Save your answers and build your plan
       </AppText>
@@ -198,7 +230,6 @@ function SignUp() {
         error={email.length > 3 && !emailOk ? 'Please check the email address' : undefined}
       />
       <TextField label={PASSWORD_LABEL} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
-      <AgreeBox checked={agreed} onChange={setAgreed} />
       {error ? (
         <Card tone="pink">
           <AppText color={colors.danger}>{error}</AppText>
