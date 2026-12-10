@@ -156,6 +156,7 @@ const OPEN = new Set([
   'plan-overview',
   'paywall',
   'sign-in',
+  'forgot-password',
   'create-account',
   'check-email',
   'set-password',

@@ -1,6 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AuthField } from '@/components/AuthField';
+import { AuthLayout } from '@/components/AuthLayout';
+import { AppText, Button, Card } from '@/components/ui';
 import { friendlyAuthError } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
@@ -23,24 +26,72 @@ export default function SignIn() {
   };
 
   return (
-    <Screen
+    <AuthLayout
       footer={
         <>
-          <Button label="Sign in" onPress={submit} disabled={!email || password.length < 6} loading={busy} />
-          <Button label="Back" variant="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
+          <Button label="Sign in" caps onPress={submit} disabled={!email || password.length < 6} loading={busy} />
+          <View style={styles.newRow}>
+            <AppText color={colors.inkSoft}>New here? </AppText>
+            <Pressable accessibilityRole="link" onPress={() => router.replace('/welcome')} hitSlop={8}>
+              <AppText variant="bodyStrong" color={colors.salmonDeep}>
+                Start your plan
+              </AppText>
+            </Pressable>
+          </View>
         </>
       }
     >
-      <AppText variant="title" accessibilityRole="header" style={{ marginBottom: space.lg }}>
-        Welcome back
+      <AppText variant="display" accessibilityRole="header">
+        Welcome back,{'\n'}gorgeous.
       </AppText>
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
-      <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" />
+      <AppText color={colors.inkSoft} style={{ marginTop: space.xs, marginBottom: space.lg }}>
+        Your plan, your streak and your circle are right where you left them.
+      </AppText>
+
+      <AuthField
+        label="Email"
+        icon="mail-outline"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <AuthField
+        label="Password"
+        icon="lock-closed-outline"
+        password
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Your password"
+        autoComplete="current-password"
+        textContentType="password"
+        onSubmitEditing={submit}
+        returnKeyType="go"
+      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
+        hitSlop={8}
+        style={styles.forgot}
+      >
+        <AppText variant="bodyStrong" color={colors.salmonDeep}>
+          Forgot password?
+        </AppText>
+      </Pressable>
+
       {error ? (
         <Card tone="pink">
           <AppText color={colors.danger}>{error}</AppText>
         </Card>
       ) : null}
-    </Screen>
+    </AuthLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  forgot: { alignSelf: 'flex-end', marginTop: -space.xs, marginBottom: space.lg },
+  newRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: space.sm },
+});

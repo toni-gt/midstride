@@ -39,6 +39,8 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('already registered') || m.includes('already been registered') || m.includes('already exists'))
     return 'An account with this email already exists. Tap “I already have an account” to sign in.';
   if (m.includes('rate limit')) return 'Too many emails sent in a short time. Please wait a few minutes and try again.';
+  if (m.includes('token') && (m.includes('expired') || m.includes('invalid')))
+    return 'That code didn’t work or has expired. Check the newest email, or send a new code.';
   if (m.includes('same password') || m.includes('should be different')) return 'Please choose a different password.';
   if (m.includes('password')) return 'Please use at least 8 characters, with at least one letter and one number.';
   if (m.includes('network') || m.includes('fetch')) return 'We could not reach the server. Check your connection and try again.';
