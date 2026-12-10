@@ -1,35 +1,51 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ProgramCover } from '@/components/ProgramCover';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Chip, shadow } from '@/components/ui';
 import { Program, PROGRAMS, TRACKS, Track, challengeName } from '@/lib/programs';
 import { colors, radius, space } from '@/theme';
 
-type Filter = 'all' | 'short' | Track;
+/** Workout types she has picked; none picked means all. */
+interface Filters {
+  tracks: Track[];
+}
+const EMPTY: Filters = { tracks: [] };
 
-const FILTERS: { value: Filter; label: string; test: (p: Program) => boolean }[] = [
-  { value: 'all', label: 'All', test: () => true },
-  ...TRACKS.map((t) => ({ value: t.value as Filter, label: t.label, test: (p: Program) => p.track === t.value })),
-  { value: 'short', label: '20 min or less', test: (p) => p.minutes <= 20 },
-];
+function toggle<T>(list: T[], v: T): T[] {
+  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+}
+
+function matches(p: Program, f: Filters) {
+  return f.tracks.length === 0 || (p.track != null && f.tracks.includes(p.track));
+}
+
+const countOf = (f: Filters) => f.tracks.length;
 
 /** The 21 challenges (three tracks, 1 to 7 days a week), tailored to her. */
 export function ProgramsPanel() {
   const router = useRouter();
-  const [filter, setFilter] = useState<Filter>('all');
-  const test = FILTERS.find((f) => f.value === filter)!.test;
-  const shown = PROGRAMS.filter(test);
+  const [filters, setFilters] = useState<Filters>(EMPTY);
+
+  const shown = useMemo(() => PROGRAMS.filter((p) => matches(p, filters)), [filters]);
   const groups = [...new Set(shown.map((p) => p.days))].sort((a, b) => a - b);
+  const active = countOf(filters);
 
   return (
     <>
-      <View style={styles.chips}>
-        {FILTERS.map((f) => (
-          <Chip key={f.value} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
+      {/* One swipeable row of workout types. Tapping filters the list straight away; several can be on at once. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+        <Chip label="All" selected={active === 0} onPress={() => setFilters(EMPTY)} />
+        {TRACKS.map((t) => (
+          <Chip
+            key={t.value}
+            label={t.label}
+            selected={filters.tracks.includes(t.value)}
+            onPress={() => setFilters((f) => ({ ...f, tracks: toggle(f.tracks, t.value) }))}
+          />
         ))}
-      </View>
+      </ScrollView>
 
       {groups.map((days) => (
         <View key={days} style={{ marginBottom: space.md }}>
@@ -73,12 +89,14 @@ export function ProgramsPanel() {
             ))}
         </View>
       ))}
+
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
+  chipScroll: { marginHorizontal: -space.lg, marginBottom: space.lg, flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, alignItems: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, marginBottom: space.md },
   banner: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: space.md, justifyContent: 'space-between' },
   goal: { fontSize: 24, lineHeight: 30, fontWeight: '900', fontStyle: 'italic', color: colors.ink },

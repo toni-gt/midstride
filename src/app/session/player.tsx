@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArtBanner, DemoPair, ExerciseArt } from '@/components/art';
+import { ExercisePicker } from '@/components/ExercisePicker';
 import { demoFor } from '@/content/demos';
 import { AppText, Button, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -25,6 +26,7 @@ import { syncIsland } from '@/lib/island';
 import { supabase } from '@/lib/supabase';
 import { VERSION_LABEL } from '@/lib/plan';
 import {
+  addedItem,
   applySwap,
   deleteSet,
   discardWorkout,
@@ -120,6 +122,7 @@ export default function Player() {
   const [hold, setHold] = useState<{ endsAt: number; seconds: number; row: string } | null>(null);
   const [noteOpen, setNoteOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'none' | 'edit' | 'swap' | 'end'>('none');
+  const [adding, setAdding] = useState(false);
   const [editFor, setEditFor] = useState<string | null>(null);
   const [swaps, setSwaps] = useState<SwapOption[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -434,6 +437,21 @@ export default function Player() {
       setSheet('none');
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not swap');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** She picked an extra exercise: it goes on the end of this workout and the list scrolls to it. */
+  const addExercise = async (variationId: string) => {
+    setAdding(false);
+    setBusy('add');
+    try {
+      const item = await addedItem(variationId);
+      update((x) => ({ ...x, items: [...x.items, item] }));
+      setTimeout(() => scrollTo(item.key), 300);
+    } catch (e) {
+      setError((e as { message?: string })?.message ?? 'Could not add that exercise');
     } finally {
       setBusy(null);
     }
@@ -816,6 +834,14 @@ export default function Player() {
           })}
 
           <Button
+            label="＋ Add an exercise"
+            variant="secondary"
+            onPress={() => setAdding(true)}
+            loading={busy === 'add'}
+            accessibilityHint="Adds an extra exercise to the end of this workout"
+            style={{ marginBottom: space.sm }}
+          />
+          <Button
             label={allDone ? 'Finish workout' : 'Finish'}
             onPress={() => (allDone ? router.replace('/session/finish') : setSheet('end'))}
             disabled={loggedSets === 0}
@@ -823,6 +849,13 @@ export default function Player() {
           />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ExercisePicker
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onPick={(_ex, v) => addExercise(v.id)}
+        title="Add to this workout"
+      />
 
       {error ? (
         <Pressable style={styles.errorWrap} onPress={() => setError(null)} accessibilityRole="button" accessibilityLabel={`${error}. Dismiss`}>

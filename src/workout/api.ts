@@ -456,3 +456,23 @@ export async function customToItems(rows: CustomRow[]): Promise<SessionItem[]> {
     };
   });
 }
+
+/**
+ * An exercise she adds herself in the middle of a workout. It lives only in this session
+ * (her plan stays as it was); its sets are logged like any other.
+ */
+export async function addedItem(variationId: string, sets?: number): Promise<SessionItem> {
+  const [item] = await customToItems([
+    { variation_id: variationId, sets: 0, reps_min: 0, reps_max: 0, rest_seconds: 0 } as CustomRow,
+  ]);
+  const hold = item.measure === 'seconds';
+  const work = isWorkSet(item);
+  return {
+    ...item,
+    key: `added-${Date.now()}-${variationId}`,
+    sets: sets ?? (work ? 3 : 1),
+    reps_min: hold ? 30 : work ? 8 : 10,
+    reps_max: hold ? 45 : 12,
+    rest_seconds: work ? 90 : 0,
+  };
+}

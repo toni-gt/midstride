@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProgramCover } from '@/components/ProgramCover';
-import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
+import { AppText, Button, Card, Chip, shadow, Stat } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { phaseList } from '@/lib/plan';
 import { programById, challengeName } from '@/lib/programs';
@@ -12,6 +13,9 @@ import { GYM_EQUIPMENT } from '@/onboarding/toProfile';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
 import { syncReminders } from '@/lib/reminders';
+
+/** Workout lengths she can choose for a challenge, up to 90 minutes. */
+const TIME_CHOICES = [10, 20, 30, 45, 60, 75, 90];
 
 export default function ProgramDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,6 +25,7 @@ export default function ProgramDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gymAsk, setGymAsk] = useState(false);
+  const [minutes, setMinutes] = useState<number>(p?.minutes ?? 30);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/programs'));
 
@@ -56,7 +61,7 @@ export default function ProgramDetail() {
     }
     const { error: pErr } = await supabase
       .from('profiles')
-      .update({ days_per_week: p.days, weekly_target: p.days, minutes_pref: p.minutes, goal: p.goal })
+      .update({ days_per_week: p.days, weekly_target: p.days, minutes_pref: minutes, goal: p.goal })
       .eq('id', session.user.id);
     if (pErr) {
       setBusy(false);
@@ -100,8 +105,22 @@ export default function ProgramDetail() {
         <View style={[styles.stats, shadow]}>
           <Stat value={String(p.weeks)} label="weeks" />
           <Stat value={String(p.days)} label="days / week" />
-          <Stat value={String(p.minutes)} label="minutes" />
+          <Stat value={String(minutes)} label="minutes" />
         </View>
+
+        <Card>
+          <AppText variant="heading" style={{ marginBottom: 2 }}>
+            Time per workout
+          </AppText>
+          <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.sm }}>
+            Pick what fits your day. Longer workouts get more sets and exercises.
+          </AppText>
+          <View style={styles.times}>
+            {TIME_CHOICES.map((m) => (
+              <Chip key={m} label={`${m} min`} selected={minutes === m} onPress={() => setMinutes(m)} />
+            ))}
+          </View>
+        </Card>
 
         <AppText style={{ marginBottom: space.lg }}>{p.blurb}</AppText>
 
@@ -173,5 +192,6 @@ const styles = StyleSheet.create({
   },
   goal: { fontSize: 28, lineHeight: 34, fontWeight: '900', fontStyle: 'italic', color: colors.ink },
   stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, paddingVertical: space.md, marginBottom: space.lg },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   footer: { position: 'absolute', left: 0, right: 0, bottom: space.lg, paddingHorizontal: space.lg, alignItems: 'center' },
 });
