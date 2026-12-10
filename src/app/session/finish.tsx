@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import * as Sharing from 'expo-sharing';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -13,6 +13,7 @@ import { myRewards, Rewards, themeOf } from '@/lib/engagement';
 import { AppText, Brand, Button, Card, shadow } from '@/components/ui';
 import { askForStoreReview, markFeedbackPrompted, sendFeedback, shouldPromptFeedback } from '@/lib/feedback';
 import { health } from '@/lib/health';
+import { shouldAskBeforePhoto } from '@/lib/history';
 import { saveWorkoutToHealth } from '@/lib/healthSync';
 import { isLowMood, MOODS_AFTER, type Mood } from '@/lib/feelings';
 import { type StreakInfo, syncReminders } from '@/lib/reminders';
@@ -87,6 +88,12 @@ export default function Finish() {
 
   useEffect(() => {
     if (finished) shouldPromptFeedback().then(setAskFeedback).catch(() => {});
+  }, [finished]);
+
+  // First workout done and no photos yet: ask for her Before photo while it's still day one.
+  const [askBefore, setAskBefore] = useState(false);
+  useEffect(() => {
+    if (finished) shouldAskBeforePhoto().then(setAskBefore);
   }, [finished]);
 
   const rate = (n: number) => {
@@ -242,6 +249,32 @@ export default function Finish() {
           </View>
           {/* Sharing lives in the share icon at the top; no second Share button here. */}
           <View style={{ height: space.lg }} />
+
+          {askBefore ? (
+            <Card tone="pink" style={styles.beforeCard}>
+              <AppText style={styles.beforeEmoji}>📸</AppText>
+              <AppText variant="heading" style={{ textAlign: 'center' }}>
+                Day one deserves a Before photo
+              </AppText>
+              <AppText color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.xs, marginBottom: space.md }}>
+                You just finished your first workout. Take a quick photo today, so in a few weeks you can see how far you’ve
+                come. Only you can see it.
+              </AppText>
+              <Button
+                label="Take my Before photo"
+                onPress={() => {
+                  clear();
+                  router.replace('/photos?before=1' as Href);
+                }}
+                style={{ alignSelf: 'stretch' }}
+              />
+              <Pressable accessibilityRole="button" onPress={() => setAskBefore(false)} hitSlop={8} style={{ minHeight: 40, justifyContent: 'center' }}>
+                <AppText variant="small" color={colors.inkSoft} style={{ textDecorationLine: 'underline' }}>
+                  Maybe later
+                </AppText>
+              </Pressable>
+            </Card>
+          ) : null}
 
           {feelingLine(result.moodBefore, result.moodAfter) ? (
             <Card tone="pink">
@@ -550,6 +583,8 @@ function feelingLine(before: Mood | null, after: Mood | null): string | null {
 }
 
 const styles = StyleSheet.create({
+  beforeCard: { alignItems: 'center', marginBottom: space.md },
+  beforeEmoji: { fontSize: 40, lineHeight: 48, marginBottom: space.xs },
   screen: { flex: 1, backgroundColor: colors.blush },
   content: { padding: space.lg, paddingBottom: 160, maxWidth: 560, width: '100%', alignSelf: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },

@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card, Chip, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -22,6 +23,7 @@ const fmt = (d: string, long = false) =>
 
 export default function Photos() {
   const { session } = useAuth();
+  const { before: beforeFlow } = useLocalSearchParams<{ before?: string }>();
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [view, setView] = useState<'timeline' | 'compare'>('timeline');
   const [pose, setPose] = useState<Pose>('front');
@@ -101,9 +103,14 @@ export default function Photos() {
         </View>
 
         <Card>
-          <AppText variant="heading" style={{ marginBottom: space.sm }}>
-            Add today’s photo
+          <AppText variant="heading" style={{ marginBottom: beforeFlow ? 2 : space.sm }}>
+            {beforeFlow ? 'Your Before photos 📸' : 'Add today’s photo'}
           </AppText>
+          {beforeFlow ? (
+            <AppText variant="small" color={colors.inkSoft} style={{ marginBottom: space.sm }}>
+              Take one from the front, one from the side and one from the back. Pick the pose, then tap Take photo.
+            </AppText>
+          ) : null}
           <View style={styles.row}>
             {POSES.map((p) => (
               <Chip key={p.v} label={p.label} selected={pose === p.v} onPress={() => setPose(p.v)} />

@@ -195,3 +195,19 @@ export async function deletePhoto(p: Photo) {
   const { error: rErr } = await supabase.from('progress_photos').delete().eq('id', p.id);
   if (rErr) throw rErr;
 }
+
+/**
+ * True right after her very first finished workout, when she has no progress photos yet:
+ * the moment to ask for a Before photo. Never throws (false on any error).
+ */
+export async function shouldAskBeforePhoto(): Promise<boolean> {
+  try {
+    const [{ count: workouts }, { count: photos }] = await Promise.all([
+      supabase.from('workout_logs').select('id', { count: 'exact', head: true }).not('finished_at', 'is', null),
+      supabase.from('progress_photos').select('id', { count: 'exact', head: true }),
+    ]);
+    return (workouts ?? 0) === 1 && (photos ?? 0) === 0;
+  } catch {
+    return false;
+  }
+}
