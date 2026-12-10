@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modeTitle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
-  modeMenu: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  modeMenu: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.salmon, borderRadius: radius.lg, overflow: 'hidden' },
   // Zero-height anchor: whatever is inside floats on top of the cards below it.
   menuAnchor: { height: 0, zIndex: 20, elevation: 20 },
   menuBackdrop: { position: 'absolute', top: -400, left: -100, right: -100, height: 4000 },
@@ -551,17 +551,19 @@ function ModeMenu({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void 
           onPress={() => onChange(m.value)}
           style={({ pressed }) => [
             styles.modeItem,
-            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-            pressed && { backgroundColor: colors.pinkSoft },
+            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(36,21,18,0.25)' },
+            pressed && { backgroundColor: colors.salmonPressed },
           ]}
         >
           <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong">{m.label}</AppText>
-            <AppText variant="small" color={colors.inkSoft}>
+            <AppText variant="bodyStrong" color={colors.white}>
+              {m.label}
+            </AppText>
+            <AppText variant="small" color={colors.white} style={{ opacity: 0.8 }}>
               {m.hint}
             </AppText>
           </View>
-          {m.value === mode ? <Ionicons name="checkmark" size={20} color={colors.salmonDeep} /> : null}
+          {m.value === mode ? <Ionicons name="checkmark" size={20} color={colors.white} /> : null}
         </Pressable>
       ))}
     </View>
