@@ -3,7 +3,19 @@ import { registerForPush } from '@/lib/push';
 import type { StreakInfo } from '@/lib/engagement';
 import { Platform } from 'react-native';
 import { storeGet, storeSet } from '@/onboarding/store';
-import { type FeelingGoal, type MessageContext, moodStats, proofLine, restMessage, weekAtRiskMessage, winBackMessage, workoutMessage, type MoodLog } from './feelings';
+import {
+  type FeelingGoal,
+  type MessageContext,
+  moodStats,
+  MORNING_TITLES,
+  proofLine,
+  restCandidates,
+  weekAtRiskMessage,
+  winBackMessage,
+  workoutCandidates,
+  WORKOUT_TITLES,
+  type MoodLog,
+} from './feelings';
 import { supabase } from './supabase';
 
 // Reminders live on the phone (local notifications): no server, no push tokens.
@@ -24,6 +36,8 @@ const ASKED_KEY = 'allbody.notificationsAsked';
 const DEFAULTS: ReminderPrefs = { workouts: true, hour: 6, minute: 0, motivation: true };
 // iOS keeps at most 64 pending notifications: 28 daily messages + up to ~24 workout days fits.
 const DAYS_AHEAD = 28;
+/** Moves the message rotation each time reminders are refreshed. */
+const SEED_KEY = 'reminder_seed';
 
 /** 8:00 AM / 08:00, following the phone's clock setting. */
 export function timeLabel(h: number, m: number) {
@@ -96,6 +110,26 @@ export const MOTIVATION_LINES = [
   'You’re not starting over, you’re starting stronger.',
   'Move because you love your body, not because you have to.',
   'Every body is a strong body in progress.',
+  'Your pace is the right pace.',
+  'Today, choose the version of you that keeps promises.',
+  'Soft heart, strong body. You can be both.',
+  'Five minutes of movement beats zero minutes every time.',
+  'Your body hears everything your mind says. Speak kindly.',
+  'Strong is a feeling, not a size.',
+  'You’re building something that lasts.',
+  'Be the woman who doesn’t give up on herself.',
+  'Show up messy. Show up tired. Just show up.',
+  'There’s no finish line for feeling good. Keep going.',
+  'Glow comes from the inside out. Feed it today.',
+  'Your strongest muscle is the one that keeps you coming back.',
+  'You’ve done hard things before. Today is no different.',
+  'Rest, reset, rise again.',
+  'You were made to move. Enjoy it today.',
+  'Proud of you for still being here and still trying.',
+  'Curves and courage. That’s a strong combination.',
+  'Little by little becomes a lot.',
+  'Treat your body like someone you love. Because you do.',
+  'Make today count, even if it’s just a stretch.',
 ];
 
 /** The daily message for a given morning; the same date always gets the same message. */
@@ -160,7 +194,9 @@ export async function syncReminders(prefs: ReminderPrefs = loadReminderPrefs()):
     sessions = (data ?? []) as typeof sessions;
   }
 
-  const planned = planNotifications(prefs, sessions, now, name, feelings);
+  const seed = Number(storeGet(SEED_KEY) ?? '0') + 7;
+  storeSet(SEED_KEY, String(seed % 100000));
+  const planned = planNotifications(prefs, sessions, now, name, feelings, seed);
   for (const n of planned) {
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, data: { url: '/workout' } },
@@ -267,8 +303,32 @@ export function planNotifications(
   now: Date,
   name: string,
   feelings: FeelingContext = NO_FEELINGS,
+  seed = 0,
 ): PlannedNotification[] {
   if (!prefs.workouts && !prefs.motivation) return [];
+  // No message is used twice in the weeks scheduled, titles change every day, and `seed`
+  // moves the starting point each time reminders are refreshed, so the order keeps changing.
+  const usedBodies = new Set<string>();
+  const fresh = (candidates: string[], start: number, fallback: string[] = MOTIVATION_LINES): string => {
+    const pools = [candidates, fallback];
+    for (const pool of pools) {
+      for (let k = 0; k < pool.length; k++) {
+        const line = pool[(((start + k) % pool.length) + pool.length) % pool.length];
+        if (!usedBodies.has(line)) {
+          usedBodies.add(line);
+          return line;
+        }
+      }
+    }
+    return fallback[((start % fallback.length) + fallback.length) % fallback.length];
+  };
+  let lastTitle = '';
+  const freshTitle = (titles: string[], start: number) => {
+    let t = titles[(((start) % titles.length) + titles.length) % titles.length];
+    if (t === lastTitle) t = titles[(((start + 1) % titles.length) + titles.length) % titles.length];
+    lastTitle = t;
+    return t;
+  };
   const ctx: MessageContext = { goals: feelings.goals, name, proof: feelings.proof, streakWeeks: feelings.streakWeeks };
   const byDay = new Map<string, PlannedNotification>();
   const add = (day: string, n: PlannedNotification) => {
@@ -296,10 +356,12 @@ export function planNotifications(
   // 3. Workout days.
   if (prefs.workouts) {
     sessions.forEach((s, i) => {
+      if (byDay.has(s.scheduled_on)) return;
       const when = at(s.scheduled_on, prefs.hour, prefs.minute);
-      const msg = workoutMessage(ctx, s.title, when, i);
-      const morning = prefs.hour === MOTIVATION_HOUR && prefs.minute === 0;
-      add(s.scheduled_on, { when, kind: 'workout', body: msg.body, title: morning ? 'Good morning, it’s workout day 💪' : msg.title });
+      const d = Math.floor(when.getTime() / 86400000) + seed;
+      const proof = ctx.proof && i % 3 === 1 ? `${ctx.proof} ${s.title} is ready when you are.` : null;
+      const body = proof && !usedBodies.has(proof) ? (usedBodies.add(proof), proof) : fresh(workoutCandidates(ctx, s.title, i), d);
+      add(s.scheduled_on, { when, kind: 'workout', body, title: freshTitle(WORKOUT_TITLES, d) });
     });
   }
 
@@ -309,8 +371,11 @@ export function planNotifications(
       const day = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d));
       const when = at(day, MOTIVATION_HOUR, 0);
       // Feeling-goal lines are written for rest days; a workout day (with workout reminders off) gets a general one.
-      const rest = sessions.some((s) => s.scheduled_on === day) ? null : restMessage(ctx, when);
-      add(day, { when, kind: 'motivation', title: 'Good morning 🌸', body: rest ?? motivationFor(when) });
+      if (byDay.has(day)) continue;
+      const r = Math.floor(when.getTime() / 86400000) + seed;
+      const restDay = !sessions.some((s) => s.scheduled_on === day);
+      const body = fresh(restDay ? restCandidates(ctx) : [], r);
+      add(day, { when, kind: 'motivation', title: freshTitle(MORNING_TITLES, r), body });
     }
   }
   return [...byDay.values()].sort((x, y) => x.when.getTime() - y.when.getTime());

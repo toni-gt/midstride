@@ -122,7 +122,8 @@ export default function Player() {
   const [hold, setHold] = useState<{ endsAt: number; seconds: number; row: string } | null>(null);
   const [noteOpen, setNoteOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'none' | 'edit' | 'swap' | 'end'>('none');
-  const [adding, setAdding] = useState(false);
+  /** Where a new exercise goes: after this exercise's key, or at the end. Null when the list is closed. */
+  const [addAfter, setAddAfter] = useState<string | null>(null);
   const [editFor, setEditFor] = useState<string | null>(null);
   const [swaps, setSwaps] = useState<SwapOption[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -444,11 +445,19 @@ export default function Player() {
 
   /** She picked an extra exercise: it goes on the end of this workout and the list scrolls to it. */
   const addExercise = async (variationId: string) => {
-    setAdding(false);
+    const after = addAfter;
+    setAddAfter(null);
     setBusy('add');
     try {
       const item = await addedItem(variationId);
-      update((x) => ({ ...x, items: [...x.items, item] }));
+      const found = after && after !== 'end' ? s.items.findIndex((i) => i.key === after) + 1 : 0;
+      const at = found > 0 ? found : s.items.length;
+      update((x) => {
+        const items = [...x.items];
+        items.splice(Math.min(at, items.length), 0, item);
+        return { ...x, items };
+      });
+      setVisible(at);
       setTimeout(() => scrollTo(item.key), 300);
     } catch (e) {
       setError((e as { message?: string })?.message ?? 'Could not add that exercise');
@@ -828,6 +837,21 @@ export default function Player() {
                     </Pressable>
                   </>
                 ) : null}
+                {idx < s.items.length - 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add an exercise after ${item.name}`}
+                    onPress={() => setAddAfter(item.key)}
+                    hitSlop={6}
+                    style={styles.addHere}
+                  >
+                    <View style={styles.addLine} />
+                    <AppText variant="small" color={colors.salmonDeep} style={{ fontWeight: '600' }}>
+                      ＋ Add exercise here
+                    </AppText>
+                    <View style={styles.addLine} />
+                  </Pressable>
+                ) : null}
                 <View style={{ height: space.lg }} />
               </View>
             );
@@ -836,7 +860,7 @@ export default function Player() {
           <Button
             label="＋ Add an exercise"
             variant="secondary"
-            onPress={() => setAdding(true)}
+            onPress={() => setAddAfter('end')}
             loading={busy === 'add'}
             accessibilityHint="Adds an extra exercise to the end of this workout"
             style={{ marginBottom: space.sm }}
@@ -851,8 +875,8 @@ export default function Player() {
       </KeyboardAvoidingView>
 
       <ExercisePicker
-        visible={adding}
-        onClose={() => setAdding(false)}
+        visible={addAfter !== null}
+        onClose={() => setAddAfter(null)}
         onPick={(_ex, v) => addExercise(v.id)}
         title="Add to this workout"
       />
@@ -1085,6 +1109,8 @@ function Stepper({ value, a11y, onMinus, onPlus, minusDisabled }: { value: strin
 const RING = 250;
 
 const styles = StyleSheet.create({
+  addHere: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, marginTop: space.sm },
+  addLine: { flex: 1, height: 1, backgroundColor: colors.border },
   machineRow: {
     flexDirection: 'row',
     alignItems: 'center',
