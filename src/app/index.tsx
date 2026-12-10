@@ -12,7 +12,8 @@ import { colors } from '@/theme';
 //   no plan yet                → build it
 //   no active subscription or trial → paywall (no registration needed: Apple guideline 5.1.1)
 //   just confirmed her email   → set password
-//   otherwise                  → the app (guests included; saving to an email is optional)
+//   member still a guest       → save the plan to her email (required, after purchase)
+//   otherwise                  → the app
 // Access is checked with our server every time; if it can't be reached she stays on the paywall.
 export default function Gate() {
   const { session, loading } = useAuth();
@@ -42,12 +43,14 @@ export default function Gate() {
       </View>
     );
   }
-  return <Redirect href={nextStop(!!session, !!hasPlan, access.status)} />;
+  return <Redirect href={nextStop(!!session, !!hasPlan, access.status, !!session?.user.is_anonymous)} />;
 }
 
-function nextStop(signedIn: boolean, hasPlan: boolean, access: AccessStatus): Href {
+function nextStop(signedIn: boolean, hasPlan: boolean, access: AccessStatus, guest: boolean): Href {
   if (!signedIn) return '/welcome';
   if (!hasPlan) return '/building';
   if (storeGet(NEEDS_PASSWORD_KEY)) return '/set-password';
-  return access === 'active' ? '/workout' : '/paywall';
+  if (access !== 'active') return '/paywall';
+  // She's a member: her plan must be saved to her email before she goes on.
+  return guest ? '/create-account' : '/workout';
 }

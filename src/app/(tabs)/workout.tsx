@@ -29,6 +29,7 @@ import { loadPlannedItems } from '@/workout/api';
 import { programById } from '@/lib/programs';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
 import { CommunityRow } from '@/components/CommunityRow';
+import { SavePlanBanner } from '@/components/SavePlanBanner';
 import { useSession } from '@/workout/session';
 import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
@@ -181,6 +182,8 @@ export default function WorkoutTab() {
           />
         </View>
       ) : null}
+
+      <SavePlanBanner />
 
       {/* Week strip */}
       <View style={[styles.week, shadow]}>

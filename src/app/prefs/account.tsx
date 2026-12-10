@@ -50,9 +50,9 @@ export default function AccountPrefs() {
             <SettingsRow
               icon="email-heart-outline"
               tint="rose"
-              label="Confirm your email"
-              sub={`We sent a link to ${pendingEmail}`}
-              onPress={() => router.push({ pathname: '/check-email', params: { email: pendingEmail, mode: 'link' } })}
+              label="Finish saving your plan"
+              sub={`Enter the code we sent to ${pendingEmail}`}
+              onPress={() => router.push('/create-account')}
             />
           ) : (
             <SettingsRow icon="cloud-check-outline" tint="rose" label="Save my plan to an email" sub="Keep your plan and progress safe" onPress={() => router.push('/create-account')} />

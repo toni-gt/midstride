@@ -116,7 +116,7 @@ export default function ForgotPassword() {
             icon="keypad-outline"
             value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 8))}
-            placeholder="123456"
+            placeholder="12345678"
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
