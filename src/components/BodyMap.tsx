@@ -20,12 +20,12 @@ const FRONT: Spot[] = [
   { muscle: 'calves', label: 'Calves', x: 166, y: 276, side: 'left', ly: 270 },
 ];
 const BACK: Spot[] = [
-  { muscle: 'arms', label: 'Arms', x: 129, y: 55, side: 'left', ly: 44 },
-  { muscle: 'shoulders', label: 'Shoulders', x: 206, y: 69, side: 'right', ly: 64 },
-  { muscle: 'back', label: 'Back', x: 154, y: 95, side: 'left', ly: 100 },
-  { muscle: 'glutes', label: 'Glutes', x: 188, y: 168, side: 'right', ly: 166 },
-  { muscle: 'legs', label: 'Legs', x: 151, y: 219, side: 'left', ly: 212 },
-  { muscle: 'calves', label: 'Calves', x: 151, y: 267, side: 'left', ly: 264 },
+  { muscle: 'arms', label: 'Arms', x: 132, y: 64, side: 'left', ly: 48 },
+  { muscle: 'shoulders', label: 'Shoulders', x: 198, y: 69, side: 'right', ly: 64 },
+  { muscle: 'back', label: 'Back', x: 160, y: 90, side: 'left', ly: 100 },
+  { muscle: 'glutes', label: 'Glutes', x: 186, y: 170, side: 'right', ly: 166 },
+  { muscle: 'legs', label: 'Legs', x: 153, y: 206, side: 'left', ly: 204 },
+  { muscle: 'calves', label: 'Calves', x: 148, y: 258, side: 'left', ly: 258 },
 ];
 
 const W = 340;
