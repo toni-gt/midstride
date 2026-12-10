@@ -23,7 +23,7 @@ function matches(p: Program, f: Filters) {
 
 const countOf = (f: Filters) => f.tracks.length;
 
-/** The 21 challenges (three tracks, 1 to 7 days a week), tailored to her. */
+/** The 28 challenges (four types, 1 to 7 days a week), tailored to her. */
 export function ProgramsPanel() {
   const router = useRouter();
   const [filters, setFilters] = useState<Filters>(EMPTY);

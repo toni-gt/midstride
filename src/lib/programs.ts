@@ -22,15 +22,16 @@ export interface Program {
   cover?: string;
 }
 
-export type Track = 'soft-start' | 'tone-up' | 'strong-era';
+export type Track = 'soft-start' | 'tone-up' | 'strong-era' | 'booty-builder';
 
 export const TRACKS: { value: Track; label: string }[] = [
   { value: 'soft-start', label: 'Soft Start' },
   { value: 'tone-up', label: 'Summer Body Tone Up' },
   { value: 'strong-era', label: 'Strong Era' },
+  { value: 'booty-builder', label: 'Booty Builder' },
 ];
 
-// The 21 challenges: three tracks (Soft Start, Summer Body Tone Up, Strong Era) for every
+// The challenges: four tracks (Booty Builder added) (Soft Start, Summer Body Tone Up, Strong Era) for every
 // training week from 1 to 7 days. Each id matches a program_styles row in the database.
 // At 6 and 7 days a week, one or two days each week are light "Glow & recover" days.
 function c(
@@ -43,7 +44,8 @@ function c(
   forWho: string[],
   cover: string,
 ): Program {
-  const goal: FitnessGoal = track === 'soft-start' ? 'move_without_pain' : track === 'tone-up' ? 'tone_up' : 'get_stronger';
+  const goal: FitnessGoal =
+    track === 'soft-start' ? 'move_without_pain' : track === 'tone-up' || track === 'booty-builder' ? 'tone_up' : 'get_stronger';
   return {
     id: `${track}-${days}x`,
     name,
@@ -88,6 +90,14 @@ export const PROGRAMS: Program[] = [
   c('soft-start', 7, 2, 10, 'Move a little, every day', 'Five gentle sessions and two light recovery days, so you move every day.', ['Wants a daily habit', 'Short sessions', 'Low-impact'], 'joint-kind'),
   c('tone-up', 7, 3, 20, 'Glow every day', 'Five shaping sessions and two light recovery days, every day for three weeks.', ['All in', 'Short sessions', 'Every day'], 'muscle-keeper'),
   c('strong-era', 7, 6, 30, 'Every day, stronger', 'Five strength days and two light recovery days, every day for six weeks.', ['Experienced lifters', 'Every day', 'Home or gym'], 'push-pull-legs'),
+  // Booty Builder: glute-first training, 1 to 7 days a week
+  c('booty-builder', 1, 4, 45, 'Peach day', 'One glute-focused session a week: thrusts, hinges and lunges.', ['Glute focus', 'One free day', 'Home or gym'], 'gym-glutes'),
+  c('booty-builder', 2, 6, 45, 'Lift it, shape it', 'Two booty days a week with a little upper body in each.', ['Glute focus', 'Two days a week', 'Home or gym'], 'upper-lower'),
+  c('booty-builder', 3, 8, 45, 'Thrust, hinge, glow', 'Three glute-first workouts: thrust and hinge, squat and lunge, pump and shape.', ['Glute focus', 'Three days a week', 'Home or gym'], 'gym-glutes'),
+  c('booty-builder', 4, 13, 45, 'Booty era', 'Three booty days and one upper-body day every week for 90 days.', ['Glute focus', 'In it for 90 days', 'Home or gym'], 'gym-glutes'),
+  c('booty-builder', 5, 8, 45, 'Glutes on repeat', 'Booty days with an upper-body day in between, five days a week.', ['Experienced lifters', 'Five days a week', 'Home or gym'], 'upper-lower'),
+  c('booty-builder', 6, 6, 30, 'Built from behind', 'Five booty-first sessions and one light recovery day each week.', ['Ready to commit', 'Glute focus', 'Six days a week'], 'gym-glutes'),
+  c('booty-builder', 7, 4, 30, 'Every day is leg day', 'Five glute sessions and two light recovery days, every day for 28 days.', ['All in', 'Glute focus', 'Every day'], 'upper-lower'),
 ];
 
 /** Earlier programs, kept so plans already started on them still show their name. */
