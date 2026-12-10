@@ -9,7 +9,7 @@ import { colors, radius } from '@/theme';
 // x/y are where the dot sits on the photo panel; ly is the label's height at the side.
 type Spot = { muscle: string; label: string; x: number; y: number; side: 'left' | 'right'; ly: number };
 
-// Placed on the model photos (front: standing facing the camera; back: from behind on the pull-up machine).
+// Placed on the model photos (front: standing facing the camera; back: standing from behind, dumbbells pressed overhead).
 const FRONT: Spot[] = [
   { muscle: 'shoulders', label: 'Shoulders', x: 126, y: 72, side: 'left', ly: 58 },
   { muscle: 'chest', label: 'Chest', x: 177, y: 92, side: 'right', ly: 84 },
@@ -20,12 +20,12 @@ const FRONT: Spot[] = [
   { muscle: 'calves', label: 'Calves', x: 166, y: 276, side: 'left', ly: 270 },
 ];
 const BACK: Spot[] = [
-  { muscle: 'arms', label: 'Arms', x: 131, y: 50, side: 'left', ly: 42 },
-  { muscle: 'shoulders', label: 'Shoulders', x: 194, y: 76, side: 'right', ly: 70 },
-  { muscle: 'back', label: 'Back', x: 144, y: 105, side: 'left', ly: 102 },
-  { muscle: 'glutes', label: 'Glutes', x: 182, y: 168, side: 'right', ly: 166 },
-  { muscle: 'legs', label: 'Legs', x: 144, y: 211, side: 'left', ly: 204 },
-  { muscle: 'calves', label: 'Calves', x: 157, y: 238, side: 'left', ly: 256 },
+  { muscle: 'arms', label: 'Arms', x: 129, y: 55, side: 'left', ly: 44 },
+  { muscle: 'shoulders', label: 'Shoulders', x: 206, y: 69, side: 'right', ly: 64 },
+  { muscle: 'back', label: 'Back', x: 154, y: 95, side: 'left', ly: 100 },
+  { muscle: 'glutes', label: 'Glutes', x: 188, y: 168, side: 'right', ly: 166 },
+  { muscle: 'legs', label: 'Legs', x: 151, y: 219, side: 'left', ly: 212 },
+  { muscle: 'calves', label: 'Calves', x: 151, y: 267, side: 'left', ly: 264 },
 ];
 
 const W = 340;

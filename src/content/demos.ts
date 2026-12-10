@@ -184,7 +184,7 @@ export function onboardingPhoto(scene: string): string | null {
 
 /** The model photos behind the Exercises body map: standing facing the camera, and from behind. */
 export function bodyMapPhoto(view: 'front' | 'back'): string {
-  const folder = view === 'front' ? 'standing-side-leg-raise' : 'assisted-pull-up-machine';
+  const folder = view === 'front' ? 'standing-side-leg-raise' : 'body-map-back';
   return `${BASE}/${folder}/start.jpg?v=${DEMO_VERSION}`;
 }
 
