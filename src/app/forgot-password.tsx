@@ -6,7 +6,7 @@ import { AuthLayout } from '@/components/AuthLayout';
 import { AppText, Button, Card } from '@/components/ui';
 import { friendlyAuthError, passwordOk } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 // Reset in the app, no browser: she asks for a code, we email it, she types it with a new password.
 export default function ForgotPassword() {
@@ -108,7 +108,8 @@ export default function ForgotPassword() {
             Check your{'\n'}email
           </AppText>
           <AppText color={colors.inkSoft} style={styles.lead}>
-            We sent a code to <AppText variant="bodyStrong">{clean}</AppText>. Type it below with your new password.
+            If <AppText variant="bodyStrong">{clean}</AppText> has an Allbody+ account, we sent a code to it. Type it below with
+            your new password.
           </AppText>
           <AuthField
             label="Code from the email"
@@ -133,9 +134,18 @@ export default function ForgotPassword() {
           <AppText variant="small" color={colors.inkSoft} style={{ marginTop: -space.sm, marginBottom: space.md }}>
             8+ characters, with a letter and a number.
           </AppText>
+          <View style={styles.noAccount}>
+            <AppText variant="bodyStrong" style={{ marginBottom: 2 }}>
+              No email after a few minutes?
+            </AppText>
+            <AppText variant="small" color={colors.inkSoft}>
+              Check your spam folder. If you skipped “Save your plan” when you started, this email has no account yet, so no code
+              can be sent. Open Allbody+ on the phone you started on and go to Settings, Account, Save my plan to an email.
+            </AppText>
+          </View>
           <Pressable accessibilityRole="button" onPress={() => sendCode(true)} hitSlop={8} style={styles.resend}>
             <AppText color={colors.inkSoft}>
-              No email? Check spam, or <AppText variant="bodyStrong" color={colors.salmonDeep}>send a new code</AppText>
+              Wrong email or need another code? <AppText variant="bodyStrong" color={colors.salmonDeep}>Send a new code</AppText>
             </AppText>
           </Pressable>
         </>
@@ -169,4 +179,5 @@ const styles = StyleSheet.create({
   badgeEmoji: { fontSize: 30, lineHeight: 38 },
   lead: { marginTop: space.xs, marginBottom: space.lg },
   resend: { marginBottom: space.lg },
+  noAccount: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, marginBottom: space.md },
 });
