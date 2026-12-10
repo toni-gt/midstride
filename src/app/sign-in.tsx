@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AuthField } from '@/components/AuthField';
@@ -73,7 +73,7 @@ export default function SignIn() {
       />
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
+        onPress={() => router.push(`/forgot-password?email=${encodeURIComponent(email.trim())}` as Href)}
         hitSlop={8}
         style={styles.forgot}
       >
