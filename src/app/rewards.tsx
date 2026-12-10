@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackHeader } from '@/components/BackHeader';
 import { AppText, Button, Card } from '@/components/ui';
 import { INVITE_REWARD, myRewards, Rewards, setShareTheme, ShareTheme, THEMES } from '@/lib/engagement';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, fonts } from '@/theme';
 
 const EARN = [
   { icon: 'barbell' as const, label: 'Finish a workout', pts: 10 },
@@ -161,7 +161,8 @@ export default function RewardsScreen() {
 
 const styles = StyleSheet.create({
   body: { padding: space.lg, paddingTop: space.sm, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
-  level: { fontSize: 34, fontWeight: '800', color: colors.ink, marginVertical: 2 },
+  // lineHeight must fit the 34pt name: without it the body line height cut the top of the letters off.
+  level: { fontSize: 34, lineHeight: 42, fontFamily: fonts.display, color: colors.ink, marginVertical: 2 },
   bar: { height: 10, borderRadius: 5, backgroundColor: colors.surface, overflow: 'hidden', marginVertical: space.sm, borderWidth: 1, borderColor: colors.border },
   barFill: { height: '100%', backgroundColor: colors.salmonDeep, borderRadius: 5 },
   earn: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 6 },

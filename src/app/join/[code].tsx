@@ -42,7 +42,7 @@ export default function JoinCircle() {
           You’ll see each other’s week, how many days you promised and showed up, and can cheer each other on. Never your
           weights, body or photos.
         </AppText>
-        <AppText style={{ fontSize: 28, fontWeight: '800', letterSpacing: 5, textAlign: 'center', marginVertical: space.sm }}>
+        <AppText style={{ fontSize: 28, lineHeight: 36, fontWeight: '800', letterSpacing: 5, textAlign: 'center', marginVertical: space.sm }}>
           {clean}
         </AppText>
         {error ? <AppText color={colors.danger}>{error}</AppText> : null}

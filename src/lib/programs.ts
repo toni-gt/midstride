@@ -135,6 +135,14 @@ export const PROGRAMS: Program[] = [
   },
 ];
 
+/**
+ * The challenge name the app shows for a program, from its length:
+ * up to 4 weeks in days ("28-Day Challenge"), longer ones in weeks ("8-Week Challenge").
+ */
+export function challengeName(p: Pick<Program, 'weeks'>) {
+  return p.weeks <= 4 ? `${p.weeks * 7}-Day Challenge` : `${p.weeks}-Week Challenge`;
+}
+
 export function programById(id: string) {
   return PROGRAMS.find((p) => p.id === id) ?? null;
 }

@@ -1,10 +1,10 @@
 import { ProgramsPanel } from '@/components/ProgramsPanel';
 import { TabScreen } from '@/components/TabScreen';
 
-/** Ready-made programs she can switch her plan to. */
+/** Challenges: the ready-made programs, named by how long they run. */
 export default function ProgramsTab() {
   return (
-    <TabScreen title="Programs" subtitle="Ready-made plans, tailored to you">
+    <TabScreen title="Challenges" subtitle="Pick a challenge, tailored to you">
       <ProgramsPanel />
     </TabScreen>
   );

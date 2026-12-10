@@ -48,7 +48,7 @@ export function CommunityRow() {
           }}
           style={[styles.cheer, shadow]}
         >
-          <AppText style={{ fontSize: 22 }}>{cheers[0].kind === 'cheer' ? '🎉' : '👋'}</AppText>
+          <AppText style={{ fontSize: 22, lineHeight: 28 }}>{cheers[0].kind === 'cheer' ? '🎉' : '👋'}</AppText>
           <View style={{ flex: 1 }}>
             <AppText variant="bodyStrong">
               {cheers[0].kind === 'cheer' ? `${cheers[0].from} cheered you on` : `${cheers[0].from} nudged you`}

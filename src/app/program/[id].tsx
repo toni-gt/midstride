@@ -7,7 +7,7 @@ import { ProgramCover } from '@/components/ProgramCover';
 import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { phaseList } from '@/lib/plan';
-import { programById } from '@/lib/programs';
+import { programById, challengeName } from '@/lib/programs';
 import { GYM_EQUIPMENT } from '@/onboarding/toProfile';
 import { supabase } from '@/lib/supabase';
 import { colors, space } from '@/theme';
@@ -77,7 +77,7 @@ export default function ProgramDetail() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush, padding: space.lg }}>
         <AppText>That plan could not be found.</AppText>
-        <Button label="Back to programs" variant="secondary" onPress={back} />
+        <Button label="Back to challenges" variant="secondary" onPress={back} />
       </SafeAreaView>
     );
   }
@@ -92,7 +92,8 @@ export default function ProgramDetail() {
           </Pressable>
           <View>
             <AppText style={styles.goal}>{p.goalLabel}</AppText>
-            <AppText variant="heading">{p.name}</AppText>
+            <AppText variant="title">{challengeName(p)}</AppText>
+            <AppText variant="heading" color={colors.salmonDeep}>{p.name}</AppText>
           </View>
         </ProgramCover>
 
@@ -155,7 +156,7 @@ export default function ProgramDetail() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Start this plan" onPress={onStart} loading={busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
+        <Button label="Start this challenge" onPress={onStart} loading={busy} style={{ ...shadow, minHeight: 50, width: '100%', maxWidth: 512 }} />
       </View>
     </SafeAreaView>
   );

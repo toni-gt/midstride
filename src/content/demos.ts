@@ -182,6 +182,12 @@ export function onboardingPhoto(scene: string): string | null {
   return `${BASE}/ob-${scene}/photo.jpg?v=${OB_VERSION}`;
 }
 
+/** The model photos behind the Exercises body map: standing facing the camera, and from behind. */
+export function bodyMapPhoto(view: 'front' | 'back'): string {
+  const folder = view === 'front' ? 'standing-side-leg-raise' : 'assisted-pull-up-machine';
+  return `${BASE}/${folder}/start.jpg?v=${DEMO_VERSION}`;
+}
+
 /** Photo of the model meditating, shown on rest days. */
 export function restPhoto(): string {
   return `${BASE}/ob-rest/photo.jpg?v=${DEMO_VERSION}`;

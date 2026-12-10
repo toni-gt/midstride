@@ -7,7 +7,7 @@ import { colors, radius, space } from '@/theme';
 export const TAB_EMOJI: Record<string, string> = {
   workout: '🏋️‍♀️',
   exercises: '🤸‍♀️',
-  programs: '📅',
+  programs: '🏆',
   'my-circle': '💞',
   settings: '⚙️',
 };

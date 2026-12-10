@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Chip, shadow } from '@/components/ui';
-import { Program, PROGRAMS } from '@/lib/programs';
+import { Program, PROGRAMS, challengeName } from '@/lib/programs';
 import { colors, radius, space } from '@/theme';
 
 type Filter = 'all' | 'short' | 'gentle' | 'strength';
@@ -43,7 +43,7 @@ export function ProgramsPanel() {
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${p.name}. ${p.goalLabel}. ${p.weeks} weeks, ${p.minutes} minutes a session.`}
+                accessibilityLabel={`${challengeName(p)}: ${p.name}. ${p.goalLabel}. ${p.days} days a week, ${p.minutes} minutes a session.`}
                 onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })}
                 style={({ pressed }) => [styles.card, shadow, pressed && { opacity: 0.9 }]}
               >
@@ -56,12 +56,16 @@ export function ProgramsPanel() {
                     </View>
                     <View style={styles.badge}>
                       <Ionicons name="calendar-outline" size={14} color={colors.ink} />
-                      <AppText style={styles.badgeText}>{p.weeks} weeks</AppText>
+                      <AppText style={styles.badgeText}>{p.days}× a week</AppText>
                     </View>
                   </View>
                 </ProgramCover>
                 <View style={{ padding: space.md }}>
-                  <AppText variant="bodyStrong">{p.name}</AppText>
+                  {/* Headline is the challenge length; the program's own name sits under it. */}
+                  <AppText variant="title">{challengeName(p)}</AppText>
+                  <AppText variant="bodyStrong" color={colors.salmonDeep} style={{ marginBottom: 2 }}>
+                    {p.name}
+                  </AppText>
                   <AppText variant="small" color={colors.inkSoft}>
                     {p.blurb}
                   </AppText>
