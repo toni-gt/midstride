@@ -173,7 +173,7 @@ export default function Finish() {
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={done} style={styles.round} hitSlop={6}>
               <Ionicons name="close" size={24} color={colors.ink} />
             </Pressable>
-            <Brand name="Allbody+" size={20} />
+            <AppText><Brand name="Allbody+" size={20} /></AppText>
             <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(cards[card], cardRefs.current[card])} style={styles.round} hitSlop={6}>
               <Ionicons name="share-outline" size={22} color={colors.ink} />
             </Pressable>
@@ -229,7 +229,7 @@ export default function Finish() {
                     </View>
                   </View>
                   <View style={[{ marginHorizontal: space.lg }, tinted && styles.brandPill]}>
-                    <Brand name="Allbody+" size={14} />
+                    <AppText color={tinted ? colors.white : colors.ink}><Brand name="Allbody+" size={14} /></AppText>
                   </View>
                 </View>
               </View>
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     marginTop: -space.sm,
     marginBottom: space.md,
   },
-  brandPill: { backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  brandPill: { backgroundColor: colors.light, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   shareCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingVertical: space.lg, overflow: 'hidden', alignItems: 'flex-start' },
   shareLine: { fontSize: 22, lineHeight: 28, fontWeight: '900', paddingHorizontal: space.lg },
   shareBand: { alignSelf: 'stretch', backgroundColor: colors.salmonDeep, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: 6 },

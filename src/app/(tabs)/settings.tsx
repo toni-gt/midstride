@@ -58,7 +58,7 @@ export default function SettingsTab() {
               onPress={() => router.push('/prefs/profile')}
               style={({ pressed }) => [styles.profileTop, pressed && { opacity: 0.8 }]}
             >
-              <LinearGradient colors={['#FBE0E8', '#F7B5A8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+              <LinearGradient colors={['#5A3A33', '#8A5444']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
                 {initial ? (
                   <AppText style={styles.avatarText}>{initial}</AppText>
                 ) : (

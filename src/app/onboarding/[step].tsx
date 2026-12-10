@@ -72,7 +72,7 @@ export default function OnboardingStep() {
           label="Back"
           variant="quiet"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
-          style={{ paddingHorizontal: space.md, minHeight: 40, backgroundColor: 'rgba(255,255,255,0.88)' }}
+          style={{ paddingHorizontal: space.md, minHeight: 40, backgroundColor: 'rgba(42,28,25,0.9)' }}
         />
         <View style={{ flex: 1 }}>
           <ProgressBar value={(index + 1) / total} />

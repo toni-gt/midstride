@@ -80,6 +80,6 @@ export function StreakPopup() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: 'rgba(59,37,34,0.45)', justifyContent: 'center', padding: space.lg },
+  wrap: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: space.lg },
   box: { backgroundColor: colors.blush, borderRadius: 28, padding: space.md },
 });

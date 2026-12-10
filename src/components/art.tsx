@@ -110,8 +110,8 @@ export function ArtBanner({ seed, height = 140, style, children }: { seed: strin
     <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ height, borderRadius: radius.xl, overflow: 'hidden' }, style]}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width="100%" height="100%" viewBox="0 0 300 140" preserveAspectRatio="xMidYMid slice">
-          <Circle cx={230 + (h % 40)} cy={30} r={70} fill={colors.white} opacity={0.25} />
-          <Circle cx={40} cy={140} r={60} fill={colors.white} opacity={0.18} />
+          <Circle cx={230 + (h % 40)} cy={30} r={70} fill={colors.light} opacity={0.08} />
+          <Circle cx={40} cy={140} r={60} fill={colors.light} opacity={0.06} />
           <Path d="M0 110 C 80 80, 160 140, 300 90 L300 140 L0 140 Z" fill={colors.salmon} opacity={0.22} />
         </Svg>
       </View>

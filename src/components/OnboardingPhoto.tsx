@@ -28,7 +28,7 @@ export function OnboardingBackdrop({ scene }: { scene: string }) {
         transition={250}
       />
       <LinearGradient
-        colors={['rgba(255,244,241,0.1)', 'rgba(255,244,241,0.5)', 'rgba(255,244,241,0.9)', colors.blush]}
+        colors={['rgba(28,18,16,0.1)', 'rgba(28,18,16,0.5)', 'rgba(28,18,16,0.9)', colors.blush]}
         locations={[0, 0.3, 0.48, 0.66]}
         style={StyleSheet.absoluteFill}
       />

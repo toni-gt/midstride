@@ -30,7 +30,7 @@ export function ProgramCover({ id, height, style, children }: { id: string; heig
     <View style={[{ height, borderRadius: radius.xl, overflow: 'hidden' }, style]}>
       <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right center" transition={150} accessible={false} />
       <LinearGradient
-        colors={['rgba(255,244,241,0.92)', 'rgba(255,244,241,0.55)', 'rgba(255,244,241,0)']}
+        colors={['rgba(28,18,16,0.92)', 'rgba(28,18,16,0.55)', 'rgba(28,18,16,0)']}
         locations={[0, 0.45, 0.8]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}

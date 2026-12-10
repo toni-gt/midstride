@@ -35,7 +35,7 @@ export default function Welcome() {
         importantForAccessibility="no-hide-descendants"
       />
       <LinearGradient
-        colors={['rgba(255,244,241,0)', 'rgba(255,244,241,0.85)', colors.blush]}
+        colors={['rgba(28,18,16,0)', 'rgba(28,18,16,0.85)', colors.blush]}
         locations={[compact ? 0.3 : 0.42, compact ? 0.5 : 0.6, compact ? 0.62 : 0.72]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
@@ -84,11 +84,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.88)',
+    backgroundColor: 'rgba(42,28,25,0.9)',
   },
   bottom: { paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
   note: {
-    backgroundColor: 'rgba(253,226,222,0.9)',
+    backgroundColor: 'rgba(58,38,34,0.92)',
     borderRadius: radius.lg,
     paddingHorizontal: space.md,
     paddingVertical: space.sm + 2,

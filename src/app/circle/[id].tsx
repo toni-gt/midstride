@@ -36,6 +36,7 @@ export function CircleDetail({ id, invite, embedded, onLeft }: { id: string; inv
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [showStreakInfo, setShowStreakInfo] = useState(false);
 
   const load = useCallback(() => {
     circleView(id)
@@ -85,21 +86,30 @@ export function CircleDetail({ id, invite, embedded, onLeft }: { id: string; inv
       ) : null}
       {c ? (
         <Body embedded={embedded}>
-          <Card tone="pink">
-            <View style={styles.streakRow}>
-              <View style={styles.flame}>
-                <Ionicons name="flame" size={24} color={colors.white} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <AppText variant="heading">
-                  {c.streak > 0 ? `${c.streak}-week circle streak` : 'Start your circle streak'}
-                </AppText>
-                <AppText variant="small" color={colors.inkSoft}>
-                  It grows each week everyone keeps their promise. Paused weeks are fine.
-                </AppText>
-              </View>
-            </View>
-          </Card>
+          {/* Slim streak line; the explanation sits behind the info icon. */}
+          <View style={styles.streakLine}>
+            <Ionicons name="flame" size={18} color={colors.salmonDeep} />
+            <AppText variant="bodyStrong" style={{ flex: 1 }}>
+              {c.streak > 0 ? `${c.streak}-week circle streak` : 'Circle streak'}
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showStreakInfo ? 'Hide circle streak info' : 'About the circle streak'}
+              accessibilityState={{ expanded: showStreakInfo }}
+              onPress={() => setShowStreakInfo((v) => !v)}
+              hitSlop={10}
+              style={styles.infoBtn}
+            >
+              <Ionicons name={showStreakInfo ? 'information-circle' : 'information-circle-outline'} size={22} color={colors.salmonDeep} />
+            </Pressable>
+          </View>
+          {showStreakInfo ? (
+            <Card tone="pink">
+              <AppText variant="small" color={colors.inkSoft}>
+                Your circle streak grows each week everyone keeps their promise. Paused weeks are fine.
+              </AppText>
+            </Card>
+          ) : null}
 
           {c.members.map((m) => (
             <View key={m.user_id} style={[styles.member, shadow]}>
@@ -224,8 +234,8 @@ function Body({ embedded, children }: { embedded?: boolean; children: ReactNode 
 
 const styles = StyleSheet.create({
   body: { padding: space.lg, paddingTop: space.sm, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: space.xxl },
-  streakRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flame: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.salmonDeep, alignItems: 'center', justifyContent: 'center' },
+  streakLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 4 },
+  infoBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   member: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.md },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },

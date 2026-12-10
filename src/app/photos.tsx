@@ -226,11 +226,11 @@ export default function Photos() {
         <View style={styles.viewer}>
           <SafeAreaView style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: space.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <AppText variant="bodyStrong" color={colors.white}>
+              <AppText variant="bodyStrong" color={colors.light}>
                 {open ? `${POSES.find((p) => p.v === open.pose)!.label} · ${fmt(open.taken_on, true)}` : ''}
               </AppText>
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { setOpen(null); setConfirmDelete(false); }} style={styles.close} hitSlop={8}>
-                <Ionicons name="close" size={24} color={colors.ink} />
+                <Ionicons name="close" size={24} color={colors.white} />
               </Pressable>
             </View>
             {open ? <Image source={{ uri: open.url }} style={{ flex: 1, marginVertical: space.md, borderRadius: radius.lg }} contentFit="contain" /> : null}
@@ -256,5 +256,5 @@ const styles = StyleSheet.create({
   thumb: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: colors.pinkSoft, marginBottom: 4 },
   empty: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: colors.border, backgroundColor: 'transparent' },
   viewer: { flex: 1, backgroundColor: 'rgba(30,18,16,0.92)' },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.light, alignItems: 'center', justifyContent: 'center' },
 });

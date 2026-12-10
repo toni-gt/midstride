@@ -22,7 +22,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(59,37,34,0.35)' },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: colors.blush,
     borderTopLeftRadius: radius.xl,

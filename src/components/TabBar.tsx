@@ -1,17 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppText, shadow } from '@/components/ui';
 import { colors, radius, space } from '@/theme';
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-export const TAB_ICONS: Record<string, [IconName, IconName]> = {
-  workout: ['barbell', 'barbell-outline'],
-  exercises: ['body', 'body-outline'],
-  programs: ['albums', 'albums-outline'],
-  'my-circle': ['people', 'people-outline'],
-  settings: ['settings', 'settings-outline'],
+// Emoji tab icons, matching the waitlist page's playful look.
+export const TAB_EMOJI: Record<string, string> = {
+  workout: '🏋️‍♀️',
+  exercises: '🤸‍♀️',
+  programs: '📅',
+  'my-circle': '💞',
+  settings: '⚙️',
 };
 
 /** Space screens leave at the bottom so content can scroll above the floating bar. */
@@ -32,7 +30,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           const focused = index === state.index;
           const { options } = descriptors[route.key];
           const label = typeof options.title === 'string' ? options.title : route.name;
-          const [on, off] = TAB_ICONS[route.name] ?? ['ellipse', 'ellipse-outline'];
+          const emoji = TAB_EMOJI[route.name] ?? '•';
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) navigateToTab(route.key);
@@ -47,7 +45,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
               style={styles.item}
             >
               <View style={[styles.iconPill, focused && { backgroundColor: colors.salmonDeep }]}>
-                <Ionicons name={focused ? on : off} size={22} color={focused ? colors.white : colors.inkSoft} />
+                <Text style={[styles.emoji, !focused && { opacity: 0.6 }]} accessibilityElementsHidden importantForAccessibility="no">
+                  {emoji}
+                </Text>
               </View>
               <AppText
                 numberOfLines={1}
@@ -79,4 +79,5 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center', gap: 2, minHeight: 50, justifyContent: 'center' },
   iconPill: { width: 48, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 20, lineHeight: 26 },
 });

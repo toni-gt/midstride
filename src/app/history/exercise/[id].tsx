@@ -173,7 +173,7 @@ export default function ExerciseHistory() {
 const styles = StyleSheet.create({
   content: { padding: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg, marginBottom: space.md },
-  gain: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  gain: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(42,28,25,0.92)', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   stats: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.xl, paddingVertical: space.md, marginBottom: space.md },
   divider: { width: 1, backgroundColor: colors.border },
   prRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.blush },

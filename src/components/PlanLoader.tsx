@@ -50,7 +50,7 @@ export function PlanLoader({ progress }: { progress: number }) {
   return (
     <View style={styles.wrap} accessible accessibilityRole="progressbar" accessibilityLabel="Building your plan" accessibilityValue={{ min: 0, max: 100, now: pct }}>
       <Animated.View style={[styles.bell, { transform: [{ scale }] }]}>
-        <MaterialCommunityIcons name="dumbbell" size={ICON} color="#F6C9BF" style={styles.glyph} />
+        <MaterialCommunityIcons name="dumbbell" size={ICON} color="#5A3A33" style={styles.glyph} />
         <Animated.View style={[styles.fill, { width: fillWidth }]}>
           <MaterialCommunityIcons name="dumbbell" size={ICON} color={colors.salmonDeep} style={styles.glyph} />
         </Animated.View>

@@ -383,7 +383,7 @@ export default function WorkoutTab() {
               accessibilityIgnoresInvertColors
               accessible={false}
             />
-            <LinearGradient colors={['transparent', 'rgba(255,244,241,0.95)']} style={styles.restFade} pointerEvents="none" />
+            <LinearGradient colors={['transparent', 'rgba(28,18,16,0.95)']} style={styles.restFade} pointerEvents="none" />
           </View>
           <AppText style={styles.restTitle} accessibilityRole="header">
             Rest day

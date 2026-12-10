@@ -1,3 +1,4 @@
+import { Fraunces_800ExtraBold, Fraunces_800ExtraBold_Italic, useFonts } from '@expo-google-fonts/fraunces';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,13 +13,15 @@ import { colors } from '@/theme';
 import { wrapRoot } from '@/lib/sentry';
 
 function RootLayout() {
+  // Serif headings from the landing page. Screens render right away; headings switch to the serif once it loads.
+  useFonts({ Fraunces_800ExtraBold, Fraunces_800ExtraBold_Italic });
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <AccessProvider>
         <OnboardingProvider>
           <SessionProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <PushBridge />
           <PendingInvite />
           <AccessGuard>

@@ -337,7 +337,7 @@ export function Stat({ value, label }: { value: string; label: string }) {
 }
 
 export const shadow = {
-  shadowColor: '#9A3A26',
+  shadowColor: '#000000',
   shadowOpacity: 0.12,
   shadowRadius: 16,
   shadowOffset: { width: 0, height: 6 },

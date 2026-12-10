@@ -6,8 +6,8 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#FFF4F1",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1C1210",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.allbody.app",

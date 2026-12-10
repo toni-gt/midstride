@@ -9,13 +9,13 @@ export type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 // Soft pastel bubbles for settings icons. Each pair keeps the icon readable on its tint (3:1+).
 export const TINTS = {
-  rose: { bg: '#FDE2DC', fg: '#B9472F' },
-  blossom: { bg: '#FBE0E8', fg: '#B03A62' },
-  lilac: { bg: '#EFE4F7', fg: '#7A4C9A' },
-  peach: { bg: '#FFE8DC', fg: '#A4512F' },
-  mint: { bg: '#E2F3EC', fg: '#2E7D5B' },
-  sky: { bg: '#E3EEF9', fg: '#3D6A9E' },
-  gold: { bg: '#FFF1D6', fg: '#9A6200' },
+  rose: { bg: 'rgba(240,165,147,0.16)', fg: '#F0A593' },
+  blossom: { bg: 'rgba(244,143,177,0.16)', fg: '#F48FB1' },
+  lilac: { bg: 'rgba(196,160,230,0.16)', fg: '#C9A6EC' },
+  peach: { bg: 'rgba(255,176,140,0.16)', fg: '#FFB38C' },
+  mint: { bg: 'rgba(111,207,159,0.16)', fg: '#6FCF9F' },
+  sky: { bg: 'rgba(130,180,235,0.16)', fg: '#8CBBF0' },
+  gold: { bg: 'rgba(242,196,107,0.16)', fg: '#F2C46B' },
 } as const;
 export type Tint = keyof typeof TINTS;
 
@@ -149,7 +149,7 @@ export function SettingsSwitch({
           disabled={disabled}
           accessibilityLabel={label}
           trackColor={{ false: colors.border, true: colors.salmon }}
-          thumbColor={value ? colors.salmonDeep : colors.white}
+          thumbColor={value ? colors.salmonDeep : colors.inkSoft}
           ios_backgroundColor={colors.border}
         />
       </View>
