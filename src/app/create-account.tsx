@@ -2,6 +2,7 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { AgreeBox, TERMS_VERSION } from '@/components/AgreeBox';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { friendlyAuthError, PASSWORD_LABEL, passwordOk, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -26,10 +27,11 @@ function SaveAccount({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
   const cleanEmail = email.trim().toLowerCase();
   const emailOk = /\S+@\S+\.\S+/.test(cleanEmail);
-  const canSubmit = name.trim().length > 0 && emailOk;
+  const canSubmit = name.trim().length > 0 && emailOk && agreed;
 
   const sendCode = async (again = false) => {
     setError(null);
@@ -37,7 +39,8 @@ function SaveAccount({ userId }: { userId: string }) {
     setBusy(true);
     storeSet(NAME_KEY, name.trim());
     try {
-      const { error: pErr } = await supabase.from('profiles').update({ display_name: name.trim().slice(0, 60) }).eq('id', userId);
+      const { error: pErr } = await supabase.from('profiles').update({ display_name: name.trim().slice(0, 60), terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION })
+        .eq('id', userId);
       if (pErr) throw pErr;
       const { error: uErr } = await supabase.auth.updateUser({ email: cleanEmail, data: { display_name: name.trim() } });
       if (uErr) throw uErr;
@@ -125,6 +128,7 @@ function SaveAccount({ userId }: { userId: string }) {
         textContentType="emailAddress"
         error={email.length > 3 && !emailOk ? 'Please check the email address' : undefined}
       />
+      <AgreeBox checked={agreed} onChange={setAgreed} />
 
       {error ? (
         <Card tone="pink">
@@ -132,7 +136,6 @@ function SaveAccount({ userId }: { userId: string }) {
         </Card>
       ) : null}
       <View style={styles.links}>
-        <Button label="Privacy Policy" variant="quiet" onPress={() => router.push('/privacy')} />
         <Button label="I already have an account" variant="quiet" onPress={() => router.push('/sign-in')} />
       </View>
     </Screen>
@@ -148,10 +151,11 @@ function SignUp() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   const cleanEmail = email.trim().toLowerCase();
   const emailOk = /\S+@\S+\.\S+/.test(cleanEmail);
-  const canSubmit = name.trim().length > 0 && emailOk && passwordOk(password);
+  const canSubmit = name.trim().length > 0 && emailOk && passwordOk(password) && agreed;
 
   const submit = async () => {
     setError(null);
@@ -160,7 +164,10 @@ function SignUp() {
     const { data, error: err } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
-      options: { data: { display_name: name.trim() }, emailRedirectTo: Linking.createURL('/sign-in') },
+      options: {
+        data: { display_name: name.trim(), terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION },
+        emailRedirectTo: Linking.createURL('/sign-in'),
+      },
     });
     setBusy(false);
     if (err) {
@@ -191,6 +198,7 @@ function SignUp() {
         error={email.length > 3 && !emailOk ? 'Please check the email address' : undefined}
       />
       <TextField label={PASSWORD_LABEL} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
+      <AgreeBox checked={agreed} onChange={setAgreed} />
       {error ? (
         <Card tone="pink">
           <AppText color={colors.danger}>{error}</AppText>
