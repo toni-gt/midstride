@@ -9,7 +9,7 @@ import { minutesLabel } from '@/lib/time';
 import { syncReminders } from '@/lib/reminders';
 import { colors } from '@/theme';
 
-const DAYS = [1, 2, 3, 4, 5, 6];
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 export default function PlanPrefs() {
   const { draft, set, save, dirty, planChanged, error } = usePrefs();

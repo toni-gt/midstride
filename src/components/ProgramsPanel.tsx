@@ -4,19 +4,18 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Chip, shadow } from '@/components/ui';
-import { Program, PROGRAMS, challengeName } from '@/lib/programs';
+import { Program, PROGRAMS, TRACKS, Track, challengeName } from '@/lib/programs';
 import { colors, radius, space } from '@/theme';
 
-type Filter = 'all' | 'short' | 'gentle' | 'strength';
+type Filter = 'all' | 'short' | Track;
 
 const FILTERS: { value: Filter; label: string; test: (p: Program) => boolean }[] = [
   { value: 'all', label: 'All', test: () => true },
+  ...TRACKS.map((t) => ({ value: t.value as Filter, label: t.label, test: (p: Program) => p.track === t.value })),
   { value: 'short', label: '20 min or less', test: (p) => p.minutes <= 20 },
-  { value: 'gentle', label: 'Gentle on joints', test: (p) => p.goal === 'move_without_pain' },
-  { value: 'strength', label: 'Strength', test: (p) => p.goal === 'get_stronger' || p.goal === 'tone_up' },
 ];
 
-/** Ready-made plans, tailored to her. Lives in the Exercises tab under Programs. */
+/** The 21 challenges (three tracks, 1 to 7 days a week), tailored to her. */
 export function ProgramsPanel() {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
@@ -47,7 +46,7 @@ export function ProgramsPanel() {
                 onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })}
                 style={({ pressed }) => [styles.card, shadow, pressed && { opacity: 0.9 }]}
               >
-                <ProgramCover id={p.id} height={150} style={styles.banner}>
+                <ProgramCover id={p.cover ?? p.id} height={150} style={styles.banner}>
                   <AppText style={styles.goal}>{p.goalLabel}</AppText>
                   <View style={styles.badges}>
                     <View style={styles.badge}>

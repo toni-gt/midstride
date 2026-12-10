@@ -86,7 +86,7 @@ export default function ProgramDetail() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.blush }} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-        <ProgramCover id={p.id} height={240} style={{ padding: space.lg, justifyContent: 'space-between', marginBottom: space.lg }}>
+        <ProgramCover id={p.cover ?? p.id} height={240} style={{ padding: space.lg, justifyContent: 'space-between', marginBottom: space.lg }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.back} hitSlop={8}>
             <Ionicons name="chevron-back" size={24} color={colors.ink} />
           </Pressable>
