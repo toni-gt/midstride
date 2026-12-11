@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { PlannedExerciseRow, PlannedWorkout, UserPlan } from './types';
+import { plannedRowsToItems, type PlannedItemRow, type SessionItem } from '@/workout/api';
 
 export interface PlanOverview {
   plan: UserPlan;
@@ -29,6 +30,24 @@ export async function loadPlanOverview(): Promise<PlanOverview | null> {
   const nextExercises = next ? await loadSessionExercises(next.id) : [];
 
   return { plan: plan as UserPlan, workouts: (workouts ?? []) as PlannedWorkout[], next, nextExercises };
+}
+
+/**
+ * The Workout tab's data in one request (`plan_home`): moves missed sessions forward, then returns the
+ * active plan, its sessions, and the next session's exercises, also as ready-to-start workout items.
+ */
+export async function loadPlanHome(): Promise<{ overview: PlanOverview | null; nextItems: SessionItem[] }> {
+  const { data, error } = await supabase.rpc('plan_home');
+  if (error) throw error;
+  if (!data) return { overview: null, nextItems: [] };
+  const d = data as { plan: UserPlan; workouts: PlannedWorkout[] | null; next_id: string | null; next_exercises: PlannedItemRow[] | null };
+  const workouts = d.workouts ?? [];
+  const rows = d.next_exercises ?? [];
+  const next = workouts.find((w) => w.id === d.next_id) ?? null;
+  return {
+    overview: { plan: d.plan, workouts, next, nextExercises: rows as unknown as PlannedExerciseRow[] },
+    nextItems: plannedRowsToItems(rows),
+  };
 }
 
 /** Exercises for one planned session, in order. */

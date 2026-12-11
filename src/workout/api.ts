@@ -59,23 +59,30 @@ export async function loadPlannedItems(plannedWorkoutId: string): Promise<Sessio
     .eq('planned_workout_id', plannedWorkoutId)
     .order('position');
   if (error) throw error;
-  type Row = {
-    id: string;
-    sets: number;
-    reps_min: number;
-    reps_max: number;
-    target_rir: number;
-    target_weight_kg: number | null;
-    rest_seconds: number;
-    variation_id: string;
-    exercise_variations: {
-      kind: VariationKind;
-      cue: string | null;
-      uses_load: boolean;
-      exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; equipment: string[] };
-    };
+  return plannedRowsToItems((data ?? []) as unknown as PlannedItemRow[]);
+}
+
+/** A planned exercise as stored (with its variation and exercise), ready to turn into workout items. */
+export type PlannedItemRow = {
+  id: string;
+  sets: number;
+  reps_min: number;
+  reps_max: number;
+  target_rir: number;
+  target_weight_kg: number | null;
+  rest_seconds: number;
+  variation_id: string;
+  exercise_variations: {
+    kind: VariationKind;
+    cue: string | null;
+    uses_load: boolean;
+    exercises: { id: string; name: string; measure: 'reps' | 'seconds'; category: string; muscle_groups: string[]; instructions: string[]; equipment: string[] };
   };
-  return ((data ?? []) as unknown as Row[]).map((r) => ({
+};
+
+/** Turns stored planned exercises into the items the workout player uses. */
+export function plannedRowsToItems(rows: PlannedItemRow[]): SessionItem[] {
+  return rows.map((r) => ({
     key: r.id,
     planned_exercise_id: r.id,
     variation_id: r.variation_id,

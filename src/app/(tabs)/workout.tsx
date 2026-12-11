@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
 import { restPhoto } from '@/content/demos';
@@ -13,7 +13,7 @@ import {
   formatDay,
   formatPrescription,
   formatWeight,
-  loadPlanOverview,
+  loadPlanHome,
   loadSessionExercises,
   newExercisesWeek,
   phaseFor,
@@ -23,13 +23,13 @@ import {
   weekOf,
 } from '@/lib/plan';
 import { loadProfile, ProfileSummary } from '@/lib/profile';
-import { supabase } from '@/lib/supabase';
 import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
 import { programById } from '@/lib/programs';
 import { CustomPanel, SinglePanel } from '@/workout/panels';
 import { CommunityRow } from '@/components/CommunityRow';
 import { SavePlanBanner } from '@/components/SavePlanBanner';
+import type { SessionItem } from '@/workout/api';
 import { useSession } from '@/workout/session';
 import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
@@ -50,10 +50,14 @@ export default function WorkoutTab() {
   const { session: active } = useSession();
   const { start, starting, error: startError } = useStartWorkout();
 
+  // The next session's exercises arrive with the plan, so Start doesn't wait for another request.
+  const nextReady = useRef<{ id: string; items: SessionItem[] } | null>(null);
+
   const load = useCallback(async () => {
     try {
-      await supabase.rpc('resequence_missed');
-      const [o, p] = await Promise.all([loadPlanOverview(), loadProfile()]);
+      // One request for the plan (missed sessions move forward first); her profile loads alongside.
+      const [{ overview: o, nextItems }, p] = await Promise.all([loadPlanHome(), loadProfile()]);
+      nextReady.current = o?.next ? { id: o.next.id, items: nextItems } : null;
       setError(null);
       setOverview(o);
       setProfile(p);
@@ -110,7 +114,9 @@ export default function WorkoutTab() {
   const startPlan = async () => {
     if (!session) return;
     // No check-in before the workout: Start goes straight in.
-    start({ source: 'plan', title: session.title, items: await loadPlannedItems(session.id), plannedWorkoutId: session.id });
+    const ready = nextReady.current?.id === session.id ? nextReady.current.items : null;
+    const items = ready?.length ? ready : await loadPlannedItems(session.id);
+    start({ source: 'plan', title: session.title, items, plannedWorkoutId: session.id });
   };
 
   return (
