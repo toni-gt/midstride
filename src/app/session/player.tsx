@@ -23,7 +23,9 @@ import { demoFor } from '@/content/demos';
 import { AppText, Button, shadow } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { syncIsland } from '@/lib/island';
-import { supabase } from '@/lib/supabase';
+import { fetchFresh, invalidate, peek } from '@/lib/appData';
+import { checkSet } from '@/lib/milestones';
+import { enqueue } from '@/lib/outbox';
 import { VERSION_LABEL } from '@/lib/plan';
 import {
   addedItem,
@@ -111,6 +113,11 @@ export default function Player() {
   useKeepAwake();
   const router = useRouter();
   const { session: auth } = useAuth();
+  // Her bests and badges, so new ones are celebrated the moment she gets them (also when the
+  // app reopens straight into a workout in progress).
+  useEffect(() => {
+    if (!peek('milestones')) fetchFresh('milestones').catch(() => {});
+  }, []);
   const { session, update, clear } = useSession();
   const now = useNow(250);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -243,13 +250,8 @@ export default function Player() {
       return out;
     });
     update((x) => ({ ...x, units: to }));
-    supabase
-      .from('profiles')
-      .update({ units: to })
-      .eq('id', auth?.user.id ?? '')
-      .then(({ error: e }) => {
-        if (e) setError('Could not save your units. They will apply to this workout.');
-      });
+    if (auth?.user.id) enqueue(auth.user.id, { kind: 'update', table: 'profiles', patch: { units: to }, match: { id: auth.user.id } });
+    invalidate('profile');
   };
 
   /** Save the next set of `item`: what she typed, else the suggestion, else the top of the rep range. */
@@ -272,6 +274,8 @@ export default function Player() {
       const kg = weight != null && weight > 0 ? toKg(weight, units) : null;
       const r = Math.round(reps);
       const id = await logSet(auth.user.id, s.workoutId, item, setNo, r, kg, null);
+      // A new personal best is celebrated the moment the set is ticked.
+      if (isWorkSet(item)) checkSet(item.variation_id, item.name, r, kg);
       update((x) => ({
         ...x,
         index: idx,
@@ -316,6 +320,7 @@ export default function Player() {
         const weight = item.uses_load && isWorkSet(item) ? num(w) : null;
         const kg = weight != null && weight > 0 ? toKg(weight, units) : null;
         const id = await logSet(auth.user.id, s.workoutId, item, setNo, reps, kg, null);
+        if (isWorkSet(item)) checkSet(item.variation_id, item.name, reps, kg);
         saved.push({ id, set_no: setNo, reps, weight_kg: kg, rir: null });
       }
     } catch (e) {

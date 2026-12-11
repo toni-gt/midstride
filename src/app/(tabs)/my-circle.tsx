@@ -1,8 +1,9 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
+import { fetchFresh, peek } from '@/lib/appData';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
-import { circleTabTitle, CircleSummary, myCircles } from '@/lib/engagement';
+import { circleTabTitle, CircleSummary } from '@/lib/engagement';
 import { colors } from '@/theme';
 import { CircleDetail, InviteFab } from '../circle/[id]';
 import { CirclesHome } from '../circle/index';
@@ -10,16 +11,16 @@ import { CirclesHome } from '../circle/index';
 /** My Circle tab: straight into her circle, or her circles and the ways to start or join one. */
 export default function MyCircleTab() {
   const navigation = useNavigation();
-  const [list, setList] = useState<CircleSummary[] | null>(null);
+  const [list, setList] = useState<CircleSummary[] | null>(() => peek('circles') ?? null);
   const [invite, setInvite] = useState(false);
   // The + floats bottom right above the menu; it opens the invite pop-up inside the circle.
   const [inviteOpen, setInviteOpen] = useState(false);
   const [hasRoom, setHasRoom] = useState(false);
 
   const load = useCallback(() => {
-    myCircles()
+    fetchFresh('circles')
       .then(setList)
-      .catch(() => setList([]));
+      .catch(() => setList((cur) => cur ?? []));
   }, []);
 
   useFocusEffect(load);

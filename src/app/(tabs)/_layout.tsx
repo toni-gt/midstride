@@ -5,7 +5,8 @@ import { TabBar } from '@/components/TabBar';
 import { View, ActivityIndicator } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useAccess } from '@/lib/access';
-import { circleTabTitle, myCircles } from '@/lib/engagement';
+import { fetchFresh, preloadAll } from '@/lib/appData';
+import { circleTabTitle } from '@/lib/engagement';
 import { useAuth } from '@/lib/auth';
 import { useBackgroundSync } from '@/lib/useBackgroundSync';
 import { colors } from '@/theme';
@@ -15,10 +16,15 @@ export default function TabsLayout() {
   const access = useAccess();
   const active = !!session && access.status === 'active';
   const [circleTitle, setCircleTitle] = useState('My Circle');
+  // While the app opens (and her membership is checked), load everything the tabs show, all at once.
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (uid) preloadAll();
+  }, [uid]);
   // The circle tab carries her circle's name from the start; the tab keeps it current after that.
   useEffect(() => {
     if (!active) return;
-    myCircles()
+    fetchFresh('circles')
       .then((l) => setCircleTitle(circleTabTitle(l)))
       .catch(() => {});
   }, [active]);

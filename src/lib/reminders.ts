@@ -16,6 +16,7 @@ import {
   WORKOUT_TITLES,
   type MoodLog,
 } from './feelings';
+import { enqueue, pendingCount } from './outbox';
 import { supabase } from './supabase';
 
 // Reminders live on the phone (local notifications): no server, no push tokens.
@@ -54,6 +55,27 @@ export function loadReminderPrefs(): ReminderPrefs {
 
 export function saveReminderPrefs(p: ReminderPrefs) {
   storeSet(KEY, JSON.stringify(p));
+  // Also saved to her account (in the background), so a new phone starts with her own settings.
+  supabase.auth.getSession().then(({ data }) => {
+    const uid = data.session?.user.id;
+    if (uid) enqueue(uid, { kind: 'update', table: 'profiles', patch: { reminder_prefs: p }, match: { id: uid } });
+  });
+}
+
+/**
+ * Picks up the reminder settings saved on her account (for example after she moves to a new phone).
+ * Settings saved on this phone that never reached the account are sent up instead.
+ */
+export async function pullReminderPrefs(): Promise<void> {
+  // A change from this phone is still on its way up: keep it rather than the older account copy.
+  if (pendingCount() > 0) return;
+  const { data } = await supabase.from('profiles').select('reminder_prefs').maybeSingle();
+  const remote = data?.reminder_prefs as Partial<ReminderPrefs> | null | undefined;
+  if (remote && typeof remote === 'object') {
+    storeSet(KEY, JSON.stringify({ ...DEFAULTS, ...remote }));
+  } else if (storeGet(KEY)) {
+    saveReminderPrefs(loadReminderPrefs());
+  }
 }
 
 const supported = Platform.OS === 'ios' || Platform.OS === 'android';

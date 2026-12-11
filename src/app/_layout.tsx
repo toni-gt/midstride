@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccessGuard } from '@/components/AccessGuard';
+import { CelebrationToast } from '@/components/CelebrationToast';
 import { PendingInvite } from '@/components/PendingInvite';
 import { PushBridge } from '@/components/PushBridge';
 import { AccessProvider } from '@/lib/access';
@@ -38,6 +39,7 @@ function RootLayout() {
             <Stack.Screen name="session/finish" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
           </AccessGuard>
+          <CelebrationToast />
           </SessionProvider>
         </OnboardingProvider>
         </AccessProvider>

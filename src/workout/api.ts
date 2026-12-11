@@ -1,4 +1,5 @@
 import type { Mood } from '@/lib/feelings';
+import { enqueue, flush, newId, pendingCount } from '@/lib/outbox';
 import { supabase } from '@/lib/supabase';
 import type { VariationKind } from '@/lib/types';
 
@@ -252,13 +253,14 @@ export async function startWorkoutLog(
   plannedWorkoutId?: string,
   moodBefore: Mood | null = null,
 ): Promise<string> {
-  const { data, error } = await supabase
-    .from('workout_logs')
-    .insert({ user_id: userId, source, title, planned_workout_id: plannedWorkoutId ?? null, mood_before: moodBefore })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id as string;
+  // The id is made on the phone so the workout opens at once; the row is saved in the background.
+  const id = newId();
+  enqueue(userId, {
+    kind: 'insert',
+    table: 'workout_logs',
+    row: { id, user_id: userId, source, title, planned_workout_id: plannedWorkoutId ?? null, mood_before: moodBefore, started_at: new Date().toISOString() },
+  });
+  return id;
 }
 
 export async function logSet(
@@ -270,9 +272,13 @@ export async function logSet(
   weightKg: number | null,
   rir: number | null,
 ): Promise<string> {
-  const { data, error } = await supabase
-    .from('set_logs')
-    .insert({
+  // Ticks at once; saved in the background, after the workout itself.
+  const id = newId();
+  enqueue(userId, {
+    kind: 'insert',
+    table: 'set_logs',
+    row: {
+      id,
       user_id: userId,
       workout_id: workoutId,
       variation_id: item.variation_id,
@@ -284,41 +290,62 @@ export async function logSet(
       target_reps_min: item.reps_min,
       target_reps_max: item.reps_max,
       target_rir: Math.min(5, item.target_rir),
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id as string;
+      // When she did it, not when it reached the server (it may have waited for signal).
+      logged_at: new Date().toISOString(),
+    },
+  });
+  return id;
+}
+
+async function me(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('Please sign in again');
+  return id;
 }
 
 /** Fix a logged set (she tapped it and changed the numbers). */
 export async function updateSet(id: string, patch: { reps?: number; weight_kg?: number | null; rir?: number | null }) {
-  const { error } = await supabase.from('set_logs').update(patch).eq('id', id);
-  if (error) throw error;
+  enqueue(await me(), { kind: 'update', table: 'set_logs', patch, match: { id } });
 }
 
 export async function deleteSet(id: string) {
-  const { error } = await supabase.from('set_logs').delete().eq('id', id);
-  if (error) throw error;
+  enqueue(await me(), { kind: 'delete', table: 'set_logs', match: { id } });
 }
 
+/**
+ * Finishes the workout on the server and returns its results (weight changes, personal bests, badges).
+ * Returns null when there's no signal: the finish is then queued behind her sets and runs by itself
+ * as soon as she's back online. Her workout is complete on the phone either way.
+ */
 export async function finishWorkout(
   workoutId: string,
   rating: 'too_easy' | 'just_right' | 'too_hard' | null,
   moodAfter: Mood | null = null,
-): Promise<FinishResult> {
-  if (moodAfter) {
-    const { error: mErr } = await supabase.from('workout_logs').update({ mood_after: moodAfter }).eq('id', workoutId);
-    if (mErr) throw mErr;
+): Promise<FinishResult | null> {
+  const uid = await me();
+  if (moodAfter) enqueue(uid, { kind: 'update', table: 'workout_logs', patch: { mood_after: moodAfter }, match: { id: workoutId } });
+  const queueFinish = () => enqueue(uid, { kind: 'rpc', fn: 'finish_workout', args: { p_workout: workoutId, p_rating: rating } });
+  // Her results are worked out from every set, so they all go first.
+  await flush();
+  if (pendingCount() > 0) {
+    queueFinish();
+    return null;
   }
   const { data, error } = await supabase.rpc('finish_workout', { p_workout: workoutId, p_rating: rating });
-  if (error) throw error;
+  if (error) {
+    if ((error.message ?? '').includes('already finished')) throw error;
+    if (!error.code || /fetch|network|timeout/i.test(error.message ?? '')) {
+      queueFinish();
+      return null;
+    }
+    throw error;
+  }
   return data as FinishResult;
 }
 
 export async function discardWorkout(workoutId: string) {
-  const { error } = await supabase.from('workout_logs').delete().eq('id', workoutId);
-  if (error) throw error;
+  enqueue(await me(), { kind: 'delete', table: 'workout_logs', match: { id: workoutId } });
 }
 
 // ---------- Check-in ----------

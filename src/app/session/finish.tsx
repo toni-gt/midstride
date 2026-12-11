@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type Href, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import * as Sharing from 'expo-sharing';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeartRating } from '@/components/HeartRating';
@@ -18,7 +17,9 @@ import { saveWorkoutToHealth } from '@/lib/healthSync';
 import { isLowMood, MOODS_AFTER, type Mood } from '@/lib/feelings';
 import { type StreakInfo, syncReminders } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
-import { FinishResult, finishWorkout } from '@/workout/api';
+import { invalidate } from '@/lib/appData';
+import { celebrateFromServer, compareWithLast, finishBadges, type RecentWorkout, takeSessionPRs } from '@/lib/milestones';
+import { FinishResult, finishWorkout, isWorkSet } from '@/workout/api';
 import { toDisplay, unitLabel, useSession } from '@/workout/session';
 import { colors, radius, space, type } from '@/theme';
 
@@ -46,9 +47,7 @@ export default function Finish() {
   const [error, setError] = useState<string | null>(null);
   const [askFeedback, setAskFeedback] = useState(false);
   const [feedbackRating, setFeedbackRating] = useState<number | null>(null);
-  const [card, setCard] = useState(0);
-  const cardRefs = useRef<(ComponentRef<typeof View> | null)[]>([]);
-  const { width } = useWindowDimensions();
+  const cardRef = useRef<ComponentRef<typeof View> | null>(null);
   const [result, setResult] = useState<
     | (FinishResult & {
         badgeNames: string[];
@@ -62,6 +61,9 @@ export default function Finish() {
         streak: StreakInfo | null;
         moodBefore: Mood | null;
         moodAfter: Mood | null;
+        card: WorkoutCard;
+        /** pending: being recorded; done: recorded; queued: no signal, it records itself once she's back online. */
+        sync: 'pending' | 'done' | 'queued';
       })
     | null
   >(null);
@@ -122,56 +124,98 @@ export default function Finish() {
     if (!session) return;
     setBusy(true);
     setError(null);
+    // Her summary appears the moment she taps Finish: everything here is known on the phone.
+    const s = session;
+    const items = new Map(s.items.map((i) => [i.key, i]));
+    const logged = Object.entries(s.logged);
+    const sets = logged.reduce((n, [, l]) => n + l.length, 0);
+    const volume = logged.reduce(
+      (v, [key, l]) => v + (items.get(key) && isWorkSet(items.get(key)!) ? l.reduce((t, x) => t + (x.weight_kg ?? 0) * (x.reps ?? 0), 0) : 0),
+      0,
+    );
+    const reps = logged.reduce(
+      (n, [key, l]) => n + (items.get(key) && isWorkSet(items.get(key)!) ? l.reduce((t, x) => t + (x.reps ?? 0), 0) : 0),
+      0,
+    );
+    const workSets = logged.reduce((n, [key, l]) => n + (items.get(key) && isWorkSet(items.get(key)!) ? l.length : 0), 0);
+    const minutesNow = Math.max(1, Math.round((Date.now() - s.startedAt) / 60000));
+    const compare = compareWithLast({ title: s.title, volume_kg: Math.round(volume), sets: workSets, reps, minutes: minutesNow });
+    const { prs, badges: during } = takeSessionPRs();
+    const badges = [...during, ...finishBadges()];
+    setResult({
+      volume_kg: Math.round(volume),
+      changes: [],
+      new_prs: prs.map((p) => ({ exercise: p.exercise, kind: p.pr, value: p.value, previous: p.previous })),
+      badges: badges.map((b) => (b.kind === 'badge' ? b.code : '')),
+      badgeNames: badges.map((b) => (b.kind === 'badge' ? b.name : '')),
+      minutes: minutesNow,
+      sets,
+      card: workoutCard(s.title, { title: s.title, volume_kg: Math.round(volume), sets: workSets, reps, minutes: minutesNow }, compare, prs.length, moodAfter),
+      exercises: logged.filter(([, l]) => l.length > 0).length,
+      units: s.units,
+      kcal: null,
+      weightKnown: false,
+      savedToHealth: false,
+      streak: null,
+      moodBefore: null,
+      moodAfter,
+      sync: 'pending',
+    });
+    clear();
+    setBusy(false);
+
+    // The server records the workout (next weights, bests, badges, streak, calories) in the background.
     try {
-      const r = await finishWorkout(session.workoutId, rating, moodAfter);
-      let badgeNames: string[] = [];
-      if (r.badges?.length) {
-        const { data } = await supabase.from('achievements').select('code, name').in('code', r.badges);
-        badgeNames = (data ?? []).map((b) => b.name as string);
-      }
-      const sets = Object.values(session.logged).reduce((n, l) => n + l.length, 0);
-      // The server measures the workout to her last logged set (pauses don't count) and estimates calories.
-      const { data: log } = await supabase
-        .from('workout_logs')
-        .select('minutes, calories_kcal, calories_weight_known, mood_before')
-        .eq('id', session.workoutId)
-        .maybeSingle();
-      const { data: streak } = await supabase.rpc('my_streak');
-      const savedToHealth = await saveWorkoutToHealth(session.workoutId);
-      syncReminders().catch(() => {});
-      setResult({
-        ...r,
-        badgeNames,
-        minutes: (log?.minutes as number | null) ?? Math.max(1, Math.round((Date.now() - session.startedAt) / 60000)),
-        sets,
-        exercises: Object.values(session.logged).filter((l) => l.length > 0).length,
-        units: session.units,
-        kcal: (log?.calories_kcal as number | null) ?? null,
-        weightKnown: !!log?.calories_weight_known,
-        savedToHealth,
-        streak: typeof (streak as StreakInfo | null)?.weeks === 'number' ? (streak as StreakInfo) : null,
-        moodBefore: (log?.mood_before as Mood | null) ?? null,
-        moodAfter,
-      });
-      clear();
-    } catch (e) {
-      const msg = (e as { message?: string })?.message ?? 'Could not finish';
-      if (msg.includes('already finished')) {
-        clear();
-        router.replace('/workout');
+      const r = await finishWorkout(s.workoutId, rating, moodAfter);
+      if (!r) {
+        setResult((cur) => (cur ? { ...cur, sync: 'queued' } : cur));
         return;
       }
-      setError(msg);
-    } finally {
-      setBusy(false);
+      // Anything the phone couldn't predict (for example a workout done on another phone) shows now.
+      const extra = (r.badges ?? []).filter((c) => !badges.some((b) => b.kind === 'badge' && b.code === c));
+      celebrateFromServer(extra);
+      let extraNames: string[] = [];
+      if (extra.length) {
+        const { data } = await supabase.from('achievements').select('code, name').in('code', extra);
+        extraNames = (data ?? []).map((b) => b.name as string);
+      }
+      const [{ data: log }, { data: streak }] = await Promise.all([
+        supabase.from('workout_logs').select('minutes, calories_kcal, calories_weight_known, mood_before').eq('id', s.workoutId).maybeSingle(),
+        supabase.rpc('my_streak'),
+      ]);
+      setResult((cur) =>
+        cur
+          ? {
+              ...cur,
+              volume_kg: r.volume_kg,
+              changes: r.changes,
+              new_prs: r.new_prs.length ? r.new_prs : cur.new_prs,
+              adjustment: r.adjustment,
+              badgeNames: [...cur.badgeNames, ...extraNames],
+              // The server measures to her last logged set (pauses don't count) and estimates calories.
+              minutes: (log?.minutes as number | null) ?? cur.minutes,
+              kcal: (log?.calories_kcal as number | null) ?? null,
+              weightKnown: !!log?.calories_weight_known,
+              streak: typeof (streak as StreakInfo | null)?.weeks === 'number' ? (streak as StreakInfo) : null,
+              moodBefore: (log?.mood_before as Mood | null) ?? null,
+              sync: 'done',
+            }
+          : cur,
+      );
+      invalidate('planHome');
+      const savedToHealth = await saveWorkoutToHealth(s.workoutId);
+      if (savedToHealth) setResult((cur) => (cur ? { ...cur, savedToHealth } : cur));
+      syncReminders().catch(() => {});
+    } catch (e) {
+      const msg = (e as { message?: string })?.message ?? '';
+      // Already finished (for example on another phone): her summary above still stands.
+      setResult((cur) => (cur ? { ...cur, sync: msg.includes('already finished') ? 'done' : 'queued' } : cur));
     }
   };
 
   if (result) {
     const u = result.units;
     const changes = result.changes.filter((c) => c.action !== 'hold');
-    const cardW = Math.min(width, 560);
-    const cards = shareCards(result.volume_kg ? Number(result.volume_kg) : 0, result.minutes, result.sets, result.streak, result.moodBefore, result.moodAfter);
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content}>
@@ -181,7 +225,7 @@ export default function Finish() {
               <Ionicons name="close" size={24} color={colors.ink} />
             </Pressable>
             <AppText><Brand name="Allbody+" size={20} /></AppText>
-            <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(cards[card], cardRefs.current[card])} style={styles.round} hitSlop={6}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => share(result.card.text, cardRef.current)} style={styles.round} hitSlop={6}>
               <Ionicons name="share-outline" size={22} color={colors.ink} />
             </Pressable>
           </View>
@@ -205,47 +249,55 @@ export default function Finish() {
             <View style={styles.bigDivider} />
             <BigStat value={result.kcal ? String(result.kcal) : '–'} label={'Calories\nburned'} />
           </View>
+          {result.sync === 'queued' ? (
+            <AppText variant="small" color={colors.inkSoft} style={{ textAlign: 'center', marginTop: space.sm }}>
+              No signal right now. Your workout is saved on your phone, and your next weights, calories and any new badges will
+              update as soon as you’re back online.
+            </AppText>
+          ) : null}
 
-          {/* Share cards: swipe through */}
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) => setCard(Math.round(e.nativeEvent.contentOffset.x / cardW))}
-            style={{ marginHorizontal: -space.lg, marginBottom: space.sm }}
+          {/* One card: this workout next to her last one, and a few words for her. Shared from the top-right icon. */}
+          <View
+            ref={(r) => {
+              cardRef.current = r;
+            }}
+            collapsable={false}
+            style={[styles.shareCard, tinted && { backgroundColor: theme.bg, borderColor: theme.bg }]}
+            accessible
+            accessibilityLabel={`${result.card.kicker}. ${result.card.headline}. ${result.card.line}`}
           >
-            {cards.map((c, i) => (
-              <View key={i} style={{ width: cardW, paddingHorizontal: space.lg }}>
-                <View
-                  ref={(r) => {
-                    cardRefs.current[i] = r;
-                  }}
-                  collapsable={false}
-                  style={[styles.shareCard, tinted && { backgroundColor: theme.bg, borderColor: theme.bg }]}
-                  accessible accessibilityLabel={`${c.top} ${c.highlight} ${c.bottom}`}>
-                  <AppText style={styles.shareLine} color={tinted ? theme.fg : undefined}>{c.top}</AppText>
-                  <View style={[styles.shareBand, tinted && { backgroundColor: theme.accent }]}>
-                    <AppText style={styles.shareHighlight} color={tinted ? theme.bg : colors.white}>
-                      {c.highlight}
+            <AppText style={styles.cardKicker} color={tinted ? theme.fg : colors.salmonDeep}>
+              {result.card.kicker}
+            </AppText>
+            <AppText style={styles.cardHeadline} color={tinted ? theme.fg : colors.ink}>
+              {result.card.headline}
+            </AppText>
+            <View style={[styles.compareRow, tinted && { borderColor: 'rgba(255,255,255,0.2)' }]}>
+              {result.card.rows.map((r) => (
+                <View key={r.label} style={styles.compareCell}>
+                  <AppText style={styles.compareValue} color={tinted ? theme.fg : colors.ink}>
+                    {r.label === 'Weight lifted' ? compact(toDisplay(Number(r.now), u)) : String(r.now)}
+                  </AppText>
+                  <AppText variant="small" color={tinted ? theme.fg : colors.inkSoft}>
+                    {r.label === 'Weight lifted' ? `${r.label} (${unitLabel(u)})` : r.label}
+                  </AppText>
+                  {r.delta ? (
+                    <AppText variant="small" style={styles.compareDelta} color={r.delta.up ? (tinted ? theme.accent : colors.salmonDeep) : tinted ? theme.fg : colors.inkSoft}>
+                      {r.delta.up ? '▲ ' : ''}
+                      {r.delta.text}
                     </AppText>
-                  </View>
-                  <AppText style={styles.shareLine} color={tinted ? theme.fg : undefined}>{c.bottom}</AppText>
-                  <View style={styles.shareArt}>
-                    <View style={[styles.shareIcon, tinted && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
-                      <MaterialCommunityIcons name={c.icon} size={110} color={tinted ? theme.accent : colors.salmonDeep} />
-                    </View>
-                  </View>
-                  <View style={[{ marginHorizontal: space.lg }, tinted && styles.brandPill]}>
-                    <AppText color={tinted ? colors.white : colors.ink}><Brand name="Allbody+" size={14} /></AppText>
-                  </View>
+                  ) : null}
                 </View>
-              </View>
-            ))}
-          </ScrollView>
-          <View style={styles.dots}>
-            {cards.map((_, i) => (
-              <View key={i} style={[styles.dotSm, i === card && styles.dotOn]} />
-            ))}
+              ))}
+            </View>
+            <AppText style={styles.cardLine} color={tinted ? theme.fg : colors.ink}>
+              {result.card.line}
+            </AppText>
+            <View style={[{ marginTop: space.md }, tinted && styles.brandPill]}>
+              <AppText color={tinted ? colors.white : colors.ink}>
+                <Brand name="Allbody+" size={14} />
+              </AppText>
+            </View>
           </View>
           {/* Sharing lives in the share icon at the top; no second Share button here. */}
           <View style={{ height: space.lg }} />
@@ -482,66 +534,108 @@ export default function Finish() {
   );
 }
 
-type ShareCard = { top: string; highlight: string; bottom: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; text: string };
-
-// Fun weights to compare against: the biggest one she lifted at least once wins.
-const THINGS: { kg: number; one: string; many: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
-  { kg: 30, one: 'golden retriever', many: 'golden retrievers', icon: 'dog' },
-  { kg: 100, one: 'giant panda', many: 'giant pandas', icon: 'panda' },
-  { kg: 300, one: 'grand piano', many: 'grand pianos', icon: 'piano' },
-  { kg: 1400, one: 'car', many: 'cars', icon: 'car-side' },
-  { kg: 5000, one: 'elephant', many: 'elephants', icon: 'elephant' },
-];
+// ---------- The end-of-workout card ----------
 
 const APP_LINK = 'https://play.google.com/store/apps/details?id=com.allbody.app';
 
-function shareCards(volumeKg: number, minutes: number, sets: number, streak: StreakInfo | null, before: Mood | null, after: Mood | null): ShareCard[] {
-  const cards: ShareCard[] = [];
-  const thing = [...THINGS].reverse().find((t) => volumeKg >= t.kg);
-  if (thing) {
-    const n = Math.floor(volumeKg / thing.kg);
-    const what = `${n} ${n === 1 ? thing.one : thing.many}`.toUpperCase();
-    cards.push({
-      top: 'I LIFTED THE WEIGHT OF',
-      highlight: what,
-      bottom: 'DURING MY WORKOUT',
-      icon: thing.icon,
-      text: `I lifted the weight of ${n} ${n === 1 ? thing.one : thing.many} during my workout with Allbody+ 💪`,
-    });
+interface WorkoutCard {
+  kicker: string;
+  headline: string;
+  rows: { label: string; now: number; delta: { up: boolean; text: string } | null }[];
+  line: string;
+  /** What's posted with the picture, or instead of it where pictures can't be shared. */
+  text: string;
+}
+
+// Our own words, picked to fit how the workout went. One line shows per workout.
+const LINES = {
+  first: [
+    'Every strong woman started with a day one. This is yours.',
+    'The first one is the bravest one. You did it.',
+    'You started. That’s the part most people never do.',
+  ],
+  up: [
+    'Stronger than last time, and it shows.',
+    'Your body noticed. Keep giving it reasons to grow.',
+    'This is what progress feels like. Remember it.',
+    'Little by little becomes a lot. Look at you go.',
+  ],
+  steady: [
+    'Showing up is the hardest rep, and you nailed it.',
+    'Not every day is a record. Every day still counts.',
+    'Consistency is your superpower. Keep using it.',
+    'You kept the promise you made to yourself today.',
+  ],
+  best: ['New personal best today. You’re stronger than you were.', 'You just beat your own best. Nobody else did that for you.'],
+};
+
+function pick(list: string[]) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function pct(now: number, before: number) {
+  return before > 0 ? Math.round(((now - before) / before) * 100) : 0;
+}
+
+function workoutCard(
+  title: string,
+  now: RecentWorkout,
+  cmp: { last: RecentWorkout; same: boolean } | null,
+  bests: number,
+  mood: Mood | null,
+): WorkoutCard {
+  const rows = (last: RecentWorkout | null): WorkoutCard['rows'] => {
+    const d = (n: number, b: number | undefined, unit: string) => {
+      if (b == null) return null;
+      if (n > b) return { up: true, text: unit === '%' ? `${pct(n, b)}%` : `${n - b} ${unit}` };
+      if (n === b) return { up: false, text: 'Same as last time' };
+      return { up: false, text: `Last time ${unit === '%' ? '' : ''}${b}` };
+    };
+    return [
+      { label: 'Weight lifted', now: now.volume_kg, delta: last && last.volume_kg > 0 && now.volume_kg > 0 ? d(now.volume_kg, last.volume_kg, '%') : null },
+      { label: 'Sets', now: now.sets, delta: last ? d(now.sets, last.sets, 'more') : null },
+      { label: 'Reps', now: now.reps, delta: last ? d(now.reps, last.reps, 'more') : null },
+    ].map((r) => (r.delta && !r.delta.up && r.label === 'Weight lifted' && last ? { ...r, delta: null } : r));
+  };
+
+  const feeling = mood && mood !== 'okay' && mood !== 'drained' ? ` Finished feeling ${WORD[mood]}.` : '';
+
+  if (!cmp) {
+    const line = pick(LINES.first);
+    return {
+      kicker: 'WORKOUT ONE',
+      headline: 'Day one, done.',
+      rows: rows(null),
+      line: line + feeling,
+      text: `Day one, done. ${now.sets} sets of ${title} with Allbody+ 💪`,
+    };
   }
-  if (after && after !== 'drained' && after !== 'okay') {
-    const word = WORD[after] ?? after;
-    cards.push({
-      top: before && isLowMood(before) ? `I CAME IN ${(WORD[before] ?? before).toUpperCase()}` : 'I FINISHED MY WORKOUT',
-      highlight: `FEELING ${word.toUpperCase()}`,
-      bottom: 'THAT’S WHAT TRAINING DOES',
-      icon: 'heart',
-      text: `Finished my workout feeling ${word} with Allbody+ 💕`,
-    });
+
+  const { last, same } = cmp;
+  const kicker = same ? `VS YOUR LAST ${title.toUpperCase()}` : 'VS YOUR LAST WORKOUT';
+  const vol = last.volume_kg > 0 && now.volume_kg > 0 ? pct(now.volume_kg, last.volume_kg) : 0;
+  let headline: string;
+  let up = true;
+  if (vol >= 1) headline = `${vol}% more weight than last time`;
+  else if (now.reps > last.reps) headline = `${now.reps - last.reps} more reps than last time`;
+  else if (now.sets > last.sets) headline = `${now.sets - last.sets} more sets than last time`;
+  else {
+    up = false;
+    headline = 'Back again. That’s the habit.';
   }
-  if (streak && streak.weeks > 0) {
-    cards.push({
-      top: 'I’M ON A',
-      highlight: `${streak.weeks}-WEEK STREAK`,
-      bottom: 'AND I’M NOT STOPPING',
-      icon: 'fire',
-      text: `I’m on a ${streak.weeks}-week workout streak with Allbody+ 🔥`,
-    });
-  }
-  cards.push({
-    top: 'I SHOWED UP FOR',
-    highlight: `${minutes} MINUTES · ${sets} SETS`,
-    bottom: 'STRONGER THAN YESTERDAY',
-    icon: 'weight-lifter',
-    text: `${minutes} minutes, ${sets} sets. Stronger than yesterday with Allbody+ 💪`,
-  });
-  return cards;
+  const line = (bests > 0 ? pick(LINES.best) : pick(up ? LINES.up : LINES.steady)) + feeling;
+  return {
+    kicker,
+    headline,
+    rows: rows(last),
+    line,
+    text: up ? `${headline} on ${title} with Allbody+ 💪` : `Another ${title} done with Allbody+. ${line}`,
+  };
 }
 
 /** Shares the card as a picture (Instagram, TikTok, WhatsApp...); falls back to text on web or if capture fails. */
-async function share(c: ShareCard | undefined, view: ComponentRef<typeof View> | null | undefined) {
-  if (!c) return;
-  const asText = () => Share.share({ message: `${c.text}\n${APP_LINK}` }).catch(() => {});
+async function share(text: string, view: ComponentRef<typeof View> | null | undefined) {
+  const asText = () => Share.share({ message: `${text}\n${APP_LINK}` }).catch(() => {});
   if (Platform.OS === 'web' || !view) return asText();
   try {
     const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
@@ -605,12 +699,14 @@ const styles = StyleSheet.create({
     marginBottom: space.md,
   },
   brandPill: { backgroundColor: colors.light, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  shareCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, paddingVertical: space.lg, overflow: 'hidden', alignItems: 'flex-start' },
-  shareLine: { fontSize: 22, lineHeight: 28, fontWeight: '900', paddingHorizontal: space.lg },
-  shareBand: { alignSelf: 'stretch', backgroundColor: colors.salmonDeep, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: 6 },
-  shareHighlight: { fontSize: 26, lineHeight: 32, fontWeight: '900' },
-  shareArt: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingVertical: space.md },
-  shareIcon: { width: 190, height: 190, borderRadius: 95, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' },
+  shareCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg, marginBottom: space.sm, overflow: 'hidden', alignItems: 'flex-start' },
+  cardKicker: { fontSize: 13, lineHeight: 18, fontWeight: '800', letterSpacing: 1.2 },
+  cardHeadline: { fontFamily: 'Fraunces_800ExtraBold', fontSize: 30, lineHeight: 36, marginTop: space.xs },
+  compareRow: { flexDirection: 'row', alignSelf: 'stretch', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: space.md, marginVertical: space.md },
+  compareCell: { flex: 1, alignItems: 'center' },
+  compareValue: { fontSize: 24, lineHeight: 30, fontWeight: '900' },
+  compareDelta: { fontWeight: '700', marginTop: 2 },
+  cardLine: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: space.md },
   dotSm: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   dotOn: { width: 24, backgroundColor: colors.salmonDeep },

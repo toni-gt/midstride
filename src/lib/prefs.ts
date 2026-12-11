@@ -1,5 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { invalidate } from './appData';
+import { enqueue, flush } from './outbox';
 import { supabase } from './supabase';
 
 /** Everything the Settings screens read and edit. */
@@ -95,33 +97,41 @@ export function usePrefs() {
     const next = override ?? draft;
     if (!next || !saved) return { rebuilt: false };
     const rebuild = needsRebuild(saved, next);
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) throw new Error('Not signed in');
-    const { error: pErr } = await supabase
-      .from('profiles')
-      .update({
-        display_name: next.display_name.trim() || null,
-        units: next.units,
-        days_per_week: next.days_per_week,
-        weekly_target: next.days_per_week,
-        minutes_pref: next.minutes_pref,
-        equipment: next.equipment,
-        life_stage: next.life_stage,
-        on_glp1: next.on_glp1,
-        schedule_type: next.schedule_type,
-        feeling_goals: next.feeling_goals.slice(0, 2),
-        cardio_finisher: next.cardio_finisher,
-      })
-      .eq('id', auth.user.id);
-    if (pErr) throw pErr;
-    if (gymId && !same(saved.equipment, next.equipment)) {
-      const { error: gErr } = await supabase.from('gym_profiles').update({ equipment: next.equipment }).eq('id', gymId);
-      if (gErr) throw gErr;
-    }
-    if (rebuild) {
+    const { data: sess } = await supabase.auth.getSession();
+    const uid = sess.session?.user.id;
+    if (!uid) throw new Error('Not signed in');
+    const profilePatch = {
+      display_name: next.display_name.trim() || null,
+      units: next.units,
+      days_per_week: next.days_per_week,
+      weekly_target: next.days_per_week,
+      minutes_pref: next.minutes_pref,
+      equipment: next.equipment,
+      life_stage: next.life_stage,
+      on_glp1: next.on_glp1,
+      schedule_type: next.schedule_type,
+      feeling_goals: next.feeling_goals.slice(0, 2),
+      cardio_finisher: next.cardio_finisher,
+    };
+    const gymChanged = !!gymId && !same(saved.equipment, next.equipment);
+    if (!rebuild) {
+      // Nothing about her plan changes: save in the background, no waiting.
+      enqueue(uid, { kind: 'update', table: 'profiles', patch: profilePatch, match: { id: uid } });
+      if (gymChanged) enqueue(uid, { kind: 'update', table: 'gym_profiles', patch: { equipment: next.equipment }, match: { id: gymId! } });
+    } else {
+      // Her plan is rebuilt on the server from these answers, so they have to be there first.
+      await flush();
+      const { error: pErr } = await supabase.from('profiles').update(profilePatch).eq('id', uid);
+      if (pErr) throw pErr;
+      if (gymChanged) {
+        const { error: gErr } = await supabase.from('gym_profiles').update({ equipment: next.equipment }).eq('id', gymId!);
+        if (gErr) throw gErr;
+      }
       const { error: rErr } = await supabase.rpc('generate_plan');
       if (rErr) throw rErr;
     }
+    invalidate('profile');
+    invalidate('planHome');
     setSaved(next);
     setDraft(next);
     return { rebuilt: rebuild };

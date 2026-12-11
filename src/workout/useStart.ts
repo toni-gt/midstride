@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import type { Mood } from '@/lib/feelings';
 import { loadProfile } from '@/lib/profile';
+import { peek } from '@/lib/appData';
 import { SessionItem, Source, startWorkoutLog, withInstructions } from './api';
 import { useSession } from './session';
 
@@ -29,7 +30,8 @@ export function useStartWorkout() {
       setStarting(true);
       setError(null);
       try {
-        const [items, profile] = await Promise.all([withInstructions(opts.items), loadProfile()]);
+        const loaded = peek('profile');
+        const [items, profile] = await Promise.all([withInstructions(opts.items), loaded !== undefined ? loaded : loadProfile()]);
         const workoutId = await startWorkoutLog(auth.user.id, opts.source, opts.title, opts.plannedWorkoutId, opts.moodBefore ?? null);
         begin({
           workoutId,

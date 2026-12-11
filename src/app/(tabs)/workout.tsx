@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ExerciseArt } from '@/components/art';
-import { restPhoto } from '@/content/demos';
+import { demoFor, restPhoto } from '@/content/demos';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Button, Card, shadow, Stat } from '@/components/ui';
 import { MUSCLE_LABEL } from '@/lib/library';
@@ -22,7 +22,7 @@ import {
   VERSION_LABEL,
   weekOf,
 } from '@/lib/plan';
-import { loadProfile, ProfileSummary } from '@/lib/profile';
+import type { ProfileSummary } from '@/lib/profile';
 import type { PlannedExerciseRow } from '@/lib/types';
 import { loadPlannedItems } from '@/workout/api';
 import { programById } from '@/lib/programs';
@@ -31,6 +31,7 @@ import { CommunityRow } from '@/components/CommunityRow';
 import { SavePlanBanner } from '@/components/SavePlanBanner';
 import type { SessionItem } from '@/workout/api';
 import { useSession } from '@/workout/session';
+import { fetchFresh, peek } from '@/lib/appData';
 import { useStartWorkout } from '@/workout/useStart';
 import { colors, radius, space } from '@/theme';
 
@@ -38,12 +39,17 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export default function WorkoutTab() {
   const router = useRouter();
-  const [overview, setOverview] = useState<PlanOverview | null | undefined>(undefined);
-  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  // Whatever the app already loaded shows at once; a fresh copy replaces it quietly.
+  const [init] = useState(() => {
+    const home = peek('planHome');
+    return home ? derive(home, peek('profile') ?? null) : null;
+  });
+  const [overview, setOverview] = useState<PlanOverview | null | undefined>(init ? init.overview : undefined);
+  const [profile, setProfile] = useState<ProfileSummary | null>(init?.profile ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [weekShift, setWeekShift] = useState(0);
-  const [selected, setSelected] = useState<string>(toIso(new Date()));
-  const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>({});
+  const [weekShift, setWeekShift] = useState(init?.weekShift ?? 0);
+  const [selected, setSelected] = useState<string>(init?.selected ?? toIso(new Date()));
+  const [exercises, setExercises] = useState<Record<string, PlannedExerciseRow[]>>(init?.exercises ?? {});
   const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState<Mode>('plan');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,28 +57,24 @@ export default function WorkoutTab() {
   const { start, starting, error: startError } = useStartWorkout();
 
   // The next session's exercises arrive with the plan, so Start doesn't wait for another request.
-  const nextReady = useRef<{ id: string; items: SessionItem[] } | null>(null);
+  const nextReady = useRef<{ id: string; items: SessionItem[] } | null>(init?.nextReady ?? null);
 
   const load = useCallback(async () => {
     try {
       // One request for the plan (missed sessions move forward first); her profile loads alongside.
-      const [{ overview: o, nextItems }, p] = await Promise.all([loadPlanHome(), loadProfile()]);
-      nextReady.current = o?.next ? { id: o.next.id, items: nextItems } : null;
+      const [home, p] = await Promise.all([fetchFresh('planHome'), fetchFresh('profile')]);
+      const d = derive(home, p);
+      nextReady.current = d.nextReady;
       setError(null);
-      setOverview(o);
-      setProfile(p);
-      setExercises(o?.next ? { [o.next.id]: o.nextExercises } : {});
-      // Open on today if she trains today, otherwise on her next session.
-      const today = toIso(new Date());
-      const todays = o?.workouts.find((w) => w.scheduled_on === today);
-      if (!todays && o?.next) {
-        setSelected(o.next.scheduled_on);
-        const [y, m, d] = o.next.scheduled_on.split('-').map(Number);
-        const diff = weekOf(new Date(y, m - 1, d))[0].getTime() - weekOf(new Date())[0].getTime();
-        setWeekShift(Math.max(0, Math.round(diff / (7 * 86400000))));
-      }
+      setOverview(d.overview);
+      setProfile(d.profile);
+      setExercises((prev) => ({ ...prev, ...d.exercises }));
+      if (d.selected) setSelected(d.selected);
+      setWeekShift(d.weekShift);
+      if (d.overview) prefetchAhead(d.overview, setExercises);
     } catch (e) {
-      setError((e as { message?: string })?.message ?? 'Could not load your plan');
+      // Keep showing what's already here; only show the error when there's nothing to show.
+      if (!peek('planHome')) setError((e as { message?: string })?.message ?? 'Could not load your plan');
     }
   }, []);
 
@@ -575,4 +577,57 @@ function ModeMenu({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void 
       ))}
     </View>
   );
+}
+
+// ---------- Loaded data → screen ----------
+
+type Home = Awaited<ReturnType<typeof loadPlanHome>>;
+
+/** Turns her loaded plan into what the screen shows: today if she trains today, else her next session. */
+function derive(home: Home, p: ProfileSummary | null) {
+  const o = home.overview;
+  const today = toIso(new Date());
+  const todays = o?.workouts.find((w) => w.scheduled_on === today);
+  let selected: string | null = todays ? today : null;
+  let weekShift = 0;
+  if (!todays && o?.next) {
+    selected = o.next.scheduled_on;
+    const [y, m, d] = o.next.scheduled_on.split('-').map(Number);
+    const diff = weekOf(new Date(y, m - 1, d))[0].getTime() - weekOf(new Date())[0].getTime();
+    weekShift = Math.max(0, Math.round(diff / (7 * 86400000)));
+  }
+  return {
+    overview: o,
+    profile: p,
+    exercises: o?.next ? { [o.next.id]: o.nextExercises } : ({} as Record<string, PlannedExerciseRow[]>),
+    nextReady: o?.next ? { id: o.next.id, items: home.nextItems } : null,
+    selected,
+    weekShift,
+  };
+}
+
+/**
+ * In the background: the exercises for her sessions over the next two weeks (so tapping a day
+ * is instant) and the photos for her next workout (so they're on the phone before she starts).
+ */
+function prefetchAhead(o: PlanOverview, setExercises: (fn: (prev: Record<string, PlannedExerciseRow[]>) => Record<string, PlannedExerciseRow[]>) => void) {
+  const urls = o.nextExercises.flatMap((r) => {
+    const d = demoFor(r.exercise_variations.exercises.name, r.exercise_variations.kind);
+    return d ? [d.thumb, d.start, d.end] : [];
+  });
+  if (urls.length) Image.prefetch(urls, 'memory-disk').catch(() => {});
+
+  const today = toIso(new Date());
+  const horizon = toIso(new Date(Date.now() + 14 * 86400000));
+  const upcoming = o.workouts.filter((w) => w.scheduled_on >= today && w.scheduled_on <= horizon && w.id !== o.next?.id);
+  (async () => {
+    for (const w of upcoming) {
+      try {
+        const rows = await loadSessionExercises(w.id);
+        setExercises((prev) => (prev[w.id] ? prev : { ...prev, [w.id]: rows }));
+      } catch {
+        return; // no signal: tapping the day will load it
+      }
+    }
+  })();
 }

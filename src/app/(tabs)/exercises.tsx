@@ -6,15 +6,17 @@ import { ExerciseArt } from '@/components/art';
 import { BodyMap } from '@/components/BodyMap';
 import { TabScreen } from '@/components/TabScreen';
 import { AppText, Button, Chip } from '@/components/ui';
-import { CATEGORY_LABEL, ExerciseItem, loadExercises, loadPrefs, MUSCLE_LABEL, Pref } from '@/lib/library';
+import { fetchFresh, peek } from '@/lib/appData';
+import { CATEGORY_LABEL, ExerciseItem, MUSCLE_LABEL, Pref } from '@/lib/library';
 import { colors, radius, space } from '@/theme';
 
 const CATEGORIES = ['all', 'strength', 'warmup', 'mobility', 'stretch', 'balance', 'pelvic_floor'] as const;
 
 export default function ExercisesTab() {
   const router = useRouter();
-  const [items, setItems] = useState<ExerciseItem[] | null>(null);
-  const [prefs, setPrefs] = useState<Record<string, Pref>>({});
+  // The library loads as the app opens; a fresh copy replaces it quietly.
+  const [items, setItems] = useState<ExerciseItem[] | null>(() => peek('exercises') ?? null);
+  const [prefs, setPrefs] = useState<Record<string, Pref>>(() => peek('exercisePrefs') ?? {});
   const [error, setError] = useState<string | null>(null);
   const [muscle, setMuscle] = useState<string | null>(null);
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('all');
@@ -22,13 +24,15 @@ export default function ExercisesTab() {
   const [favsOnly, setFavsOnly] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([loadExercises(), loadPrefs()])
+    Promise.all([fetchFresh('exercises'), fetchFresh('exercisePrefs')])
       .then(([e, p]) => {
         setError(null);
         setItems(e);
         setPrefs(p);
       })
-      .catch((e) => setError(e?.message ?? 'Could not load exercises'));
+      .catch((e) => {
+        if (!peek('exercises')) setError(e?.message ?? 'Could not load exercises');
+      });
   }, []);
 
   // Reload on focus so favourites changed on the detail screen show here.
