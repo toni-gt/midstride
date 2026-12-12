@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -149,6 +150,18 @@ export default function Player() {
       live = false;
     };
   }, [machineIds]);
+
+  // Every photo in this workout, saved on the phone as it opens, so the next exercise never waits.
+  const photoKey = (session?.items ?? []).map((i) => `${i.name}|${i.kind ?? ''}`).join(',');
+  useEffect(() => {
+    if (!photoKey) return;
+    const urls = photoKey.split(',').flatMap((k) => {
+      const [name, kind] = k.split('|');
+      const d = demoFor(name, kind || null);
+      return d ? [d.thumb, d.start, d.end] : [];
+    });
+    if (urls.length) Image.prefetch(urls, 'memory-disk').catch(() => {});
+  }, [photoKey]);
 
   // The island outside the app (Dynamic Island / pinned Android card): her current exercise, set and rest.
   const restEndsAt = rest?.endsAt ?? null;

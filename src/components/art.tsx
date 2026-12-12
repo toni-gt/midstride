@@ -80,7 +80,17 @@ export function DemoPair({ name, kind, style }: { name: string; kind?: string | 
       {(['start', 'end'] as const).map((k) => (
         <View key={k} style={styles.pairCell}>
           <View style={styles.pairFrame}>
-            <Image source={{ uri: demo[k] }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+            <Image
+              source={{ uri: demo[k] }}
+              // The small photo is already on the phone and shows the finish position, so it stands in instantly.
+              placeholder={k === 'end' ? { uri: demo.thumb } : undefined}
+              placeholderContentFit="cover"
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              priority="high"
+              transition={100}
+            />
           </View>
           <Text style={styles.pairLabel}>{k === 'start' ? 'Start' : 'Finish'}</Text>
         </View>

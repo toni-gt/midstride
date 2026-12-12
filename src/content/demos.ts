@@ -1,9 +1,10 @@
 import { supabaseUrl } from '@/lib/supabase';
 
 // Start/finish demonstration photos for each exercise, stored in the public "exercise-demos" bucket:
-//   <slug>/start.jpg, <slug>/end.jpg (640 px) and <slug>/thumb.jpg (192 px, finish position).
+//   <slug>/start.webp, <slug>/end.webp (640 px) and <slug>/thumb.webp (192 px, finish position).
+// WebP: the same pictures at about a third of the size of the original JPEGs, so they arrive much faster.
 // Bump DEMO_VERSION after replacing images so phones fetch the new files instead of cached ones.
-const DEMO_VERSION = 7;
+const DEMO_VERSION = 8;
 const BASE = `${supabaseUrl}/storage/v1/object/public/exercise-demos`;
 
 const AVAILABLE = new Set([
@@ -165,7 +166,7 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
   const key = kind ? `${base}--${kind}` : '';
   const folder = key && VARIANTS.has(key) ? key : key && ALIASES[key] ? ALIASES[key] : AVAILABLE.has(base) ? base : null;
   if (!folder) return null;
-  const url = (file: string) => `${BASE}/${folder}/${file}.jpg?v=${DEMO_VERSION}`;
+  const url = (file: string) => `${BASE}/${folder}/${file}.webp?v=${DEMO_VERSION}`;
   return { thumb: url('thumb'), start: url('start'), end: url('end') };
 }
 
@@ -174,21 +175,27 @@ export function demoFor(name: string, kind?: string | null): Demo | null {
 export type OnboardingScene = 'goal' | 'experience' | 'joints' | 'equipment' | 'safety' | 'building' | 'ready';
 
 // v5: four different women (no one more than twice), each on different gym equipment; bump to refresh phone caches.
-const OB_VERSION = 7;
+const OB_VERSION = 8;
 
 export function onboardingPhoto(scene: string): string | null {
   const known: OnboardingScene[] = ['goal', 'experience', 'joints', 'equipment', 'safety', 'building', 'ready'];
   if (!known.includes(scene as OnboardingScene)) return null;
-  return `${BASE}/ob-${scene}/photo.jpg?v=${OB_VERSION}`;
+  return `${BASE}/ob-${scene}/photo.webp?v=${OB_VERSION}`;
 }
 
 /** The model photos behind the Exercises body map: standing facing the camera, and from behind. */
 export function bodyMapPhoto(view: 'front' | 'back'): string {
   const folder = view === 'front' ? 'standing-side-leg-raise' : 'body-map-back-v2';
-  return `${BASE}/${folder}/start.jpg?v=${DEMO_VERSION}`;
+  return `${BASE}/${folder}/start.webp?v=${DEMO_VERSION}`;
 }
 
 /** Photo of the model meditating, shown on rest days. */
 export function restPhoto(): string {
-  return `${BASE}/ob-rest/photo.jpg?v=${DEMO_VERSION}`;
+  return `${BASE}/ob-rest/photo.webp?v=${DEMO_VERSION}`;
+}
+
+/** Every exercise's small photo, so the whole library can be saved on the phone ahead of time. */
+export function allDemoThumbs(): string[] {
+  const folders = [...AVAILABLE, ...VARIANTS];
+  return folders.map((f) => `${BASE}/${f}/thumb.webp?v=${DEMO_VERSION}`);
 }

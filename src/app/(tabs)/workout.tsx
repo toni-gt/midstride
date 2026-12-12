@@ -608,7 +608,7 @@ function derive(home: Home, p: ProfileSummary | null) {
 
 /**
  * In the background: the exercises for her sessions over the next two weeks (so tapping a day
- * is instant) and the photos for her next workout (so they're on the phone before she starts).
+ * is instant) and their photos (so they're on the phone before she starts any of them).
  */
 function prefetchAhead(o: PlanOverview, setExercises: (fn: (prev: Record<string, PlannedExerciseRow[]>) => Record<string, PlannedExerciseRow[]>) => void) {
   const urls = o.nextExercises.flatMap((r) => {
@@ -625,6 +625,11 @@ function prefetchAhead(o: PlanOverview, setExercises: (fn: (prev: Record<string,
       try {
         const rows = await loadSessionExercises(w.id);
         setExercises((prev) => (prev[w.id] ? prev : { ...prev, [w.id]: rows }));
+        const photos = rows.flatMap((r) => {
+          const d = demoFor(r.exercise_variations.exercises.name, r.exercise_variations.kind);
+          return d ? [d.start, d.end] : [];
+        });
+        if (photos.length) Image.prefetch(photos, 'memory-disk').catch(() => {});
       } catch {
         return; // no signal: tapping the day will load it
       }

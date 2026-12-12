@@ -6,6 +6,8 @@ import { View, ActivityIndicator } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useAccess } from '@/lib/access';
 import { fetchFresh, preloadAll } from '@/lib/appData';
+import { Image } from 'expo-image';
+import { allDemoThumbs } from '@/content/demos';
 import { circleTabTitle } from '@/lib/engagement';
 import { useAuth } from '@/lib/auth';
 import { useBackgroundSync } from '@/lib/useBackgroundSync';
@@ -20,6 +22,10 @@ export default function TabsLayout() {
   const uid = session?.user.id;
   useEffect(() => {
     if (uid) preloadAll();
+  }, [uid]);
+  // Save every exercise's small photo on the phone now (about 1 MB in all), so lists and cards never wait.
+  useEffect(() => {
+    if (uid) Image.prefetch(allDemoThumbs(), 'memory-disk').catch(() => {});
   }, [uid]);
   // The circle tab carries her circle's name from the start; the tab keeps it current after that.
   useEffect(() => {
